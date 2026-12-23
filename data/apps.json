@@ -1,0 +1,370 @@
+{
+  "version": 1,
+  "checked": "2026-12-23",
+  "groups": [
+    {"id": "web", "name": {"tr": "İnternet", "en": "Web"}},
+    {"id": "office", "name": {"tr": "Ofis", "en": "Office"}},
+    {"id": "picture", "name": {"tr": "Resim ve tasarım", "en": "Pictures and design"}},
+    {"id": "media", "name": {"tr": "Müzik ve video", "en": "Music and video"}},
+    {"id": "chat", "name": {"tr": "Sohbet", "en": "Chat"}},
+    {"id": "games", "name": {"tr": "Oyun", "en": "Games"}},
+    {"id": "development", "name": {"tr": "Yazılım geliştirme", "en": "Development"}},
+    {"id": "tools", "name": {"tr": "Araçlar", "en": "Tools"}}
+  ],
+  "shared": {
+    "org.blender.Blender.Codecs//stable": {"download": 11700000, "installed": 27800000},
+    "org.freedesktop.LinuxAudio.Plugins.TAP//25.08": {"download": 15700000, "installed": 17300000},
+    "org.freedesktop.LinuxAudio.Plugins.TAP//26.08": {"download": 15700000, "installed": 17300000},
+    "org.freedesktop.Platform.Compat.i386//26.08": {"download": 140300000, "installed": 326500000},
+    "org.freedesktop.Platform.GL.default//25.08": {"download": 147800000, "installed": 462000000},
+    "org.freedesktop.Platform.GL.default//25.08-extra": {"download": 147900000, "installed": 462100000},
+    "org.freedesktop.Platform.GL.default//26.08": {"download": 150500000, "installed": 469900000},
+    "org.freedesktop.Platform.GL.default//26.08-extra": {"download": 150600000, "installed": 470000000},
+    "org.freedesktop.Platform.GL32.default//26.08": {"download": 160500000, "installed": 493300000},
+    "org.freedesktop.Platform.GL32.default//26.08-extra": {"download": 160500000, "installed": 493400000},
+    "org.freedesktop.Platform.codecs-extra//25.08-extra": {"download": 14800000, "installed": 43700000},
+    "org.freedesktop.Platform.codecs-extra//26.08-extra": {"download": 15800000, "installed": 45700000},
+    "org.freedesktop.Platform.codecs_extra.i386//26.08-extra": {"download": 14800000, "installed": 32300000},
+    "org.freedesktop.Platform//25.08": {"download": 277300000, "installed": 719194112},
+    "org.freedesktop.Platform//26.08": {"download": 299800000, "installed": 772495872},
+    "org.freedesktop.Sdk.Extension.openjdk21//26.08": {"download": 603200000, "installed": 808900000},
+    "org.freedesktop.Sdk//26.08": {"download": 677100000, "installed": 1889805824},
+    "org.gnome.Platform//50": {"download": 438300000, "installed": 1132919296},
+    "org.gnome.Platform//51": {"download": 452000000, "installed": 1167442944},
+    "org.kde.Platform//5.15-25.08": {"download": 390700000, "installed": 1033772544},
+    "org.kde.Platform//6.10": {"download": 409100000, "installed": 1098214400},
+    "org.kde.Platform//6.11": {"download": 430300000, "installed": 1140239360}
+  },
+  "apps": [
+    {
+      "id": "org.mozilla.firefox", "group": "web", "name": "Firefox",
+      "line": {
+        "tr": "Mozilla'nın açık kaynaklı tarayıcısı. Bilinen izleyicileri baştan engeller.",
+        "en": "Mozilla's open-source browser. Blocks known trackers from the start."
+      },
+      "download": 132554538, "installed": 352113664,
+      "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": true
+    },
+    {
+      "id": "com.google.Chrome", "group": "web", "name": "Google Chrome",
+      "line": {
+        "tr": "Google'ın tarayıcısı. Google hesabınla eşitlenir; kaynak kodu kapalıdır.",
+        "en": "Google's browser. Syncs with your Google account; its source code is closed."
+      },
+      "download": 161658835, "installed": 184676307,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.brave.Browser", "group": "web", "name": "Brave",
+      "line": {
+        "tr": "Reklamları baştan engelleyen tarayıcı. Kendi reklam ve kripto para hizmetlerini de sunar.",
+        "en": "A browser that blocks ads from the start. Also offers its own ads and crypto services."
+      },
+      "download": 236714845, "installed": 537587712,
+      "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.libreoffice.LibreOffice", "group": "office", "name": "LibreOffice",
+      "line": {
+        "tr": "Belge, tablo ve sunu hazırlar. Word, Excel ve PowerPoint dosyalarını açar.",
+        "en": "Documents, spreadsheets and slides. Opens Word, Excel and PowerPoint files."
+      },
+      "download": 334814646, "installed": 811137536,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.onlyoffice.desktopeditors", "group": "office", "name": "ONLYOFFICE",
+      "line": {
+        "tr": "Görünümü Microsoft Office'e yakındır; docx, xlsx ve pptx dosyalarıyla çalışır.",
+        "en": "Looks close to Microsoft Office and works with docx, xlsx and pptx files."
+      },
+      "download": 415982957, "installed": 1108310528,
+      "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.mozilla.thunderbird", "group": "office", "name": "Thunderbird",
+      "line": {
+        "tr": "E-postalarını, takvimini ve kişilerini tek pencerede toplar.",
+        "en": "Email, calendar and contacts in one window."
+      },
+      "download": 134896466, "installed": 360122368,
+      "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "md.obsidian.Obsidian", "group": "office", "name": "Obsidian",
+      "line": {
+        "tr": "Notlarını bilgisayarında düz metin olarak tutar ve birbirine bağlar. Kaynak kodu kapalıdır.",
+        "en": "Keeps notes as plain text on your computer and links them. Its source code is closed."
+      },
+      "download": 237932638, "installed": 625303040,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.github.xournalpp.xournalpp", "group": "office", "name": "Xournal++",
+      "line": {
+        "tr": "Kalemle not alır, PDF'lerin üzerine yazar.",
+        "en": "Handwritten notes, and writing on PDFs."
+      },
+      "download": 116153763, "installed": 247782400,
+      "needs": ["org.gnome.Platform//51", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.gimp.GIMP", "group": "picture", "name": "GIMP",
+      "line": {
+        "tr": "Fotoğraf düzenleme ve katmanlı resimler için. Öğrenmesi zaman ister.",
+        "en": "For editing photos and layered images. Takes some time to learn."
+      },
+      "download": 102637041, "installed": 268810240,
+      "needs": ["org.gnome.Platform//51", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.kde.krita", "group": "picture", "name": "Krita",
+      "line": {
+        "tr": "Çizim ve dijital boyama için. Kalemli tabletlerle iyi çalışır.",
+        "en": "For drawing and digital painting. Works well with a pen tablet."
+      },
+      "download": 269089897, "installed": 642954752,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.LinuxAudio.Plugins.TAP//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.inkscape.Inkscape", "group": "picture", "name": "Inkscape",
+      "line": {
+        "tr": "Logo, simge ve afiş gibi vektör çizimler yapar.",
+        "en": "Vector drawings such as logos, icons and posters."
+      },
+      "download": 98852638, "installed": 309652480,
+      "needs": ["org.gnome.Platform//50", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.blender.Blender", "group": "picture", "name": "Blender",
+      "line": {
+        "tr": "3B modelleme, animasyon ve görüntü oluşturma. Güçlü bir ekran kartı ister.",
+        "en": "3D modelling, animation and rendering. Wants a strong graphics card."
+      },
+      "download": 508837254, "installed": 1188447232,
+      "needs": ["org.freedesktop.Platform//26.08", "org.blender.Blender.Codecs//stable", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.videolan.VLC", "group": "media", "name": "VLC",
+      "line": {
+        "tr": "Hemen her video ve ses dosyasını açar.",
+        "en": "Plays almost any video or audio file."
+      },
+      "download": 58064423, "installed": 149803520,
+      "needs": ["org.kde.Platform//5.15-25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.spotify.Client", "group": "media", "name": "Spotify",
+      "line": {
+        "tr": "Spotify'dan müzik dinlemek için. Hesap ister; paketi Spotify'ın kendisi hazırlamaz.",
+        "en": "Music from Spotify. Needs an account; the package is not made by Spotify itself."
+      },
+      "download": 160581520, "installed": 174717840,
+      "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.kde.kdenlive", "group": "media", "name": "Kdenlive",
+      "line": {
+        "tr": "Video kesip birleştirir; geçiş, yazı ve ses ekler.",
+        "en": "Cuts and joins videos; adds transitions, titles and sound."
+      },
+      "download": 109656767, "installed": 266905600,
+      "needs": ["org.kde.Platform//6.11", "org.freedesktop.LinuxAudio.Plugins.TAP//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.obsproject.Studio", "group": "media", "name": "OBS Studio",
+      "line": {
+        "tr": "Ekranını kaydeder ya da canlı yayınlar.",
+        "en": "Records your screen or streams it live."
+      },
+      "download": 224814184, "installed": 593335808,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.audacityteam.Audacity", "group": "media", "name": "Audacity",
+      "line": {
+        "tr": "Ses kaydeder, keser ve temizler.",
+        "en": "Records, cuts and cleans up sound."
+      },
+      "download": 49923525, "installed": 192948224,
+      "needs": ["org.kde.Platform//6.11", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.rtosta.zapzap", "group": "chat", "name": "ZapZap",
+      "line": {
+        "tr": "WhatsApp Web'i kendi penceresinde açar. WhatsApp'ın kendi uygulaması değildir.",
+        "en": "Opens WhatsApp Web in a window of its own. Not made by WhatsApp."
+      },
+      "download": 146209551, "installed": 348493824,
+      "needs": ["org.kde.Platform//6.11", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.telegram.desktop", "group": "chat", "name": "Telegram",
+      "line": {
+        "tr": "Telegram'ın masaüstü uygulaması. Olağan sohbetler uçtan uca şifreli değildir.",
+        "en": "Telegram on the desktop. Ordinary chats are not end-to-end encrypted."
+      },
+      "download": 127717714, "installed": 282735616,
+      "needs": ["org.gnome.Platform//51", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.signal.Signal", "group": "chat", "name": "Signal",
+      "line": {
+        "tr": "Uçtan uca şifreli mesajlaşma. Önce telefonunda hesap açman gerekir.",
+        "en": "End-to-end encrypted messages. Needs an account on your phone first."
+      },
+      "download": 157954715, "installed": 377493504,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.discordapp.Discord", "group": "chat", "name": "Discord",
+      "line": {
+        "tr": "Topluluklar için yazılı, sesli ve görüntülü sohbet. Kaynak kodu kapalıdır.",
+        "en": "Text, voice and video chat for communities. Its source code is closed."
+      },
+      "download": 253089711, "installed": 598776320,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "us.zoom.Zoom", "group": "chat", "name": "Zoom",
+      "line": {
+        "tr": "Görüntülü toplantı ve uzaktan ders için. Paketi Zoom'un kendisi hazırlamaz.",
+        "en": "Video meetings and online classes. The package is not made by Zoom itself."
+      },
+      "download": 311343634, "installed": 326919698,
+      "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.valvesoftware.Steam", "group": "games", "name": "Steam",
+      "line": {
+        "tr": "Valve'ın oyun mağazası. Birçok Windows oyununu da çalıştırır, hepsini değil.",
+        "en": "Valve's game store. Also runs many Windows games, though not all."
+      },
+      "download": 36037296, "installed": 53886464,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.Compat.i386//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.GL32.default//26.08", "org.freedesktop.Platform.GL32.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra", "org.freedesktop.Platform.codecs_extra.i386//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.heroicgameslauncher.hgl", "group": "games", "name": "Heroic",
+      "line": {
+        "tr": "Epic, GOG ve Amazon oyunlarını tek yerden kurar. Bu mağazaların kendi uygulaması değildir.",
+        "en": "Installs your Epic, GOG and Amazon games from one place. Not made by those stores."
+      },
+      "download": 323751275, "installed": 621876736,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.Compat.i386//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.GL32.default//26.08", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.prismlauncher.PrismLauncher", "group": "games", "name": "Prism Launcher",
+      "line": {
+        "tr": "Minecraft'ı farklı sürüm ve modlarla yan yana kurar. Minecraft hesabı ister.",
+        "en": "Keeps Minecraft versions and mods side by side. Needs a Minecraft account."
+      },
+      "download": 42150782, "installed": 88116224,
+      "needs": ["org.kde.Platform//6.10", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "net.supertuxkart.SuperTuxKart", "group": "games", "name": "SuperTuxKart",
+      "line": {
+        "tr": "Tux ve arkadaşlarıyla 3B kart yarışı. Ücretsizdir, internetsiz de oynanır.",
+        "en": "3D kart racing with Tux and friends. Free, and works without the internet."
+      },
+      "download": 741255188, "installed": 830782976,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.visualstudio.code", "group": "development", "name": "Visual Studio Code",
+      "line": {
+        "tr": "Microsoft'un kod düzenleyicisi. Kullanım verisi gönderir; ayarlarından kapatabilirsin.",
+        "en": "Microsoft's code editor. Sends usage data; you can turn that off in its settings."
+      },
+      "download": 270827995, "installed": 289098715,
+      "needs": ["org.freedesktop.Sdk//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "dev.zed.Zed", "group": "development", "name": "Zed",
+      "line": {
+        "tr": "Hızlı açılan, açık kaynaklı bir kod düzenleyicisi.",
+        "en": "An open-source code editor that starts fast."
+      },
+      "download": 105586678, "installed": 267078656,
+      "needs": ["org.freedesktop.Sdk//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.godotengine.Godot", "group": "development", "name": "Godot",
+      "line": {
+        "tr": "2B ve 3B oyun yapmak için açık kaynaklı bir oyun motoru.",
+        "en": "An open-source engine for making 2D and 3D games."
+      },
+      "download": 81483987, "installed": 159819264,
+      "needs": ["org.freedesktop.Sdk//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra", "org.freedesktop.Sdk.Extension.openjdk21//26.08"],
+      "selected": false
+    },
+    {
+      "id": "org.keepassxc.KeePassXC", "group": "tools", "name": "KeePassXC",
+      "line": {
+        "tr": "Parolalarını bilgisayarında, şifreli tek bir dosyada saklar.",
+        "en": "Keeps your passwords in one encrypted file on your computer."
+      },
+      "download": 22819129, "installed": 50558976,
+      "needs": ["org.kde.Platform//6.11", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "com.bitwarden.desktop", "group": "tools", "name": "Bitwarden",
+      "line": {
+        "tr": "Parolalarını şifreli saklar ve cihazların arasında eşitler. Hesap ister.",
+        "en": "Stores passwords encrypted and syncs them between your devices. Needs an account."
+      },
+      "download": 214512708, "installed": 556795904,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.localsend.localsend_app", "group": "tools", "name": "LocalSend",
+      "line": {
+        "tr": "Aynı ağdaki telefon ve bilgisayarlara dosya gönderir; internet gerekmez.",
+        "en": "Sends files to phones and computers on the same network, without the internet."
+      },
+      "download": 23436546, "installed": 58180096,
+      "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
+      "selected": false
+    },
+    {
+      "id": "org.qbittorrent.qBittorrent", "group": "tools", "name": "qBittorrent",
+      "line": {
+        "tr": "Reklamsız, açık kaynaklı torrent istemcisi.",
+        "en": "An open-source torrent client without ads."
+      },
+      "download": 16074802, "installed": 26332672,
+      "needs": ["org.kde.Platform//6.11", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
+      "selected": false
+    }
+  ]
+}
