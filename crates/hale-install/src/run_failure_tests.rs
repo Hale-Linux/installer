@@ -1,0 +1,264 @@
+//! Everything that can go wrong during an installation, and what is left afterwards.
+
+use serde_json::{Value, json};
+
+use super::tests::{
+    KEY, PASSPHRASE, PASSWORD, alongside, commands, encrypted, erase, firstboot, go, plan, position,
+};
+use super::*;
+use crate::boot::ESP;
+use crate::storage::MAPPING;
+use crate::testing::{Computer, Reply, Trap, bare};
+
+/// Runs an installation again and again and lets each command go wrong once. Answers how often
+/// the installation came to a good end all the same.
+fn break_everywhere(make: fn() -> Computer, plan: &Plan, trap: fn(usize) -> Trap) -> usize {
+    let mut computer = make();
+    go(&mut computer, plan);
+    let commands = commands(&computer);
+    let threads = std::thread::available_parallelism().map_or(4, usize::from);
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .map(|first| {
+                let commands = &commands;
+                scope.spawn(move || {
+                    let mine = (first..commands.len()).step_by(threads);
+                    mine.filter(|at| break_at(*at, commands, make, plan, trap(*at))).count()
+                })
+            })
+            .collect();
+        workers.into_iter().map(|w| w.join().unwrap()).sum()
+    })
+}
+
+/// Lets one command go wrong and looks at everything that is left.
+fn break_at(
+    at: usize,
+    commands: &[String],
+    make: fn() -> Computer,
+    plan: &Plan,
+    trap: Trap,
+) -> bool {
+    let mut computer = make();
+    computer.trap = Some(trap);
+    let (disks, esp) = (computer.disks.clone(), computer.files_on("nvme0n1p1"));
+    let (end, lines, log) = go(&mut computer, plan);
+    let last = lines.last().unwrap();
+    let what = format!("at {at}: {}\n{last:#}\n{}", commands[at], log.text());
+    for secret in [PASSWORD, PASSPHRASE, KEY] {
+        assert!(!log.text().contains(secret), "a secret is in the log {what}");
+        assert!(!lines.iter().any(|l| l.to_string().contains(secret)), "{what}");
+    }
+    for language in ["tr", "en"] {
+        assert!(!last["text"][language].as_str().unwrap().is_empty(), "{what}");
+    }
+    assert_eq!(last["state"], if end == End::Done { "done" } else { "failed" }, "{what}");
+    assert_eq!(computer.mounts, [], "still mounted {what}");
+    let open = computer.place.files().exists(&format!("/dev/mapper/{MAPPING}"));
+    assert!(!open, "still open {what}");
+    let complete = position(commands, "sync --file-system") < at;
+    if plan.disk.mode() == Some(Mode::Alongside) && end != End::Done && !complete {
+        assert_eq!(computer.disks, disks, "partitions are left {what}");
+        assert_eq!(
+            computer.files_on("nvme0n1p1"),
+            esp,
+            "files are left on the EFI partition {what}"
+        );
+        assert!(last["text"]["en"].as_str().unwrap().contains("other system"), "{what}");
+    }
+    end == End::Done
+}
+
+#[test]
+fn every_command_may_fail() {
+    for plan in [erase(), encrypted()] {
+        let survived = break_everywhere(Computer::new, &plan, Trap::Fail);
+        // Only what is nice to have: waiting for udev, the entry in the firmware, labels, the
+        // applications, and telling the disk what is free.
+        assert_eq!(survived, 9);
+    }
+}
+
+#[test]
+fn every_command_may_fail_next_to_windows() {
+    let survived = break_everywhere(Computer::with_windows, &alongside(), Trap::Fail);
+    assert_eq!(survived, 7);
+}
+
+#[test]
+fn it_can_be_stopped_at_every_command() {
+    for (make, plan) in [
+        (Computer::new as fn() -> Computer, erase()),
+        (Computer::new, encrypted()),
+        (Computer::with_windows, alongside()),
+    ] {
+        let survived = break_everywhere(make, &plan, Trap::Cancel);
+        // Once the system is complete, stopping means: finish without the applications.
+        assert!(survived >= 6, "{survived}");
+    }
+}
+
+#[test]
+fn stopping_says_what_happened_to_the_disk() {
+    let mut computer = Computer::new();
+    computer.trap = Some(Trap::Cancel(13)); // bootc
+    let (end, lines, _) = go(&mut computer, &erase());
+    assert_eq!(end, End::Stopped);
+    let text = &lines.last().unwrap()["text"];
+    let expected = say::stopped().then(&say::disk_erased());
+    assert_eq!(text["tr"], expected.tr.as_str());
+    assert_eq!(text["en"], expected.en.as_str());
+}
+
+#[test]
+fn an_application_that_fails_is_left_for_the_first_start() {
+    let mut computer = Computer::new();
+    computer.rule = Box::new(|cmd| {
+        let line = bare(cmd);
+        if line.contains("install") && line.contains("org.gimp.GIMP") {
+            return Some(Reply::Fail("error: While pulling: it broke".into()));
+        }
+        // Somebody asks whether the internet is there.
+        (cmd.program == "curl").then(|| Reply::Text("200".into()))
+    });
+    let plan =
+        plan(|p| p["apps"] = json!(["org.mozilla.firefox", "org.gimp.GIMP", "org.videolan.VLC"]));
+    let (end, lines, _) = go(&mut computer, &plan);
+    assert_eq!(end, End::Done);
+    assert_eq!(firstboot(&computer)["apps"], json!(["org.gimp.GIMP"]));
+    let last = lines.last().unwrap()["text"]["tr"].as_str().unwrap();
+    assert!(last.contains("GIMP"), "{last}");
+}
+
+#[test]
+fn nothing_is_written_when_the_image_cannot_be_found() {
+    for (answer, text) in [
+        ("reading manifest 45 in ghcr.io/hale-linux/hale: manifest unknown", say::image_missing()),
+        ("dial tcp: lookup ghcr.io: no such host", say::no_connection()),
+        ("unauthorized: authentication required", say::image_refused()),
+        ("x509: certificate has expired or is not yet valid", say::clock_wrong()),
+    ] {
+        let mut computer = Computer::new();
+        computer.rule =
+            Box::new(move |cmd| (cmd.program == "skopeo").then(|| Reply::Fail(answer.into())));
+        let (end, lines, _) = go(&mut computer, &erase());
+        assert_eq!(end, End::Failed);
+        assert_eq!(commands(&computer), [""; 0]);
+        let expected = text.then(&say::nothing_written());
+        assert_eq!(lines.last().unwrap()["text"]["en"], expected.en.as_str());
+    }
+}
+
+#[test]
+fn nothing_is_written_when_the_plan_does_not_fit_any_more() {
+    let wrong = |change: fn(&mut Value)| {
+        let mut computer = Computer::with_windows();
+        let (end, lines, _) = go(&mut computer, &plan(change));
+        assert_eq!(end, End::Failed);
+        assert_eq!(commands(&computer), [""; 0]);
+        lines.last().unwrap()["text"]["en"].as_str().unwrap().to_owned()
+    };
+    let nothing = say::nothing_written().en;
+    for text in [
+        wrong(|p| p["disk"]["path"] = "/dev/sdz".into()),
+        wrong(|p| p["user"]["name"] = "root".into()),
+        wrong(|p| {
+            // Windows lies there.
+            p["disk"]["mode"] = "alongside".into();
+            p["disk"]["start"] = (239_616_u64 * 512).into();
+        }),
+        wrong(|p| p["version"] = 2.into()),
+    ] {
+        assert!(text.ends_with(&nothing), "{text}");
+    }
+}
+
+#[test]
+fn another_disk_under_the_same_name_is_not_touched() {
+    let mut computer = Computer::new();
+    computer.place.put("/run/hale/disks.json", r#"{"/dev/nvme0n1": "1|Other|S9|"}"#);
+    let (end, lines, _) = go(&mut computer, &erase());
+    assert_eq!(end, End::Failed);
+    assert_eq!(commands(&computer), [""; 0]);
+    let expected = say::disk_changed().then(&say::nothing_written());
+    assert_eq!(lines.last().unwrap()["text"]["tr"], expected.tr.as_str());
+}
+
+#[test]
+fn an_incomplete_live_system_is_noticed_first() {
+    for path in [
+        "/usr/bin/bootc",
+        "/etc/selinux/config",
+        "/usr/lib/ostree/prepare-root.conf",
+        "/etc/selinux/targeted/policy/policy.35",
+    ] {
+        let mut computer = Computer::new();
+        computer.place.files().remove(path).unwrap();
+        let (end, lines, log) = go(&mut computer, &erase());
+        assert_eq!(end, End::Failed);
+        assert_eq!(commands(&computer), [""; 0]);
+        assert!(log.text().contains("does not have"), "{}", log.text());
+        let expected = say::medium_incomplete().then(&say::nothing_written());
+        assert_eq!(lines.last().unwrap()["text"]["en"], expected.en.as_str());
+    }
+}
+
+#[test]
+fn a_lost_connection_is_waited_for() {
+    let mut computer = Computer::new();
+    let (mut asked, mut tried) = (0, 0);
+    computer.rule = Box::new(move |cmd| match cmd.program.as_str() {
+        "curl" => {
+            asked += 1;
+            Some(if asked < 3 {
+                Reply::Fail("curl: (6)".into())
+            } else {
+                Reply::Text("401".into())
+            })
+        }
+        "bootc" => {
+            tried += 1;
+            (tried == 1).then(|| Reply::Fail("error: read tcp: connection reset by peer".into()))
+        }
+        _ => None,
+    });
+    let (end, lines, _) = go(&mut computer, &erase());
+    assert_eq!(end, End::Done);
+    let commands = commands(&computer);
+    let bootc: Vec<_> = commands.iter().filter(|c| c.starts_with("bootc")).collect();
+    assert_eq!(bootc.len(), 2);
+    assert!(!bootc[0].contains("--replace"));
+    assert!(bootc[1].contains(" --replace alongside "));
+    let offline = say::offline().tr;
+    assert!(lines.iter().any(|l| l["text"]["tr"] == offline.as_str()));
+}
+
+#[test]
+fn a_full_disk_does_not_try_again() {
+    let mut computer = Computer::new();
+    computer.rule = Box::new(|cmd| {
+        (cmd.program == "bootc")
+            .then(|| Reply::Fail("error: write: No space left on device".into()))
+    });
+    let (end, lines, _) = go(&mut computer, &erase());
+    assert_eq!(end, End::Failed);
+    let expected = say::disk_full().then(&say::disk_erased());
+    assert_eq!(lines.last().unwrap()["text"]["en"], expected.en.as_str());
+    assert_eq!(commands(&computer).iter().filter(|c| c.starts_with("bootc")).count(), 1);
+    computer.assert_closed();
+}
+
+#[test]
+fn leftovers_of_an_earlier_try_are_taken_away() {
+    let mut computer = Computer::new();
+    computer.trap = Some(Trap::Fail(14));
+    go(&mut computer, &encrypted());
+    // As if the program had been killed: everything is still open.
+    computer.place.put("/dev/mapper/hale-root", "");
+    computer.trap = None;
+    computer.done.clear();
+    let (end, _, log) = go(&mut computer, &encrypted());
+    assert_eq!(end, End::Done, "{}", log.text());
+    assert_eq!(commands(&computer)[0], "cryptsetup close hale-root");
+    assert!(!computer.place.files().at(ESP).is_symlink());
+}

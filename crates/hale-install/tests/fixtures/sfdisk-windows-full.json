@@ -1,0 +1,42 @@
+{
+   "partitiontable": {
+      "label": "gpt",
+      "id": "044AC272-3ECB-45BE-87D5-B09AC9F9B47B",
+      "device": "/dev/nvme0n1",
+      "unit": "sectors",
+      "firstlba": 2048,
+      "lastlba": 1000215182,
+      "sectorsize": 512,
+      "partitions": [
+         {
+            "node": "/dev/nvme0n1p1",
+            "start": 2048,
+            "size": 204800,
+            "type": "C12A7328-F81F-11D2-BA4B-00A0C93EC93B",
+            "uuid": "1E915165-3F2F-470E-8CC7-6D9F72A25236",
+            "name": "EFI system partition"
+         },{
+            "node": "/dev/nvme0n1p2",
+            "start": 206848,
+            "size": 32768,
+            "type": "E3C9E316-0B5C-4DB8-817D-F92DF00215AE",
+            "uuid": "731D6411-93E2-4427-967B-41890B610136",
+            "name": "Microsoft reserved partition"
+         },{
+            "node": "/dev/nvme0n1p3",
+            "start": 239616,
+            "size": 998318080,
+            "type": "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7",
+            "uuid": "C9576CB9-1BF0-4E02-B4CC-202A5C21F6D9",
+            "name": "Basic data partition"
+         },{
+            "node": "/dev/nvme0n1p4",
+            "start": 998557696,
+            "size": 1656832,
+            "type": "DE94BBA4-06D1-4D40-A16A-BFD50179D6AC",
+            "uuid": "E1B98537-8659-44EE-AF28-925841B13B59",
+            "attrs": "RequiredPartition GUID:63"
+         }
+      ]
+   }
+}

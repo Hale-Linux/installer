@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["crates/hale-install"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+repository = "https://github.com/Hale-Linux/installer"
+publish = false
+
+[workspace.dependencies]
+rustix = { version = "1.1.7", features = ["event", "fs", "mount", "process", "stdio", "system"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11"
+signal-hook = "0.4.6"
+yescrypt = "0.1"
+zeroize = "1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Hashing a password takes seconds without this, and the tests do it often.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true

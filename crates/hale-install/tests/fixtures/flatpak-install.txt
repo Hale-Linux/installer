@@ -1,0 +1,82 @@
+Looking for matches…
+Required runtime for org.gnome.Calculator/x86_64/stable (runtime/org.gnome.Platform/x86_64/51) found in remote flathub
+
+org.gnome.Calculator permissions:
+    ipc	network	fallback-x11	wayland	dri
+
+
+
+ 1.	   	org.freedesktop.Platform.GL.default	26.08	i	flathub	< 150.5 MB
+ 2.	   	org.freedesktop.Platform.GL.default	26.08-extra	i	flathub	< 150.6 MB
+ 3.	   	org.freedesktop.Platform.codecs-extra	26.08-extra	i	flathub	< 15.8 MB
+ 4.	   	org.gnome.Calculator.Locale	stable	i	flathub	< 1.7 MB
+ 5.	   	org.gnome.Platform.Locale	51	i	flathub	< 392.0 MB
+ 6.	   	org.gnome.Platform	51	i	flathub	< 435.0 MB
+ 7.	   	org.gnome.Calculator	stable	i	flathub	< 2.0 MB
+
+
+Installing 1/7…
+Installing 1/7…                        0%  0 bytes/s
+Installing 1/7… ████████████████▌     83%  128.3 MB/s
+Installing 1/7… ███████████████████▌  98%  74.7 MB/s
+Installing 1/7… ████████████████████ 100%  74.7 MB/s
+Installing 2/7…
+Installing 2/7…                        0%  0 bytes/s
+Installing 2/7… ███████████████████▌  98%
+Installing 2/7… ████████████████████ 100%
+Installing 3/7…
+Installing 3/7…                        0%  0 bytes/s
+Installing 3/7… ████████████████████ 100%
+Installing 4/7…
+Installing 4/7…                        0%  0 bytes/s
+Installing 4/7… █████████████████▌    88%
+Installing 4/7… ██████████████████▍   92%
+Installing 4/7… ███████████████████   95%
+Installing 4/7… ███████████████████▏  96%  32.8 kB/s
+Installing 4/7… ██████████████████    90%  711.8 kB/s
+Installing 4/7… ████████████████████ 100%  1.7 MB/s
+Installing 5/7…
+Installing 5/7…                        0%  0 bytes/s
+Installing 5/7… ███▍                  17%  25.6 MB/s
+Installing 5/7… ███▌                  18%  12.8 MB/s
+Installing 5/7… ████▍                 22%  8.8 MB/s  00:14
+Installing 5/7… ████▌                 23%  8.8 MB/s  00:13
+Installing 5/7… █████▌                28%  7.4 MB/s  00:15
+Installing 5/7… █████████             45%  11.3 MB/s  00:08
+Installing 5/7… ██████████▊           54%  14.0 MB/s  00:05
+Installing 5/7… █████████████▏        66%  17.1 MB/s  00:03
+Installing 5/7… ██████████████▌       73%  16.7 MB/s  00:02
+Installing 5/7… ████████████████      80%  18.1 MB/s  00:02
+Installing 5/7… █████████████████▌    88%  20.4 MB/s  00:01
+Installing 5/7… ███████████████████   95%  18.1 MB/s  00:00
+Installing 5/7… ████████████████████ 100%  18.4 MB/s  00:00
+Installing 5/7… ████████████████████ 100%  14.1 MB/s  00:00
+Installing 6/7…
+Installing 6/7…                        0%  0 bytes/s
+Installing 6/7… ██▌                   13%  31.3 MB/s
+Installing 6/7… ███                   15%  40.2 MB/s
+Installing 6/7… ███▍                  17%  24.6 MB/s
+Installing 6/7… ███▌                  18%  16.4 MB/s
+Installing 6/7… ████▍                 22%  11.3 MB/s  00:21
+Installing 6/7… ████▊                 24%  11.1 MB/s  00:22
+Installing 6/7… █████                 25%  8.7 MB/s  00:27
+Installing 6/7… █████▌                28%  8.0 MB/s  00:30
+Installing 6/7… █████▊                29%  6.0 MB/s  00:39
+Installing 6/7… ██████▏               31%  6.4 MB/s  00:37
+Installing 6/7… ██████▍               32%  6.1 MB/s  00:38
+Installing 6/7… ████████              40%  6.0 MB/s  00:36
+Installing 6/7… ████████▌             43%  6.4 MB/s  00:31
+Installing 6/7… ████████▊             44%  6.7 MB/s  00:30
+Installing 6/7… ███████████           55%  8.2 MB/s  00:20
+Installing 6/7… █████████████▊        69%  10.5 MB/s  00:11
+Installing 6/7… ███████████████       75%  11.2 MB/s  00:08
+Installing 6/7… ████████████████▍     82%  12.0 MB/s  00:05
+Installing 6/7… █████████████████▍    87%  12.8 MB/s  00:03
+Installing 6/7… ███████████████████▌  98%  13.8 MB/s  00:00
+Installing 6/7… ███████████████████▌  98%  13.8 MB/s  00:00
+Installing 6/7… ████████████████████ 100%  13.8 MB/s  00:00
+Installing 7/7…
+Installing 7/7…                        0%  0 bytes/s
+Installing 7/7… ████████████████████ 100%
+Installing 7/7… ████████████████████ 100%  567.4 kB/s
+Installation complete.
