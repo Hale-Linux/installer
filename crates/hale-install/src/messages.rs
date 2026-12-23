@@ -28,11 +28,13 @@ sentences! {
     closing: "Disk kapatılıyor", "Closing the disk";
     disk_ready: "Disk hazır", "The disk is ready";
     configured: "Ayarların yazıldı", "Your settings are written";
+    windows_locked: "Windows'un diski şifreli olduğu için Hale'nin açılış menüsüne eklenmedi. Windows'u bilgisayarın kendi açılış menüsünden başlat.", "Windows was not added to Hale's boot menu because its disk is encrypted. Start Windows from the computer's own boot menu.";
     finished: "Hale kuruldu. Kurulum belleğini çıkar ve bilgisayarı yeniden başlat.", "Hale is installed. Remove the installation medium and restart the computer.";
 
     // Why a disk cannot be used.
     disk_is_live: "Kurulum bu diskten çalışıyor.", "The installer is running from this disk.";
     disk_read_only: "Bu disk yazmaya karşı korumalı.", "This disk is write-protected.";
+    disk_needs_uefi: "Bu bilgisayar şu anki ayarlarıyla bu diskten açılamaz. Bilgisayarın ayarlarında UEFI'yi aç ya da başka bir disk seç.", "With its current settings this computer cannot start from this disk. Turn on UEFI in the computer's settings or choose another disk.";
     disk_busy: "Bu disk şu anda kullanılıyor.", "This disk is in use right now.";
 
     // What is wrong with the plan.
@@ -153,14 +155,14 @@ pub fn app_failed(app: &str) -> Text {
     )
 }
 
-/// The end, when some applications are left for the first start.
+/// Added to the end when some applications are left for the first start.
 #[must_use]
-pub fn finished_without(apps: &[&str]) -> Text {
+pub fn apps_missing(apps: &[&str]) -> Text {
     let names = apps.join(", ");
-    finished().then(&Text::new(
+    Text::new(
         format!("İlk açılıştan sonra kurulacak uygulamalar: {names}."),
         format!("Applications that will be installed after the first start: {names}."),
-    ))
+    )
 }
 
 #[cfg(test)]
@@ -179,7 +181,7 @@ mod tests {
             installing("Firefox"),
             installed("Firefox"),
             app_failed("Firefox"),
-            finished_without(&["Firefox", "GIMP"]),
+            apps_missing(&["Firefox", "GIMP"]),
         ]);
         for text in all {
             for (language, sentence) in [("tr", &text.tr), ("en", &text.en)] {

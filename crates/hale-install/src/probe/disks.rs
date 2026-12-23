@@ -109,6 +109,8 @@ fn disk(
         Some(say::disk_busy())
     } else if size < MIN_SPACE {
         Some(say::disk_too_small(size, MIN_SPACE))
+    } else if firmware == Firmware::Bios && block.sector.unwrap_or(512) != 512 {
+        Some(say::disk_needs_uefi())
     } else {
         None
     };

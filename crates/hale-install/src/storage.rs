@@ -238,6 +238,24 @@ fn is_open(e: &Engine<'_>) -> bool {
     e.live.exists(&format!("/dev/mapper/{MAPPING}"))
 }
 
+/// Closes what an earlier installation left open when it was cut off, on whichever disk. In a live
+/// system nothing else has these names.
+pub fn close_leftovers(e: &mut Engine<'_>) -> Done {
+    if e.dry {
+        return Ok(());
+    }
+    // It may have been mounted more than once.
+    for _ in 0..3 {
+        if is_mounted(e) {
+            e.run(&Cmd::act("umount").args(["--recursive", TARGET]), say::disk_busy())?;
+        }
+    }
+    if is_open(e) {
+        e.run(&close_mapping(), say::disk_busy())?;
+    }
+    Ok(())
+}
+
 /// Closes everything after a success. What was written must have reached the disk.
 pub fn close(e: &mut Engine<'_>, devices: &Devices) -> Done {
     let failed = say::close_failed;

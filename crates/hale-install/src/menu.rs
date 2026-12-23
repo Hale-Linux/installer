@@ -19,11 +19,16 @@ pub struct Other {
     pub loader: String,
 }
 
+/// Is there a Windows on an encrypted disk? It asks for its recovery key when another loader starts
+/// it, so it stays out of the menu; the computer's own list has it.
+#[must_use]
+pub fn is_windows_locked(disks: &[&Disk]) -> bool {
+    disks.iter().any(|d| d.parts.iter().any(|p| p.fs == "BitLocker"))
+}
+
 /// Looks at every EFI partition of the given disks.
 pub fn find(e: &mut Engine<'_>, disks: &[&Disk]) -> Vec<Other> {
-    // Windows asks for its recovery key when it is started through another loader while its
-    // disk is encrypted. It then stays out of the menu; the computer's own list has it.
-    let locked = disks.iter().any(|d| d.parts.iter().any(|p| p.fs == "BitLocker"));
+    let locked = is_windows_locked(disks);
     let mut names: Vec<String> = disks
         .iter()
         .flat_map(|d| &d.parts)

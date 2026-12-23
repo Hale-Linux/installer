@@ -171,8 +171,9 @@ impl Computer {
         self.place.put("/proc/self/mountinfo", &text);
     }
 
-    fn mount(&mut self, device: &str, point: &str) {
+    pub fn mount(&mut self, device: &str, point: &str) {
         let files = self.files();
+        files.make_dir(point, 0o755).unwrap();
         let name = device.rsplit('/').next().unwrap();
         files.make_dir(&format!("/fake/{name}"), 0o755).unwrap();
         let _ = std::fs::remove_dir(files.at(point));

@@ -185,6 +185,13 @@ fn disks_that_cannot_be_used_say_why() {
 }
 
 #[test]
+fn an_old_computer_cannot_start_from_large_sectors() {
+    let (place, mut fake) = computer("lsblk-busy.json", STICK);
+    let disks = disks(&place.files(), &mut fake, Firmware::Bios);
+    assert_eq!(find(&disks, "/dev/sdf").why_not, Some(say::disk_needs_uefi()));
+}
+
+#[test]
 fn only_what_may_be_let_go_is_loose() {
     let mounted = |point: &str| Block {
         kind: Some("disk".into()),

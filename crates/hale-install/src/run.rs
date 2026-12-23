@@ -88,7 +88,13 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     let apps_size = Catalogue::built_in().download_size(&plan.apps);
     e.report.set_shares(Shares::new(found.size, apps_size, plan.apps.len()));
 
-    // The download address may have taken a while, so the disk is looked at again right here.
+    e.go_on()?;
+    boot::close_points(e);
+    storage::close_leftovers(e)?;
+    let result = boot::forget_kept(&e.files);
+    e.io("files of an earlier try", result, say::unexpected())?;
+
+    // Asking for the image may have taken a while, so the disk is looked at again right here.
     let machine = Machine::look_at_disks(&e.live, e.runner);
     let problems = check::disk(plan, &machine);
     refuse(e, &problems)?;
@@ -113,10 +119,8 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     };
     let others: Vec<&Disk> =
         machine.disks.iter().filter(|d| !layout.erase || d.path != disk.path).collect();
+    let windows_locked = uefi && menu::is_windows_locked(&others);
     let others = if uefi { menu::find(e, &others) } else { Vec::new() };
-    boot::close_points(e);
-    let result = boot::forget_kept(&e.files);
-    e.io("files of an earlier try", result, say::unexpected())?;
 
     e.go_on()?;
     e.report.say(&say::preparing());
@@ -180,13 +184,16 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     configure::label(e, &deployment);
     configure::keep_log(e, &e.files);
     storage::close(e, &devices)?;
-    Ok(if missing.is_empty() {
-        say::finished()
-    } else {
-        say::finished_without(
-            &missing.iter().map(|id| Catalogue::built_in().name(id)).collect::<Vec<_>>(),
-        )
-    })
+    let mut text = say::finished();
+    if !missing.is_empty() {
+        let catalogue = Catalogue::built_in();
+        let names: Vec<&str> = missing.iter().map(|id| catalogue.name(id)).collect();
+        text = text.then(&say::apps_missing(&names));
+    }
+    if windows_locked {
+        text = text.then(&say::windows_locked());
+    }
+    Ok(text)
 }
 
 /// Finds out before the first write whether this live system can do the job at all.

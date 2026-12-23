@@ -251,14 +251,18 @@ fn a_full_disk_does_not_try_again() {
 #[test]
 fn leftovers_of_an_earlier_try_are_taken_away() {
     let mut computer = Computer::new();
-    computer.trap = Some(Trap::Fail(14));
-    go(&mut computer, &encrypted());
-    // As if the program had been killed: everything is still open.
+    // As if the program had been killed while it installed to another disk.
     computer.place.put("/dev/mapper/hale-root", "");
-    computer.trap = None;
-    computer.done.clear();
+    computer.mount("/dev/mapper/hale-root", TARGET);
+    computer.mount("/dev/sdb3", &format!("{TARGET}/boot"));
+    computer.mount("/dev/sdb2", ESP);
     let (end, _, log) = go(&mut computer, &encrypted());
     assert_eq!(end, End::Done, "{}", log.text());
-    assert_eq!(commands(&computer)[0], "cryptsetup close hale-root");
-    assert!(!computer.place.files().at(ESP).is_symlink());
+    let first = [
+        "umount /run/hale/install/esp",
+        "umount --recursive /run/hale/install/target",
+        "cryptsetup close hale-root",
+    ];
+    assert_eq!(commands(&computer)[..3], first);
+    computer.assert_closed();
 }

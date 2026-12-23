@@ -259,6 +259,17 @@ fn next_to_windows_with_its_efi_partition() {
 }
 
 #[test]
+fn an_encrypted_windows_is_not_in_the_menu_and_the_person_is_told() {
+    let mut computer = Computer::with_windows();
+    computer.disks[0].parts[2].fs = "BitLocker".into();
+    let (end, lines, _) = go(&mut computer, &alongside());
+    assert_eq!(end, End::Done);
+    assert!(!computer.files_on("nvme0n1p5").contains_key("grub2/custom.cfg"));
+    let last = lines.last().unwrap()["text"]["tr"].as_str().unwrap();
+    assert!(last.ends_with(&say::windows_locked().tr), "{last}");
+}
+
+#[test]
 fn next_to_windows_with_a_full_efi_partition() {
     let mut computer = Computer::with_windows();
     computer.esp_room = 10 << 20;
