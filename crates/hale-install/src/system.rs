@@ -18,7 +18,7 @@ use crate::text::Text;
 const ATTEMPTS: u32 = 6;
 /// How often to ask for the connection before giving up, with 5 seconds between: 15 minutes.
 const QUESTIONS: u32 = 180;
-/// A download that does not move for so long is dead, even if nobody noticed.
+/// A download is dead when for so long nothing arrives and nothing is written.
 const STALLED: Duration = Duration::from_secs(300);
 /// The part of this step that is the download; then comes putting the files in place and the
 /// boot loader.
@@ -45,7 +45,7 @@ pub fn install(
     let mut attempt = 1;
     loop {
         let cmd = command(e, plan, found, devices, loader, attempt > 1);
-        let why = match pull(e, &cmd, found.size) {
+        let why = match pull(e, &cmd, found.size, &devices.disk) {
             Ok(()) => return Ok(()),
             Err(RunError::Cancelled) => return Err(Stop::Cancelled),
             Err(why) => why,
@@ -138,16 +138,17 @@ enum Stage {
     Loader,
 }
 
-fn pull(e: &mut Engine<'_>, cmd: &Cmd, total: u64) -> Result<(), RunError> {
-    let mut meter = Meter::new(e.live.clone(), total);
+fn pull(e: &mut Engine<'_>, cmd: &Cmd, total: u64, disk: &str) -> Result<(), RunError> {
+    let live = e.live.clone();
+    let counters = format!("/sys/class/block/{}/stat", disk.trim_start_matches("/dev/"));
+    let mut meter = Meter::new(live.clone(), total);
     let mut stage = (Stage::Download, Instant::now());
-    let mut moved = (0, Instant::now());
+    let mut pulse = Pulse::new(Instant::now());
     e.attempt(cmd, &mut |report, event| {
         match event {
             Event::Line(line) => {
                 if let Some(missing) = missing_bytes(line) {
                     meter.begin(missing);
-                    moved.1 = Instant::now();
                 } else if line.starts_with("Fetched layers") {
                     stage = (Stage::Deploy, Instant::now());
                 } else if line.contains("Installing bootloader") {
@@ -156,13 +157,12 @@ fn pull(e: &mut Engine<'_>, cmd: &Cmd, total: u64) -> Result<(), RunError> {
             }
             Event::Tick(bootc) => {
                 let bytes = meter.read(bootc);
-                if bytes != moved.0 {
-                    moved = (bytes, Instant::now());
-                }
+                let disk = live.read(&counters).unwrap_or_default();
+                let dead = pulse.is_gone(Instant::now(), bytes, disk);
                 if stage.0 == Stage::Download && bytes >= total {
                     stage = (Stage::Deploy, Instant::now());
                 }
-                if stage.0 == Stage::Download && moved.1.elapsed() > STALLED {
+                if stage.0 == Stage::Download && dead {
                     return Flow::Stop;
                 }
                 let (done, text) = position(stage.0, stage.1.elapsed(), bytes, total);
@@ -172,6 +172,27 @@ fn pull(e: &mut Engine<'_>, cmd: &Cmd, total: u64) -> Result<(), RunError> {
         Flow::On
     })
     .map(drop)
+}
+
+/// Notices a connection that is dead although nobody says so. A slow disk may need minutes for
+/// what has arrived already, so its counters are signs of life as well.
+struct Pulse {
+    seen: (u64, String),
+    since: Instant,
+}
+
+impl Pulse {
+    fn new(now: Instant) -> Self {
+        Self { seen: (0, String::new()), since: now }
+    }
+
+    fn is_gone(&mut self, now: Instant, bytes: u64, disk: String) -> bool {
+        let seen = (bytes, disk);
+        if seen != self.seen {
+            *self = Self { seen, since: now };
+        }
+        now.duration_since(self.since) > STALLED
+    }
 }
 
 /// `layers already present: 12; layers needed: 84 (2.1 GB)`: printed at the start of every

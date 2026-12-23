@@ -74,3 +74,17 @@ fn the_step_moves_from_the_download_to_the_boot_loader() {
     // An empty size must not divide by nothing.
     assert!(position(Stage::Download, second, 0, 0).0.abs() < 1e-9);
 }
+
+#[test]
+fn a_download_is_dead_only_when_the_disk_rests_too() {
+    let begin = Instant::now();
+    let at = |seconds: u64| begin + Duration::from_secs(seconds);
+    let mut pulse = Pulse::new(begin);
+    assert!(!pulse.is_gone(at(0), 5, "1 2 3".into()));
+    // Everything has arrived, but the disk is still busy with it.
+    assert!(!pulse.is_gone(at(200), 5, "1 2 4".into()));
+    assert!(!pulse.is_gone(at(499), 5, "1 2 4".into()));
+    assert!(pulse.is_gone(at(501), 5, "1 2 4".into()));
+    // Bytes alone are enough, too.
+    assert!(!pulse.is_gone(at(502), 6, "1 2 4".into()));
+}
