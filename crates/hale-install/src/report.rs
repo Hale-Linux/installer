@@ -100,6 +100,8 @@ pub struct Report {
     overall: f64,
     bytes: Speed,
     pace: Speed,
+    /// When the first progress was reported, and how far it was.
+    begin: Option<(Instant, f64)>,
     last: Option<Instant>,
 }
 
@@ -115,6 +117,7 @@ impl Report {
             overall: 0.0,
             bytes: Speed::default(),
             pace: Speed::default(),
+            begin: None,
             last: None,
         }
     }
@@ -150,9 +153,21 @@ impl Report {
         self.last = Some(now);
         self.reach(done);
         let rate = self.bytes.add(now, bytes as f64, Duration::from_secs(8));
-        let pace = self.pace.add(now, self.overall, Duration::from_secs(45));
-        let eta = if pace > 1e-6 { ((1.0 - self.overall) / pace).min(86_400.0) } else { 0.0 };
-        self.write(State::Progress, bytes, total, rate as u64, eta as u64, text);
+        let eta = self.time_left(now);
+        self.write(State::Progress, bytes, total, rate as u64, eta, text);
+    }
+
+    /// Seconds, 0 while nobody can know. A part with many small files holds the download up for a
+    /// while, so the speed of the last minute counts only as much as that of the whole time.
+    fn time_left(&mut self, now: Instant) -> u64 {
+        let lately = self.pace.add(now, self.overall, Duration::from_secs(60));
+        let (since, from) = *self.begin.get_or_insert((now, self.overall));
+        let seconds = now.duration_since(since).as_secs_f64();
+        if seconds < 5.0 {
+            return 0;
+        }
+        let pace = f64::midpoint(lately, (self.overall - from) / seconds);
+        if pace > 1e-7 { ((1.0 - self.overall) / pace).min(86_400.0) as u64 } else { 0 }
     }
 
     /// Something to say between two progress lines, whenever the last one was.
@@ -280,6 +295,30 @@ mod tests {
         // 2000 MB at 20 MB/s take 100 s, 29 are over; the steps after it add a little.
         let eta = last["eta"].as_u64().unwrap();
         assert!((70..95).contains(&eta), "{eta}");
+    }
+
+    #[test]
+    fn a_pause_does_not_turn_minutes_into_hours() {
+        let (out, memory) = Out::memory();
+        let mut report = Report::new(out, Cancel::default());
+        report.set_shares(Shares::new(2_000_000_000, 0, 0));
+        report.start(Step::System, &Text::new("a", "b"));
+        let begin = Instant::now();
+        for second in 0..180 {
+            // 5 MB a second, then nothing for a minute.
+            let bytes = second.min(120) * 5_000_000;
+            let now = begin + Duration::from_secs(second);
+            report.progress_at(now, bytes as f64 / 2e9, bytes, 2_000_000_000, &say());
+        }
+        let eta: Vec<u64> = lines(&memory).iter().map(|l| l["eta"].as_u64().unwrap()).collect();
+        assert!(eta[..5].iter().all(|eta| *eta == 0), "{:?}", &eta[..5]);
+        let (before, after) = (eta[120], eta[179]);
+        assert!((250..350).contains(&before), "{before}");
+        assert!(after < 3 * before, "{before} {after}");
+    }
+
+    fn say() -> Text {
+        Text::new("a", "b")
     }
 
     #[test]
