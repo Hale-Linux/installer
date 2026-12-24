@@ -46,6 +46,17 @@ pub(super) fn alongside() -> Plan {
 }
 
 pub(super) fn go(computer: &mut Computer, plan: &Plan) -> (End, Vec<Value>, Memory) {
+    look(computer);
+    install(computer, plan)
+}
+
+/// The screens show the disks before anybody can choose one. Gives back their names.
+pub(super) fn look(computer: &mut Computer) -> Vec<String> {
+    let machine = Machine::look(&computer.place.files(), computer);
+    machine.disks.into_iter().map(|d| d.path).collect()
+}
+
+pub(super) fn install(computer: &mut Computer, plan: &Plan) -> (End, Vec<Value>, Memory) {
     let place = crate::testing::Place::same(&computer.place);
     let cancel = computer.cancel.clone();
     let (mut e, lines, log) = engine(&place, computer, cancel);
@@ -329,9 +340,10 @@ fn a_disk_with_large_sectors_gets_the_loader_from_us() {
 
 #[test]
 fn a_dry_run_prints_the_commands_and_changes_nothing() {
-    for (computer, plan) in
+    for (mut computer, plan) in
         [(Computer::new(), encrypted()), (Computer::with_windows(), alongside())]
     {
+        look(&mut computer);
         let place = crate::testing::Place::same(&computer.place);
         let before = computer.disks.clone();
         let (out, lines) = crate::out::Out::memory();

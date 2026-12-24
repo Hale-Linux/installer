@@ -16,6 +16,7 @@ pub use network::{Network, has_route, online};
 
 use crate::files::Files;
 use crate::runner::Runner;
+use crate::seen;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -38,24 +39,34 @@ pub struct Machine {
 }
 
 impl Machine {
-    /// Everything, for the screens.
+    /// Everything, for the screens, and a note of the disks they get to see.
     pub fn look(files: &Files, runner: &mut dyn Runner) -> Self {
-        let network = network::look(files, runner);
-        Self { network, ..Self::look_at_disks(files, runner) }
+        let mut machine = Self { network: network::look(files, runner), ..Self::bare(files) };
+        machine.disks = disks(files, runner, machine.firmware);
+        let _ = files.make_dir("/run/hale", 0o755);
+        if let Err(why) = seen::show(files, &machine.disks) {
+            eprintln!("the disks could not be noted, so none of them can be chosen: {why}");
+        }
+        machine
     }
 
-    /// The same without asking the internet, for the checks.
+    /// The disks without asking the internet and without a note, for the checks.
     pub fn look_at_disks(files: &Files, runner: &mut dyn Runner) -> Self {
-        let firmware = hardware::firmware(files);
+        let mut machine = Self::bare(files);
+        machine.disks = disks(files, runner, machine.firmware);
+        machine
+    }
+
+    fn bare(files: &Files) -> Self {
         Self {
-            firmware,
+            firmware: hardware::firmware(files),
             secure_boot: hardware::secure_boot(files),
             memory_mb: hardware::memory_mb(files),
             cpu: hardware::cpu(files),
             gpus: hardware::gpus(files),
             battery: hardware::battery(files),
             network: Network::default(),
-            disks: disks(files, runner, firmware),
+            disks: Vec::new(),
         }
     }
 }

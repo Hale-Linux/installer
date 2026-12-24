@@ -78,6 +78,7 @@ impl Computer {
         place.put("/etc/selinux/config", "SELINUX=enforcing\nSELINUXTYPE=targeted\n");
         place.put("/etc/selinux/targeted/policy/policy.35", "");
         place.put("/sys/firmware/efi/fw_platform_size", "64\n");
+        place.put("/sys/block/nvme0n1/diskseq", "9\n");
         place.put("/proc/meminfo", "MemTotal:       16314552 kB\n");
         let mut computer = Self {
             place,

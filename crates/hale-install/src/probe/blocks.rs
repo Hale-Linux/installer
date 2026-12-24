@@ -41,6 +41,9 @@ pub struct Block {
     pub number: Option<String>,
     pub mountpoints: Vec<Option<String>>,
     pub children: Vec<Self>,
+    /// The kernel's number for this disk, see [`crate::seen`].
+    #[serde(skip)]
+    pub seq: Option<u64>,
 }
 
 impl Block {

@@ -81,7 +81,7 @@ fn an_efi_partition_is_shared_only_with_room_and_a_free_place() {
     let esp = |computer: &mut Computer| {
         let answer = computer.disks[0].path.clone();
         assert_eq!(answer, "/dev/nvme0n1");
-        let blocks = scan(computer).unwrap();
+        let blocks = scan(&computer.place.files(), computer).unwrap();
         blocks[0].children[0].clone()
     };
     for (room, taken, shared) in

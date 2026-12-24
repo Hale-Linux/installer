@@ -3,7 +3,8 @@
 use serde_json::{Value, json};
 
 use super::tests::{
-    KEY, PASSPHRASE, PASSWORD, alongside, commands, encrypted, erase, firstboot, go, plan, position,
+    KEY, PASSPHRASE, PASSWORD, alongside, commands, encrypted, erase, firstboot, go, install, look,
+    plan, position,
 };
 use super::*;
 use crate::boot::ESP;
@@ -173,15 +174,64 @@ fn nothing_is_written_when_the_plan_does_not_fit_any_more() {
     }
 }
 
-#[test]
-fn another_disk_under_the_same_name_is_not_touched() {
-    let mut computer = Computer::new();
-    computer.place.put("/run/hale/disks.json", r#"{"/dev/nvme0n1": "1|Other|S9|"}"#);
-    let (end, lines, _) = go(&mut computer, &erase());
+const SEQ: &str = "/sys/block/nvme0n1/diskseq";
+
+/// The installation does not start, and the person is asked to choose the disk again.
+fn has_to_choose_again(computer: &mut Computer, plan: &Plan) {
+    let before = computer.disks.clone();
+    let (end, lines, _) = install(computer, plan);
     assert_eq!(end, End::Failed);
-    assert_eq!(commands(&computer), [""; 0]);
+    assert_eq!(commands(computer), [""; 0]);
+    assert_eq!(computer.disks, before);
     let expected = say::disk_changed().then(&say::nothing_written());
     assert_eq!(lines.last().unwrap()["text"]["tr"], expected.tr.as_str());
+}
+
+#[test]
+fn another_disk_under_the_same_name_is_not_touched() {
+    // The person chooses a disk; then another one of the same kind gets its name, and the screens
+    // may look again before the installation starts, or not.
+    for looks in 0..3 {
+        let mut computer = Computer::new();
+        assert_eq!(look(&mut computer), ["/dev/nvme0n1"]);
+        computer.place.put(SEQ, "10\n");
+        for _ in 0..looks {
+            assert_eq!(look(&mut computer), ["/dev/disk/by-diskseq/10"]);
+        }
+        has_to_choose_again(&mut computer, &erase());
+        if looks > 0 {
+            // Chosen again, it is the right one.
+            let again = plan(|p| p["disk"]["path"] = "/dev/disk/by-diskseq/10".into());
+            let (end, _, log) = install(&mut computer, &again);
+            assert_eq!(end, End::Done, "{}", log.text());
+            assert_eq!(commands(&computer)[0], "wipefs --all --force /dev/nvme0n1");
+            computer.assert_closed();
+        }
+    }
+}
+
+#[test]
+fn a_disk_nobody_was_shown_is_not_touched() {
+    has_to_choose_again(&mut Computer::new(), &erase());
+    let mut computer = Computer::new();
+    look(&mut computer);
+    computer.place.put("/run/hale/disks.json", "{\"/dev/nv");
+    has_to_choose_again(&mut computer, &erase());
+}
+
+#[test]
+fn a_disk_that_changes_after_all_checks_is_not_touched() {
+    let mut computer = Computer::with_windows();
+    look(&mut computer);
+    let files = computer.place.files();
+    computer.rule = Box::new(move |cmd| {
+        // The last question before the first write: how much room is on the EFI partition?
+        if cmd.program == "df" {
+            files.write(SEQ, b"10\n", 0o644).unwrap();
+        }
+        None
+    });
+    has_to_choose_again(&mut computer, &alongside());
 }
 
 #[test]

@@ -14,12 +14,12 @@ use hale_install::files::Files;
 use hale_install::log::Log;
 use hale_install::out::Out;
 use hale_install::plan::Plan;
-use hale_install::probe::{Machine, scan};
+use hale_install::probe::Machine;
 use hale_install::report::{LOG, Report};
 use hale_install::run::{self, End};
 use hale_install::runner::{Runner, System};
 use hale_install::text::Text;
-use hale_install::{messages, podman, seen, storage, target};
+use hale_install::{messages, podman, storage, target};
 use rustix::fs::{FlockOperation, flock};
 
 const STATE: &str = "/run/hale";
@@ -72,13 +72,7 @@ fn looker() -> System {
 }
 
 fn probe() -> i32 {
-    let (files, mut runner) = (Files::new("/"), looker());
-    let machine = Machine::look(&files, &mut runner);
-    if let Ok(blocks) = scan(&mut runner) {
-        let _ = files.make_dir(STATE, 0o755);
-        let _ = seen::remember(&files, &blocks);
-    }
-    print_json(&machine)
+    print_json(&Machine::look(&Files::new("/"), &mut looker()))
 }
 
 fn check() -> i32 {

@@ -109,10 +109,15 @@ pub fn disk(plan: &Plan, machine: &Machine) -> Vec<Problem> {
         return one("disk.path", say::disk_none());
     }
     let Some(disk) = machine.disks.iter().find(|d| d.path == plan.disk.path) else {
-        return one("disk.path", say::disk_gone());
+        // Does another disk have the name now?
+        let other = machine.disks.iter().any(|d| d.device == plan.disk.path);
+        return one("disk.path", if other { say::disk_changed() } else { say::disk_gone() });
     };
     if let Some(why) = &disk.why_not {
         return one("disk.path", why.clone());
+    }
+    if !disk.shown {
+        return one("disk.path", say::disk_changed());
     }
     let space = match mode {
         Mode::Erase => disk.size,

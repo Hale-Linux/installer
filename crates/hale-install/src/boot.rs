@@ -255,7 +255,7 @@ fn forget_old_entries(e: &mut Engine<'_>) {
     let Ok(list) = e.runner.call(&Cmd::look("efibootmgr").arg("--verbose")) else {
         return;
     };
-    let Ok(blocks) = scan(e.runner) else { return };
+    let Ok(blocks) = scan(&e.live, e.runner) else { return };
     let present: BTreeSet<String> = blocks
         .iter()
         .flat_map(Block::all)

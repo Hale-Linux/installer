@@ -10,11 +10,13 @@ use crate::files::Files;
 use crate::layout::{MIN_SPACE, Region, Table};
 use crate::messages as say;
 use crate::runner::{Cmd, Runner};
+use crate::seen::{self, Shown};
 use crate::storage::{MAPPING, WORK};
 use crate::text::Text;
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct Disk {
+    /// The name for the plan. It never means another disk, see [`crate::seen`].
     pub path: String,
     pub model: String,
     pub size: u64,
@@ -31,6 +33,14 @@ pub struct Disk {
     pub table: String,
     #[serde(skip)]
     pub sector: u64,
+    /// The device itself, such as `/dev/sdb`.
+    #[serde(skip)]
+    pub device: String,
+    #[serde(skip)]
+    pub mark: String,
+    /// The person has seen it: a probe has shown it under this name.
+    #[serde(skip)]
+    pub shown: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -59,24 +69,28 @@ pub enum Use {
 }
 
 /// Asks for all block devices, once.
-pub fn scan(runner: &mut dyn Runner) -> Result<Vec<Block>, String> {
+pub fn scan(files: &Files, runner: &mut dyn Runner) -> Result<Vec<Block>, String> {
     let answer = runner.call(&Block::command()).map_err(|e| e.to_string())?;
-    Block::parse(&answer.text)
+    let mut blocks = Block::parse(&answer.text)?;
+    for block in &mut blocks {
+        block.seq = seen::number(files, block.kname());
+    }
+    Ok(blocks)
 }
 
 /// The disks a person can choose from: built-in ones first, then by name.
 #[must_use]
 pub fn disks(files: &Files, runner: &mut dyn Runner, firmware: Firmware) -> Vec<Disk> {
-    let Ok(blocks) = scan(runner) else {
+    let Ok(blocks) = scan(files, runner) else {
         return Vec::new();
     };
-    let live = live_disks(files, &blocks);
+    let (live, shown) = (live_disks(files, &blocks), Shown::read(files));
     let mut disks: Vec<Disk> = blocks
         .iter()
         .filter(|b| is_disk(b))
-        .map(|b| disk(files, runner, firmware, b, &live))
+        .map(|b| disk(files, runner, firmware, b, &live, &shown))
         .collect();
-    disks.sort_by(|a, b| (a.removable, &a.path).cmp(&(b.removable, &b.path)));
+    disks.sort_by(|a, b| (a.removable, &a.device).cmp(&(b.removable, &b.device)));
     disks
 }
 
@@ -98,6 +112,7 @@ fn disk(
     firmware: Firmware,
     block: &Block,
     live: &BTreeSet<String>,
+    shown: &Shown,
 ) -> Disk {
     let size = block.size.unwrap_or(0);
     let is_live = live.contains(block.kname());
@@ -127,8 +142,9 @@ fn disk(
     if !is_live {
         systems::find(files, runner, block, &mut parts);
     }
+    let (path, shown) = shown.name(block);
     Disk {
-        path: block.path().to_owned(),
+        path,
         model: model(files, block),
         size,
         removable: is_removable(block),
@@ -138,6 +154,9 @@ fn disk(
         free,
         table,
         sector: block.sector.unwrap_or(512),
+        device: block.path().to_owned(),
+        mark: seen::mark(block),
+        shown,
     }
 }
 

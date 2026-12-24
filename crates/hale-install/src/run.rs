@@ -98,23 +98,21 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     let machine = Machine::look_at_disks(&e.live, e.runner);
     let problems = check::disk(plan, &machine);
     refuse(e, &problems)?;
-    let blocks = scan(e.runner);
+    let blocks = scan(&e.live, e.runner);
     let blocks = e.io("lsblk", blocks, say::disk_gone())?;
-    let block = blocks.iter().find(|b| b.path() == plan.disk.path);
     let disk = machine.disks.iter().find(|d| d.path == plan.disk.path);
+    let is_it = |b: &Block, d: &Disk| b.path() == d.device && seen::mark(b) == d.mark;
+    let block = disk.and_then(|d| blocks.iter().find(|b| is_it(b, d)));
     let (Some(block), Some(disk)) = (block, disk) else {
         return Err(e.fail(say::disk_gone(), "the disk is gone"));
     };
-    if !seen::is_same(&e.live, block) {
-        return Err(e.fail(say::disk_changed(), "another disk has this name now"));
-    }
     let mode = plan.disk.mode();
     let (layout, shared) = match mode {
         Some(Mode::Erase) => {
-            let layout = Layout::erase(&disk.path, disk.size, disk.sector, &mut e.id);
+            let layout = Layout::erase(block.path(), disk.size, disk.sector, &mut e.id);
             (layout, None)
         }
-        Some(Mode::Alongside) => next_to(e, plan, block, disk)?,
+        Some(Mode::Alongside) => next_to(e, plan, block)?,
         None => return Err(e.fail(say::disk_mode(), "no mode")),
     };
     let others: Vec<&Disk> =
@@ -125,6 +123,10 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     e.go_on()?;
     e.report.say(&say::preparing());
     storage::release(e, block)?;
+    // Nothing was written so far. From here on the name has to mean the right disk.
+    if seen::number(&e.live, block.kname()) != block.seq {
+        return Err(e.fail(say::disk_changed(), "another disk has this name now"));
+    }
     trace.layout = Some(layout.clone());
     let old: Vec<String> = block.children.iter().map(|b| b.path().to_owned()).collect();
     let layout = storage::partition(e, layout, &old, machine.firmware)?;
@@ -250,9 +252,9 @@ fn next_to(
     e: &mut Engine<'_>,
     plan: &Plan,
     block: &Block,
-    disk: &Disk,
 ) -> Done<(Layout, Option<(String, String)>)> {
-    let answer = e.run(&table_command(&disk.path), say::disk_gone())?;
+    let disk = block.path();
+    let answer = e.run(&table_command(disk), say::disk_gone())?;
     let table = Table::parse(&answer.text);
     let table = e.io("the partition table", table, say::space_mbr())?;
     let space = layout::region(&table.free(), plan.disk.start, plan.disk.size);
@@ -262,8 +264,7 @@ fn next_to(
     let mut shared = None;
     for part in &block.children {
         let kind = part.parttype.as_deref().unwrap_or_default();
-        let is_esp =
-            kind.eq_ignore_ascii_case(TYPE_ESP) && number(&disk.path, part.path()).is_some();
+        let is_esp = kind.eq_ignore_ascii_case(TYPE_ESP) && number(disk, part.path()).is_some();
         if let Some(uuid) = part.uuid.clone()
             && is_esp
             && part.mounts().next().is_none()
@@ -273,7 +274,7 @@ fn next_to(
             break;
         }
     }
-    let layout = Layout::alongside(&disk.path, &table, space, shared.is_none(), &mut e.id);
+    let layout = Layout::alongside(disk, &table, space, shared.is_none(), &mut e.id);
     Ok((layout, shared))
 }
 

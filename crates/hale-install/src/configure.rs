@@ -197,7 +197,7 @@ fn profile(text: &str) -> Option<String> {
 }
 
 fn is_only_esp(e: &mut Engine<'_>, devices: &Devices) -> bool {
-    let Ok(blocks) = crate::probe::scan(e.runner) else {
+    let Ok(blocks) = crate::probe::scan(&e.live, e.runner) else {
         return true;
     };
     let esps = blocks

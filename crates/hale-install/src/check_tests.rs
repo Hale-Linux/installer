@@ -196,15 +196,14 @@ fn machine(firmware: Firmware, table: &str, size: u64, free: Vec<Region>) -> Mac
         network: Network::default(),
         disks: vec![Disk {
             path: "/dev/vda".into(),
-            model: String::new(),
+            device: "/dev/vda".into(),
             size,
-            removable: false,
             usable: true,
-            why_not: None,
-            parts: Vec::new(),
             free,
             table: table.into(),
             sector: 512,
+            shown: true,
+            ..Disk::default()
         }],
     }
 }
@@ -229,6 +228,20 @@ fn the_whole_disk() {
     let mut live = machine.clone();
     live.disks[0].why_not = Some(say::disk_is_live());
     assert_eq!(wrong_disk(&live, |_| {}), one("disk.path", say::disk_is_live()));
+}
+
+#[test]
+fn a_disk_that_the_person_did_not_see() {
+    let changed = [Problem::new("disk.path", say::disk_changed())];
+    let mut new = machine(Firmware::Uefi, "", 64 * GIB, Vec::new());
+    new.disks[0].shown = false;
+    assert_eq!(wrong_disk(&new, |_| {}), changed);
+    // Another disk got the name of the chosen one.
+    let mut other = machine(Firmware::Uefi, "", 64 * GIB, Vec::new());
+    other.disks[0].path = "/dev/disk/by-diskseq/9".into();
+    assert_eq!(wrong_disk(&other, |_| {}), changed);
+    let numbered = |p: &mut Value| p["disk"]["path"] = "/dev/disk/by-diskseq/9".into();
+    assert_eq!(wrong_disk(&other, numbered), []);
 }
 
 #[test]

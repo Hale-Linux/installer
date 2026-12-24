@@ -15,6 +15,10 @@ hale-install run --dry-run < plan.json  only print the commands
 `/run/hale/install.log`. It ends with 0 when Hale is installed, 1 when it failed and 3 when it was
 stopped with SIGTERM.
 
+`check` and `run` only accept a disk that `probe` has shown since the computer was started. Its name
+stays with it: another disk that gets `/dev/sdb` later is shown under a name of its own, so a plan
+never means a disk the person did not see.
+
 ## Building
 
 Rust 1.90 or newer.
@@ -32,6 +36,7 @@ cargo test -- --ignored flathub compare data/apps.json with Flathub
 |---|---|
 | `crates/hale-install/src/run.rs` | the order of an installation, and what is undone after a failure |
 | `…/probe/`, `check.rs` | looking at the computer, checking the plan |
+| `…/seen.rs` | which disk a name means |
 | `…/layout.rs`, `storage.rs` | partitions, encryption, file systems |
 | `…/image.rs`, `system.rs` | the image in the registry, `bootc install` and its progress |
 | `…/boot.rs`, `menu.rs` | boot loader, firmware entry, other systems in the menu |
