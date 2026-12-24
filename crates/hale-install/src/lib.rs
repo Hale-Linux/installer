@@ -11,6 +11,7 @@ pub mod engine;
 pub mod files;
 pub mod image;
 pub mod layout;
+pub mod lock;
 pub mod log;
 pub mod menu;
 pub mod messages;

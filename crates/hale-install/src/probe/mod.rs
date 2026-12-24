@@ -16,7 +16,7 @@ pub use network::{Network, has_route, online};
 
 use crate::files::Files;
 use crate::runner::Runner;
-use crate::seen;
+use crate::{lock, seen};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -39,13 +39,15 @@ pub struct Machine {
 }
 
 impl Machine {
-    /// Everything, for the screens, and a note of the disks they get to see.
+    /// Everything, for the screens, and a note of the disks they get to see. While an installation
+    /// is running it has the disks for itself, and there are none here.
     pub fn look(files: &Files, runner: &mut dyn Runner) -> Self {
         let mut machine = Self { network: network::look(files, runner), ..Self::bare(files) };
-        machine.disks = disks(files, runner, machine.firmware);
-        let _ = files.make_dir("/run/hale", 0o755);
-        if let Err(why) = seen::show(files, &machine.disks) {
-            eprintln!("the disks could not be noted, so none of them can be chosen: {why}");
+        if let Some(_turn) = lock::to_look(files) {
+            machine.disks = disks(files, runner, machine.firmware);
+            if let Err(why) = seen::show(files, &machine.disks) {
+                eprintln!("the disks could not be noted, so none of them can be chosen: {why}");
+            }
         }
         machine
     }

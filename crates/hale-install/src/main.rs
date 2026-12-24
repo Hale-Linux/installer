@@ -19,11 +19,8 @@ use hale_install::report::{LOG, Report};
 use hale_install::run::{self, End};
 use hale_install::runner::{Runner, System};
 use hale_install::text::Text;
-use hale_install::{messages, podman, storage, target};
-use rustix::fs::{FlockOperation, flock};
+use hale_install::{lock, messages, podman, storage, target};
 
-const STATE: &str = "/run/hale";
-const LOCK: &str = "/run/hale/install.lock";
 const USAGE: &str = "\
 Puts Hale on a disk. Made for the installer's screens, see CONTRACTS.md, chapter 5.
 
@@ -86,8 +83,12 @@ fn check() -> i32 {
     let errors = match Plan::read(std::io::stdin().lock()) {
         Ok(plan) => {
             let mut errors = check::choices(&plan, &files);
-            let machine = Machine::look_at_disks(&files, &mut looker());
-            errors.extend(check::disk(&plan, &machine));
+            if let Some(_turn) = lock::to_look(&files) {
+                let machine = Machine::look_at_disks(&files, &mut looker());
+                errors.extend(check::disk(&plan, &machine));
+            } else {
+                errors.push(Problem::new("plan", messages::already_running()));
+            }
             errors
         }
         Err(why) => {
@@ -114,7 +115,7 @@ fn install(dry: bool) -> i32 {
     if !dry && !rustix::process::geteuid().is_root() {
         return refuse(&messages::not_root());
     }
-    let Some(_lock) = lock(&live) else {
+    let Some(_lock) = lock::to_install(&live) else {
         return refuse(&messages::already_running());
     };
     let log = if dry { Ok(Log::none()) } else { new_log() };
@@ -161,17 +162,6 @@ fn install(dry: bool) -> i32 {
         End::Failed
     })
     .code()
-}
-
-/// Two installations at once would destroy each other.
-fn lock(live: &Files) -> Option<File> {
-    let _ = live.make_dir(STATE, 0o755);
-    let file = File::options().create(true).truncate(false).write(true).mode(0o600).open(LOCK);
-    match file {
-        Ok(file) => flock(&file, FlockOperation::NonBlockingLockExclusive).is_ok().then_some(file),
-        // Only a dry run without rights gets here.
-        Err(_) => File::open("/dev/null").ok(),
-    }
 }
 
 fn new_log() -> std::io::Result<Log> {

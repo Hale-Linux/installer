@@ -227,6 +227,34 @@ fn a_link_to_the_live_system_is_not_followed() {
     assert_eq!(disks[0].parts[1].os, "");
 }
 
+/// One disk without partitions, as `lsblk` describes it.
+fn bare(fs: Option<&str>, label: Option<&str>) -> (Place, Fake) {
+    let answer = serde_json::json!({"blockdevices": [{
+        "name": "sdb", "kname": "sdb", "path": "/dev/sdb", "type": "disk", "size": 4_000_787_030_016_u64,
+        "model": "WDC\u{202e} WD40EFRX\n", "serial": "WD-1", "fstype": fs, "label": label, "tran": "sata",
+        "rm": false, "hotplug": false, "ro": false, "log-sec": 512, "mountpoints": [null]}]});
+    let mut fake = Fake::default();
+    fake.on("lsblk", move |_| Reply::Text(answer.to_string()));
+    let place = Place::new();
+    place.put("/proc/self/mountinfo", STICK);
+    place.put("/sys/block/sdb/diskseq", "3\n");
+    (place, fake)
+}
+
+#[test]
+fn nobody_looks_at_the_disks_during_an_installation() {
+    let (place, mut fake) = bare(None, None);
+    let (files, seen) = (place.files(), fake.seen.clone());
+    let installation = lock::to_install(&files).unwrap();
+    assert!(Machine::look(&files, &mut fake).disks.is_empty());
+    assert_eq!(*seen.borrow(), [""; 0]);
+    assert!(!files.exists("/run/hale/disks.json"));
+    drop(installation);
+    let machine = Machine::look(&files, &mut fake);
+    assert!(!machine.disks[0].shown, "it was not shown before this look");
+    assert!(Machine::look_at_disks(&files, &mut fake).disks[0].shown);
+}
+
 #[test]
 fn the_computer_itself() {
     let (place, mut fake) = computer("lsblk-nvme.json", STICK);
