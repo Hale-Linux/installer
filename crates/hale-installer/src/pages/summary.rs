@@ -70,9 +70,9 @@ fn rows(app: &Installer) -> Vec<Row> {
     ));
     let person = &app.person;
     let login = if person.autologin {
-        t("açılışta şifre sorulmaz", "no password at the start")
+        t("açılışta parola sorulmaz", "no password at the start")
     } else {
-        t("açılışta şifre sorulur", "asks for the password at the start")
+        t("açılışta parola sorulur", "asks for the password at the start")
     };
     rows.push(row(
         Page::Person,

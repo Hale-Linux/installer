@@ -72,6 +72,9 @@ pub fn refuse(app: &mut Installer) -> Option<&'static str> {
     app.chosen_disk().is_none_or(|d| !d.usable).then_some("disks")
 }
 
+/// The height of a row with two lines.
+const ROW: f32 = 68.0;
+
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let disks = app.machine().map(|m| m.disks.as_slice()).unwrap_or_default();
@@ -103,7 +106,8 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let picker =
         choice("disks", rows, Some(app.disk.at), |row| All::Disk(Msg::Pick(row))).autofocus();
     // The list never pushes the consequences off the page.
-    let picker = if count > 3.0 { picker.height(env.pick(204.0, 272.0)) } else { picker };
+    let most = env.pick(3.0, 5.0) + if disk.usable && disk.space().is_some() { 0.0 } else { 1.0 };
+    let picker = if count > most { picker.height(ROW * most) } else { picker };
     let mut body = vec![question(env, title, Words::default()), picker];
     if disk.usable {
         body.push(bar(disk));

@@ -45,7 +45,7 @@ fn sticks(blocks: &[Block]) -> Vec<&Block> {
 pub fn save(files: &Files) -> Result<String, Refusal> {
     let log = files.read(LOG).map_err(|_| Refusal::Other)?;
     let mut runner = runner();
-    let blocks = scan(&mut runner).map_err(|_| Refusal::NoStick)?;
+    let blocks = scan(files, &mut runner).map_err(|_| Refusal::NoStick)?;
     let sticks = sticks(&blocks);
     if sticks.is_empty() {
         return Err(Refusal::NoStick);

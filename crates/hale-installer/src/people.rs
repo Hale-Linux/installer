@@ -174,7 +174,7 @@ mod tests {
             "aaaaaaaaaaaa",
             "abcdefgh",
             "deniz2024",
-            "Şifre",
+            "Parola",
             "qwerty12",
         ] {
             assert_eq!(strength(weak, &["Deniz Kaya", "deniz"]), Strength::Weak, "{weak}");

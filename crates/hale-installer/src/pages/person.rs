@@ -198,7 +198,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         .on_submit(to(Msg::Onward("computer")))
         .limit(63),
     ]
-    .gap(env.pick(10.0, 18.0))
+    .gap(env.pick(20.0, 28.0))
     .width(FILL);
     let hint = match state.strength() {
         Some(strength) => strength.words(),
@@ -209,17 +209,17 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     };
     let autologin = if app.lock.on {
         t(
-            "Disk şifresi zaten soruluyor; ikinci kez sorulmasın istersen aç.",
+            "Disk parolası zaten soruluyor; ikinci kez sorulmasın istersen aç.",
             "The disk password is asked for anyway; switch this on to skip the second one.",
         )
     } else {
         t(
-            "Yalnız sen kullanıyorsan ve hep evdeyse uygun. Şifren önemli işlerde yine sorulur.",
+            "Yalnız sen kullanıyorsan ve hep evdeyse uygun. Parolan önemli işlerde yine sorulur.",
             "Fine if only you use it and it stays at home. Your password is still asked for important things.",
         )
     };
     let right = col![
-        password("password", t("Şifre", "Password"), &state.password, move |s| to(Msg::Password(
+        password("password", t("Parola", "Password"), &state.password, move |s| to(Msg::Password(
             s
         )))
         .hint(hint)
@@ -228,7 +228,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         .on_submit(to(Msg::Onward("password"))),
         password(
             "again",
-            t("Şifre, bir kez daha", "Password, once more"),
+            t("Parola, bir kez daha", "Password, once more"),
             &state.again,
             move |s| to(Msg::Again(s))
         )
@@ -236,13 +236,13 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         .on_submit(to(Msg::Onward("again"))),
         toggle(
             "autologin",
-            t("Açılışta şifre sorma", "Log in without a password"),
+            t("Açılışta parola sorma", "Log in without a password"),
             state.autologin,
             to(Msg::Autologin)
         )
         .detail(autologin),
     ]
-    .gap(env.pick(10.0, 18.0))
+    .gap(env.pick(20.0, 28.0))
     .width(FILL);
     let body = col![
         question(env, t("Seni tanıyalım", "Who are you?"), Words::default()),

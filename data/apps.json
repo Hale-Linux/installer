@@ -59,8 +59,8 @@
     {
       "id": "com.brave.Browser", "group": "web", "name": "Brave",
       "line": {
-        "tr": "Reklamları baştan engelleyen tarayıcı. Kendi reklam ve kripto para hizmetlerini de sunar.",
-        "en": "A browser that blocks ads from the start. Also offers its own ads and crypto services."
+        "tr": "Reklamları engelleyen tarayıcı. Kendi reklam ve kripto hizmetleri de var.",
+        "en": "A browser that blocks ads. Also has ads and crypto services of its own."
       },
       "download": 236714845, "installed": 537587712,
       "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
@@ -99,8 +99,8 @@
     {
       "id": "md.obsidian.Obsidian", "group": "office", "name": "Obsidian",
       "line": {
-        "tr": "Notlarını bilgisayarında düz metin olarak tutar ve birbirine bağlar. Kaynak kodu kapalıdır.",
-        "en": "Keeps notes as plain text on your computer and links them. Its source code is closed."
+        "tr": "Notlarını düz metin olarak tutar, birbirine bağlar. Kaynak kodu kapalıdır.",
+        "en": "Keeps notes as plain text and links them. Its source code is closed."
       },
       "download": 237932638, "installed": 625303040,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
@@ -169,8 +169,8 @@
     {
       "id": "com.spotify.Client", "group": "media", "name": "Spotify",
       "line": {
-        "tr": "Spotify’dan müzik dinlemek için. Hesap ister; paketi Spotify’ın kendisi hazırlamaz.",
-        "en": "Music from Spotify. Needs an account; the package is not made by Spotify itself."
+        "tr": "Spotify’dan müzik dinlemek için. Hesap ister; paketi Spotify hazırlamaz.",
+        "en": "Music from Spotify. Needs an account; the package is not made by Spotify."
       },
       "download": 160581520, "installed": 174717840,
       "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
@@ -269,8 +269,8 @@
     {
       "id": "com.heroicgameslauncher.hgl", "group": "games", "name": "Heroic",
       "line": {
-        "tr": "Epic, GOG ve Amazon oyunlarını tek yerden kurar. Bu mağazaların kendi uygulaması değildir.",
-        "en": "Installs your Epic, GOG and Amazon games from one place. Not made by those stores."
+        "tr": "Epic, GOG ve Amazon oyunlarını kurar. Mağazaların kendi uygulaması değildir.",
+        "en": "Installs your Epic, GOG and Amazon games. Not made by those stores."
       },
       "download": 323751275, "installed": 621876736,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.Compat.i386//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.GL32.default//26.08", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
@@ -299,8 +299,8 @@
     {
       "id": "com.visualstudio.code", "group": "development", "name": "Visual Studio Code",
       "line": {
-        "tr": "Microsoft’un kod düzenleyicisi. Kullanım verisi gönderir; ayarlarından kapatabilirsin.",
-        "en": "Microsoft’s code editor. Sends usage data; you can turn that off in its settings."
+        "tr": "Microsoft’un kod düzenleyicisi. Kullanım verisi gönderir; kapatabilirsin.",
+        "en": "Microsoft’s code editor. Sends usage data; you can turn that off."
       },
       "download": 270827995, "installed": 289098715,
       "needs": ["org.freedesktop.Sdk//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],

@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+# Plays NetworkManager with one network whose password is “dogru parola”.
+echo "$*" >>/run/nmcli
+case "$*" in
+"-t -f WIFI radio") echo enabled ;;
+"-t -f TYPE,STATE,CONNECTION device")
+    if [ -e /run/online ]; then echo 'wifi:connected:Işıl’ın evi'; else echo 'wifi:disconnected:'; fi
+    printf 'ethernet:unavailable:\nloopback:connected (externally):lo\n'
+    ;;
+"-t -f SSID,SIGNAL,SECURITY device wifi list --rescan auto")
+    printf 'Işıl’ın evi:88:WPA2\nKafe\\: Çınar:61:\nokul:44:WPA2 802.1X\n:30:WPA2\nIşıl’ın evi:35:WPA2\nSuperonline 5G:22:WPA3\n'
+    ;;
+"connection load "*) cp "$3" /run/profile ;;
+"--wait 45 connection up uuid "*)
+    sleep 2
+    if ! grep -qx 'psk=dogru parola' /run/profile; then
+        echo "Error: Connection activation failed: Secrets were required, but not provided." >&2
+        exit 4
+    fi
+    touch /run/online
+    ;;
+"connection delete uuid "*) ;;
+*) echo "nmcli does not know: $*" >&2; exit 2 ;;
+esac

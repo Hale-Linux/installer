@@ -63,7 +63,7 @@ const STATES: &[State] = &[
     }),
     ("06-network-wrong", offline, |s| {
         *s.world.join.lock().unwrap() = Err(Refusal::WrongPassword);
-        s.enter().enter().write("yanlış şifre").enter();
+        s.enter().enter().write("yanlış parola").enter();
     }),
     ("07-network-hidden", offline, |s| {
         s.enter().press(Code::End).press(Code::Tab).write("Gizli ağ");

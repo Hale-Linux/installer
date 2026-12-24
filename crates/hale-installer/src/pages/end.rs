@@ -50,6 +50,14 @@ pub fn update(app: &mut Installer, msg: Msg, cx: &mut Cx<All>) {
     }
 }
 
+/// What the engine added to its usual last sentence: applications that come later, or how Windows
+/// starts from now on.
+fn more_than_usual(said: &Words) -> Words {
+    let usual = hale_install::messages::finished();
+    let rest = |all: &str, usual: &str| all.strip_prefix(usual).unwrap_or(all).trim().to_owned();
+    t(rest(&said.tr, &usual.tr), rest(&said.en, &usual.en))
+}
+
 #[must_use]
 pub fn done(app: &Installer, env: &Env) -> Node<All> {
     let mut body = vec![
@@ -62,9 +70,10 @@ pub fn done(app: &Installer, env: &Env) -> Node<All> {
         .ink(Ink::Text2)
         .max_width(env.pick(640.0, 760.0)),
     ];
-    if !app.work.said.is_empty() {
+    let more = more_than_usual(&app.work.said);
+    if !more.is_empty() {
         body.push(
-            note(Tone::Plain, app.work.said.clone(), Words::default())
+            note(Tone::Plain, more, Words::default())
                 .max_width(env.pick(640.0, 760.0)),
         );
     }

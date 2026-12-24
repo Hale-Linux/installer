@@ -150,7 +150,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         does(
             t("Önce sana sorar", "Always asks you first"),
             t(
-                "Hizmetler, güvenlik duvarı ve güncellemeler için Enter’ı basılı tutarsın. Geri alınamayan işler için şifreni ister.",
+                "Hizmetler, güvenlik duvarı ve güncellemeler için Enter’ı basılı tutarsın. Geri alınamayan işler için parolanı ister.",
                 "You hold Enter for services, the firewall and updates. For anything that cannot be undone it needs your password.",
             ),
             Ink::Text,
@@ -174,8 +174,8 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             env,
             t("Memo ile tanış", "Meet Memo"),
             t(
-                "Sisteme yerleşik yardımcı. Ne istediğini kendi sözlerinle yazarsın, o yapar. Nasıl düşüneceğini sen seçersin.",
-                "The assistant inside the system. You write what you want in your own words and it does it. You choose how it thinks.",
+                "Sistemin yardımcısı. Ne istediğini kendi sözlerinle yazarsın, o yapar. Nasıl düşüneceğini seç.",
+                "The assistant of this system. You write what you want in your own words, it does it. Choose how it thinks.",
             ),
         ),
         row![

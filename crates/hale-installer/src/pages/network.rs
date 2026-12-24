@@ -309,7 +309,7 @@ fn row_of(net: &Net) -> hale_ui::Item {
     match net.guard {
         Guard::Open => row
             .icon(Icon::Wifi)
-            .right(t(format!("şifresiz, {}", strength.tr), format!("open, {}", strength.en))),
+            .right(t(format!("parolasız, {}", strength.tr), format!("open, {}", strength.en))),
         Guard::Account => row
             .icon(Icon::Lock)
             .right(t("hesap ister, burada olmaz", "needs an account, not possible here"))
@@ -341,8 +341,8 @@ fn side(state: &State) -> Node<All> {
         );
         parts.push(
             secret(
-                t("Ağın şifresi", "Its password"),
-                t("Şifresizse boş bırak.", "Leave it empty if there is none."),
+                t("Ağın parolası", "Its password"),
+                t("Parolası yoksa boş bırak.", "Leave it empty if there is none."),
             )
             .into(),
         );
@@ -351,10 +351,10 @@ fn side(state: &State) -> Node<All> {
         if state.needs_password() {
             let hint =
                 t("Modemin altında yazıyor olabilir.", "It may be written under the router.");
-            parts.push(secret(t("Ağın şifresi", "Its password"), hint).into());
+            parts.push(secret(t("Ağın parolası", "Its password"), hint).into());
         } else if net.guard == Guard::Open {
             let words = t(
-                "Bu ağın şifresi yok. Otel ve kafelerdeki ağlar çoğu zaman bir web sayfası açtırır; kurulum bunu yapamaz.",
+                "Bu ağın parolası yok. Otel ve kafelerdeki ağlar çoğu zaman bir web sayfası açtırır; kurulum bunu yapamaz.",
                 "This network has no password. Those in hotels and cafés often want a web page to be opened, which is not possible here.",
             );
             parts.push(text(words).size(15.0).ink(Ink::Text2).into());
@@ -387,7 +387,7 @@ fn side(state: &State) -> Node<All> {
 fn words_for(why: Refusal) -> Words {
     match why {
         Refusal::WrongPassword => t(
-            "Şifre kabul edilmedi. Büyük küçük harfe dikkat et.",
+            "Parola kabul edilmedi. Büyük küçük harfe dikkat et.",
             "The password was not accepted. Mind capital letters.",
         ),
         Refusal::OutOfReach => t(

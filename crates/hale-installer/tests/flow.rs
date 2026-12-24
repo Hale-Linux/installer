@@ -178,16 +178,16 @@ fn wireless_with_a_password() {
     let mut s = Scene::small(new_computer().offline());
     s.enter().shows("İnternete bağlan").shows("8 adımın 2’ncisi");
     // Enter in the list asks for the password first.
-    s.enter().write("modem şifresi");
+    s.enter().write("modem parolası");
     *s.world.join.lock().unwrap() = Err(Refusal::WrongPassword);
-    s.enter().shows("Şifre kabul edilmedi.");
+    s.enter().shows("Parola kabul edilmedi.");
     *s.world.join.lock().unwrap() = Ok(true);
     s.write("!").enter().shows("Hale nereye kurulsun?");
     let joined = s.world.joined.lock().unwrap().clone();
     let last = joined.last().unwrap();
     assert_eq!(
         (last.0.as_str(), last.1, last.2.as_str(), last.3),
-        ("Işıl’ın evi", Guard::Password, "modem şifresi!", false)
+        ("Işıl’ın evi", Guard::Password, "modem parolası!", false)
     );
     s.press(Code::Escape)
         .shows("“Işıl’ın evi” ağına bağlısın.")

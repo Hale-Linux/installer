@@ -1,0 +1,3 @@
+#!/usr/bin/bash
+# Plays the internet: it is there once the network is.
+[ -e /run/online ] || grep -qw test.online /proc/cmdline

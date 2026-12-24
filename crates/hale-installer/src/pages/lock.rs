@@ -86,12 +86,12 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         )
     };
     let answers = vec![
-        item(t("Hayır, şifresiz kalsın", "No, leave it open")).detail(t(
+        item(t("Hayır, şifrelenmesin", "No, leave it open")).detail(t(
             "Bilgisayar çalınırsa içindeki dosyalar okunabilir.",
             "If the computer is stolen, the files in it can be read.",
         )),
         item(t("Evet, diski şifrele", "Yes, encrypt it")).detail(t(
-            "Dosyaları şifreyi bilmeyen açamaz. Bilgisayar her açılışta bir şifre daha sorar.",
+            "Dosyaları parolayı bilmeyen açamaz. Bilgisayar her açılışta bir parola daha sorar.",
             "Nobody opens the files without the password. The computer asks for it at every start.",
         )),
     ];
@@ -104,9 +104,9 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         body.push(fields(app, env));
         body.push(note(
             Tone::Care,
-            t("Bu şifreyi unutursan dosyaların kaybolur.", "If you forget this password, your files are lost."),
+            t("Bu parolayı unutursan dosyaların kaybolur.", "If you forget this password, your files are lost."),
             t(
-                "Onları ne sen açabilirsin ne biz ne de bir servis; arka kapı yok. Şifreyi güvendiğin bir yere yaz.",
+                "Onları ne sen açabilirsin ne biz ne de bir servis; arka kapı yok. Parolayı güvendiğin bir yere yaz.",
                 "Neither you nor we nor any repair shop can open them; there is no back door. Write it down in a place you trust.",
             ),
         ));
@@ -124,7 +124,7 @@ fn fields(app: &Installer, env: &Env) -> Node<All> {
     let state = &app.lock;
     let wrong = if state.judged { trouble(app) } else { Words::default() };
     let differs = state.judged && wrong.is_empty() && state.differ();
-    let first = password("first", t("Disk şifresi", "Disk password"), &state.first, |s| {
+    let first = password("first", t("Disk parolası", "Disk password"), &state.first, |s| {
         All::Lock(Msg::First(s))
     })
     .hint(t(
@@ -139,7 +139,7 @@ fn fields(app: &Installer, env: &Env) -> Node<All> {
         All::Lock(Msg::Again(s))
     })
     .hint(t(
-        "Yanlış yazılmış bir şifre diski sonsuza dek kapatır.",
+        "Yanlış yazılmış bir parola diski sonsuza dek kapatır.",
         "A typing error here would lock the disk for ever.",
     ))
     .error(if differs {

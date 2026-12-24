@@ -130,11 +130,11 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     );
     let lists = row![
         choice("groups", groups, Some(state.group), |row| All::Apps(Msg::Group(row)))
-            .width(env.pick(270.0, 340.0))
+            .width(if env.width < 1200.0 { 214.0 } else { env.pick(270.0, 340.0) })
             .autofocus(),
         choices("apps", rows, on, |row| All::Apps(Msg::Toggle(row))).height(FILL).width(FILL),
     ]
-    .gap(env.pick(28.0, 56.0))
+    .gap(if env.width < 1200.0 { 20.0 } else { env.pick(28.0, 56.0) })
     .items(Align::Start)
     .fill();
     let body = col![

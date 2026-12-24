@@ -1,0 +1,16 @@
+{
+  "firmware": "uefi", "secure_boot": true, "memory_mb": 15700, "cpu": "AMD Ryzen 7 7840U",
+  "gpus": [{"vendor": "AMD", "name": "Radeon 780M Graphics"}], "battery": true,
+  "network": {"online": false, "wired": false, "wifi": true},
+  "disks": [
+    {"path": "/dev/nvme0n1", "model": "WD_BLACK SN850X 1000GB", "size": 1000204886016, "removable": false, "usable": true, "why_not": null,
+     "parts": [
+       {"path": "/dev/nvme0n1p1", "size": 272629760, "fs": "vfat", "label": "SYSTEM", "os": ""},
+       {"path": "/dev/nvme0n1p2", "size": 16777216, "fs": "", "label": "", "os": ""},
+       {"path": "/dev/nvme0n1p3", "size": 420000000000, "fs": "ntfs", "label": "", "os": "Windows 11"},
+       {"path": "/dev/nvme0n1p4", "size": 200000000000, "fs": "ntfs", "label": "Belgeler", "os": ""}],
+     "free": [{"start": 621000000000, "size": 378000000000}]},
+    {"path": "/dev/sda", "model": "SanDisk Ultra", "size": 32010928128, "removable": true, "usable": false,
+     "why_not": {"tr": "Kurulum bu diskten çalışıyor.", "en": "The installer is running from this disk."}, "parts": [], "free": []}
+  ]
+}
