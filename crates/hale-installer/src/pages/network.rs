@@ -211,8 +211,8 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         )
     } else {
         t(
-            "Sistemin en yeni hali internetten iner, yaklaşık 3 GB. Kablo takarsan kendiliğinden bağlanır.",
-            "The newest version of the system is downloaded, about 3 GB. A cable connects by itself.",
+            "Sistemin en yeni hali internetten iner, yaklaşık 1,5 GB. Kablo takarsan kendiliğinden bağlanır.",
+            "The newest version of the system is downloaded, about 1.5 GB. A cable connects by itself.",
         )
     };
     let mut body = vec![question(env, t("İnternete bağlan", "Connect to the internet"), under)];

@@ -118,6 +118,16 @@ pub struct Piece {
 const SMALL: u64 = 3_000_000_000;
 
 impl Part {
+    /// Several disks can be used like one. Erasing one of them breaks that.
+    fn member(&self) -> Option<&'static str> {
+        match self.fs.as_str() {
+            "LVM2_member" => Some("LVM"),
+            "zfs_member" => Some("ZFS"),
+            fs if fs.ends_with("_raid_member") => Some("RAID"),
+            _ => None,
+        }
+    }
+
     fn piece(&self) -> Piece {
         let fs = self.fs.as_str();
         let label = self.label.trim();
@@ -133,6 +143,10 @@ impl Part {
                 label.to_owned().into()
             };
             (Kind::Helper, name)
+        } else if let Some(kind) = self.member() {
+            // Its label names the whole, and only for those who built it.
+            let name = |words: &str| format!("{words} ({kind})");
+            (Kind::Data, t(name("Birleşik bir diskin parçası"), name("Part of a combined disk")))
         } else if !label.is_empty() {
             (Kind::Data, label.to_owned().into())
         } else if fs == "BitLocker" {
@@ -263,6 +277,26 @@ mod tests {
         assert!(Disk::default().contents().is_empty());
         let raw = Disk { parts: vec![part(8_000_000_000_000, "ext4", "", "")], ..Disk::default() };
         assert_eq!(raw.contents().tr, "Adsız veri bölümü");
+    }
+
+    #[test]
+    fn a_part_of_a_combined_disk_does_not_look_empty() {
+        for (fs, name) in [
+            ("linux_raid_member", "Birleşik bir diskin parçası (RAID)"),
+            ("isw_raid_member", "Birleşik bir diskin parçası (RAID)"),
+            ("LVM2_member", "Birleşik bir diskin parçası (LVM)"),
+            ("zfs_member", "Birleşik bir diskin parçası (ZFS)"),
+        ] {
+            let part = Part {
+                fs: fs.into(),
+                size: 500_000_000_000,
+                label: "nas:0".into(),
+                ..Part::default()
+            };
+            let disk = Disk { size: 500_000_000_000, parts: vec![part], ..Disk::default() };
+            assert_eq!(disk.contents().tr, name);
+            assert_eq!(disk.pieces()[0].kind, Kind::Data);
+        }
     }
 
     #[test]
