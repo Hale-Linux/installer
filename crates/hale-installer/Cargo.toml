@@ -16,7 +16,7 @@ path = "src/main.rs"
 
 [dependencies]
 hale-install = { path = "../hale-install" }
-hale-ui = { workspace = true, features = ["kms", "pointer"] }
+hale-ui = { workspace = true, features = ["kms", "pointer", "portrait"] }
 qrcodegen.workspace = true
 rustix.workspace = true
 serde.workspace = true

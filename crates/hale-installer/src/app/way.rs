@@ -8,11 +8,17 @@ use crate::pages::{Page, apps, disk, lock, memo, network, person, signin};
 impl Installer {
     /// The pages in their order, as far as they are needed here.
     fn way(&self) -> Vec<Page> {
-        let mut way =
-            vec![Page::Place, Page::Network, Page::Disk, Page::Lock, Page::Person, Page::Apps];
+        let mut way = vec![Page::Place, Page::Appearance, Page::Network, Page::Disk, Page::Lock];
+        way.extend([Page::Person, Page::Portrait, Page::Apps]);
         way.extend([Page::Memo, Page::Details, Page::SignIn, Page::Summary]);
         way.retain(|page| match page {
             Page::Network => self.net.needed,
+            // Whoever wants to look finds both from the last page.
+            Page::Disk => {
+                self.page == Page::Disk || !self.machine().is_some_and(|m| disk::is_clear(&m.disks))
+            }
+            Page::Lock => self.changing || self.page == Page::Lock || self.lock.is_needed(),
+            Page::Portrait => self.portrait.is_needed(),
             Page::Details => self.memo.has_details(),
             Page::SignIn => self.signs_in_here(),
             _ => true,
@@ -20,11 +26,20 @@ impl Installer {
         way
     }
 
+    /// The person came from the last page to change one thing.
+    #[must_use]
+    pub fn is_changing(&self) -> bool {
+        self.changing
+    }
+
     /// The number of this page and of all. A page with details belongs to the one before.
     #[must_use]
     pub fn number(&self) -> (usize, usize) {
         let way: Vec<Page> =
             self.way().into_iter().filter(|p| !matches!(p, Page::Details | Page::SignIn)).collect();
+        if self.changing {
+            return (way.len(), way.len());
+        }
         let here = match self.page {
             Page::Details | Page::SignIn | Page::Others => Page::Memo,
             Page::Look => Page::Place,

@@ -165,7 +165,7 @@ pub fn disk(plan: &Plan, machine: &Machine) -> Vec<Problem> {
 
 /// It becomes part of a path. Whether the new system has the picture shows at its first start, and one
 /// that is not there is no error.
-fn is_picture(name: &str) -> bool {
+pub fn is_picture(name: &str) -> bool {
     let fits = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_';
     name.len() <= 64 && name.bytes().all(fits)
 }

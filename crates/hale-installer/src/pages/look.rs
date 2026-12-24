@@ -35,11 +35,11 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
     };
     let mut parts = Vec::new();
     if !failed {
-        parts.push(ring(RingState::Working).size(44.0).align(Align::Center));
+        parts.push(Node::from(ring(RingState::Working).size(44.0)).align(Align::Center));
     }
     parts.push(title(env, asked, under));
-    let mut foot =
-        Foot::plain(if failed { RingState::Failed } else { RingState::Idle }).left(back());
+    let mut foot = if failed { Foot::plain(RingState::Failed) } else { Foot::beside(app) };
+    foot = foot.left(back());
     if failed {
         foot = foot.right(action(t("Yeniden dene", "Try again"), Msg::Look));
     }

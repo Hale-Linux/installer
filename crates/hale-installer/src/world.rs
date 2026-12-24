@@ -1,7 +1,7 @@
 //! Everything the screens need from the outside. The pages know only this trait, so the tests can
 //! play a computer that does not exist.
 
-use hale_ui::{Secret, Words};
+use hale_ui::{Portrait, Secret, Words};
 use serde::{Deserialize, Serialize};
 
 use crate::machine::Machine;
@@ -53,8 +53,23 @@ pub trait World: Send + Sync + 'static {
     /// A plan somebody prepared: a file, or an address on the network.
     fn fetch(&self, address: &str) -> Result<Secret, String>;
 
+    /// The pictures a person can choose from.
+    fn pictures(&self) -> Vec<Avatar>;
+
+    /// What is done right now can wait until the first start: the engine goes on without it.
+    fn skip(&self);
+
     /// Ends the live system.
     fn leave(&self, how: Leave);
+}
+
+/// A picture for a person, from `/usr/share/hale/avatars`.
+#[derive(Clone, Debug)]
+pub struct Avatar {
+    /// What the plan calls it.
+    pub name: String,
+    pub words: Words,
+    pub portrait: Portrait,
 }
 
 /// Where the system comes from, see `CONTRACTS.md`, chapter 5.

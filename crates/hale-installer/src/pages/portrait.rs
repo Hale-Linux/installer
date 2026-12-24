@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use hale_ui::prelude::*;
 use hale_ui::tokens::MOTION_NORMAL;
-use hale_ui::{Id, Picture, picture};
+use hale_ui::{Id, Picture, picture, pressable};
 
 use super::stage::{Foot, Ground, title, whole};
 use crate::app::{Installer, Msg as All};

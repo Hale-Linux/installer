@@ -89,16 +89,14 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let title = t("Hale nereye kurulsun?", "Where should Hale go?");
     let again = || link(t("Yeniden bak", "Look again"), All::Look).id("again").size(16.0);
     let Some(disk) = app.chosen_disk() else {
-        let body = Node::from(
-            note(
-                Tone::Care,
-                t("Bu bilgisayarda disk görünmüyor.", "No disk can be seen in this computer."),
-                t(
-                    "Disk yeni takıldıysa kabloları kontrol et. Bazı dizüstülerde BIOS’taki “RAID” ya da “VMD” ayarı diski gizler; “AHCI” seçince görünür.",
-                    "If the disk is new, check its cables. On some laptops a setting in the BIOS called “RAID” or “VMD” hides the disk; with “AHCI” it can be seen.",
-                ),
+        let body = Node::from(note(
+            Tone::Care,
+            t("Bu bilgisayarda disk görünmüyor.", "No disk can be seen in this computer."),
+            t(
+                "Disk yeni takıldıysa kabloları kontrol et. Bazı dizüstülerde BIOS’taki “RAID” ya da “VMD” ayarı diski gizler; “AHCI” seçince görünür.",
+                "If the disk is new, check its cables. On some laptops a setting in the BIOS called “RAID” or “VMD” hides the disk; with “AHCI” it can be seen.",
             ),
-        );
+        ));
         let main = action(t("Devam", "Continue"), All::Next).enabled(false);
         return on_sheet(app, env, Foot::new(app, main).link(again()), title, false, body);
     };

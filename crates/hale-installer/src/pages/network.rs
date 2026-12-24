@@ -2,7 +2,8 @@
 
 use hale_ui::prelude::*;
 
-use super::{Page, frame, question, quiet};
+use super::Page;
+use super::stage::{Foot, lead, on_sheet};
 use crate::app::{Installer, Msg as All};
 use crate::machine;
 use crate::world::{Access, Around, Guard, Net, Refusal};
@@ -215,7 +216,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             "The newest version of the system is downloaded, about 1.5 GB. A cable connects by itself.",
         )
     };
-    let mut body = vec![question(env, t("İnternete bağlan", "Connect to the internet"), under)];
+    let mut body = vec![lead(env, under)];
     if state.around.online {
         let how = match &state.around.joined {
             Some(name) => {
@@ -229,13 +230,11 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     } else {
         body.push(wireless(state, env));
     }
-    let mut links = Vec::new();
+    let mut without = None;
     // Without a card there is nothing to connect to: then this is the way on.
     if here && !state.around.online && state.around.wifi {
-        links.push(quiet(
-            link(t("İnternetsiz devam et", "Continue without internet"), All::Net(Msg::Without))
-                .id("without"),
-        ));
+        let words = t("İnternetsiz devam et", "Continue without internet");
+        without = Some(link(words, All::Net(Msg::Without)).id("without").size(16.0));
     }
     let main = if state.around.online {
         action(t("Devam", "Continue"), All::Next)
@@ -247,7 +246,17 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         action(t("Bağlan", "Connect"), All::Net(Msg::Join))
             .enabled(state.around.wifi && (state.chosen.is_some() || state.hidden))
     };
-    frame(app, env, column(body).gap(env.pick(22.0, 36.0)), links, main.into())
+    let mut foot = Foot::new(app, main);
+    if let Some(without) = without {
+        foot = foot.link(without);
+    }
+    // The list scrolls; the other states are a sentence or two.
+    let tall = state.around.wifi && !state.around.online;
+    let head = t("İnternete bağlan", "Connect to the internet");
+    on_sheet(app, env, foot, head, tall, {
+        let body = column(body).gap(env.pick(18.0, 28.0));
+        if tall { body.fill() } else { body }
+    })
 }
 
 fn no_wifi(state: &State) -> Node<All> {
@@ -293,8 +302,8 @@ fn wireless(state: &State, env: &Env) -> Node<All> {
     };
     let list =
         choice("networks", rows, at, |row| All::Net(Msg::Pick(row))).height(FILL).autofocus();
-    row![list, side(state).width(env.pick(400.0, 520.0))]
-        .gap(env.pick(48.0, 96.0))
+    row![list, side(state).width(env.pick(380.0, 480.0))]
+        .gap(env.pick(40.0, 80.0))
         .items(Align::Start)
         .fill()
 }

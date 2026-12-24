@@ -2,7 +2,8 @@
 
 use hale_ui::prelude::*;
 
-use super::{Page, blank, question, quiet};
+use super::Page;
+use super::stage::{Foot, on_sheet, open, title};
 use crate::app::{Installer, Msg as All};
 use crate::world::Refusal;
 
@@ -60,91 +61,87 @@ fn more_than_usual(said: &Words) -> Words {
 
 #[must_use]
 pub fn done(app: &Installer, env: &Env) -> Node<All> {
-    let mut body = vec![
-        heading(t("Hale kuruldu", "Hale is installed")).size(env.pick(62.0, 92.0)).into(),
-        text(t(
-            "Bilgisayarı yeniden başlat. Ekran kararınca kurulum belleğini ya da diskini çıkar; takılı kalırsa bu kurulum yeniden açılır.",
-            "Restart the computer. When the screen goes dark, take out the installation stick or disc; if it stays in, this installation opens again.",
-        ))
-        .size(18.0)
-        .ink(Ink::Text2)
-        .max_width(env.pick(640.0, 760.0)),
-    ];
+    let name = app.person.full_name.split_whitespace().next().unwrap_or_default().to_owned();
+    let mut body = Vec::new();
+    body.extend(app.portrait.in_a_ring(env.pick(112.0, 168.0), env).filter(|_| !name.is_empty()));
+    let head = if name.is_empty() {
+        t("Hale kuruldu", "Hale is installed")
+    } else {
+        t(format!("Hazır, {name}"), format!("All set, {name}"))
+    };
+    body.push(title(
+        env,
+        head,
+        t(
+            "Bilgisayarı yeniden başlat. Ekran kararınca kurulum belleğini çıkar; takılı kalırsa bu kurulum yeniden açılır.",
+            "Restart the computer. When the screen goes dark, take out the installation stick; if it stays in, this installation opens again.",
+        ),
+    ));
     let more = more_than_usual(&app.work.said);
     if !more.is_empty() {
-        body.push(note(Tone::Plain, more, Words::default()).max_width(env.pick(640.0, 760.0)));
+        body.push(text(more).size(15.0).ink(Ink::Text2).center().width(FILL));
     }
-    let line = if app.end.restarting {
-        horizon(RingState::Working).word(t("Yeniden başlatıyor", "Restarting"))
+    let foot = if app.end.restarting {
+        Foot::plain(RingState::Working).word(t("Yeniden başlatılıyor", "Restarting"))
     } else {
-        horizon(RingState::Idle).right(
+        Foot::plain(RingState::Idle).right(
             action(t("Yeniden başlat", "Restart"), All::End(Msg::Restart)).icon(Icon::Restart),
         )
     };
-    let ring = env.pick(120.0, 200.0);
-    let body = column(body).gap(env.pick(26.0, 40.0)).pad_each(0.0, env.pick(40.0, 80.0), 0.0, 0.0);
-    blank(env, Vec::new(), body).horizon(line.ring_size(ring)).into()
+    let body = column(body).gap(env.pick(24.0, 36.0)).items(Align::Center);
+    open(app, env, foot, body)
 }
 
 #[must_use]
 pub fn failed(app: &Installer, env: &Env) -> Node<All> {
     let state = &app.end;
-    let mut body = vec![question(
-        env,
-        t("Kurulum tamamlanmadı", "The installation did not finish"),
-        Words::default(),
-    )];
-    body.push(text(app.work.said.clone()).size(18.0).max_width(env.pick(760.0, 900.0)));
-    body.push(
+    let mut body: Vec<Node<All>> = vec![
+        text(app.work.said.clone()).size(18.0).into(),
         text(t(
             "Yeniden deneyebilirsin; cevapların duruyor. Yine olmazsa kaydı bir USB belleğe yaz, içinde ne olduğu adım adım yazar.",
             "You can try again; your answers are still there. If it fails once more, save the log to a USB stick: it tells step by step what happened.",
         ))
         .size(16.0)
         .ink(Ink::Text2)
-        .max_width(env.pick(760.0, 900.0)),
-    );
-    body.push(match &state.saved {
-        Some(Ok(stick)) => note(
+        .into(),
+    ];
+    body.extend(match &state.saved {
+        None => None,
+        Some(Ok(stick)) => Some(note(
             Tone::Good,
             t("Kayıt yazıldı.", "The log is saved."),
             t(
                 format!("{stick} üzerinde hale-install.log adıyla duruyor."),
                 format!("It is on {stick} as hale-install.log."),
             ),
-        ),
-        Some(Err(Refusal::NoStick)) => note(
+        )),
+        Some(Err(Refusal::NoStick)) => Some(note(
             Tone::Care,
             t("Yazılabilecek bir USB bellek bulunamadı.", "No USB stick to write to was found."),
             t(
                 "Kurulum belleğinin yanına bir tane daha tak ve yeniden dene.",
                 "Plug in another one beside the installation stick and try again.",
             ),
-        ),
-        Some(Err(_)) => note(
+        )),
+        Some(Err(_)) => Some(note(
             Tone::Bad,
             t("Kayıt yazılamadı.", "The log was not saved."),
             t(
                 "Bellek dolu ya da yazmaya kapalı olabilir. Başka bir bellek dene.",
                 "The stick may be full or read-only. Try another one.",
             ),
-        ),
-        None => space(),
+        )),
     });
     let save = if state.saving {
         t("Kayıt yazılıyor", "Saving the log")
     } else {
         t("Kaydı USB belleğe yaz", "Save the log to a USB stick")
     };
-    blank(env, Vec::new(), column(body).gap(env.pick(22.0, 32.0)))
-        .horizon(
-            horizon(RingState::Failed)
-                .ring_size(env.pick(48.0, 64.0))
-                .right(quiet(
-                    link(t("Yeniden başlat", "Restart"), All::End(Msg::Restart)).id("restart"),
-                ))
-                .right(quiet(link(save, All::End(Msg::Save)).id("save").enabled(!state.saving)))
-                .right(action(t("Yeniden dene", "Try again"), All::End(Msg::Again))),
-        )
-        .into()
+    let restart = link(t("Yeniden başlat", "Restart"), All::End(Msg::Restart)).id("restart");
+    let foot = Foot::plain(RingState::Failed)
+        .left(restart.size(16.0))
+        .right(link(save, All::End(Msg::Save)).id("save").enabled(!state.saving).size(16.0))
+        .right(action(t("Yeniden dene", "Try again"), All::End(Msg::Again)));
+    let head = t("Kurulum tamamlanmadı", "The installation did not finish");
+    on_sheet(app, env, foot, head, false, column(body).gap(env.pick(18.0, 26.0)))
 }

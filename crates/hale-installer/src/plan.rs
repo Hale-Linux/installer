@@ -21,6 +21,7 @@ struct Written<'a> {
     hostname: &'a str,
     apps: Vec<&'a str>,
     memo: Memo<'a>,
+    look: &'a str,
     image: &'a Image,
 }
 
@@ -47,6 +48,8 @@ struct User<'a> {
     full_name: &'a str,
     password: &'a str,
     autologin: bool,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    picture: &'a str,
 }
 
 #[derive(Serialize)]
@@ -91,6 +94,7 @@ pub fn write(app: &Installer) -> Secret {
             full_name: app.person.full_name.trim(),
             password: app.person.password.reveal(),
             autologin: app.person.autologin,
+            picture: app.portrait.name(),
         },
         hostname: &app.person.computer,
         apps: app.apps.ids(),
@@ -103,6 +107,7 @@ pub fn write(app: &Installer) -> Secret {
             agents: app.memo.agents().map(|a| a.id.as_str()).collect(),
             state: app.memo.service().and_then(|s| app.sign.done(&s.id)).map(|(_, state)| state),
         },
+        look: app.look.name(),
         image: app.chosen_image(),
     };
     // Large enough that it does not grow: a buffer that grows leaves copies behind.

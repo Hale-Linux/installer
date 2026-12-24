@@ -29,7 +29,7 @@ fn with_windows() -> Play {
 }
 
 fn sign_in(s: &mut Scene) -> &mut Scene {
-    s.enter().enter().enter().person().enter().times(Code::Down, 2).enter().enter()
+    s.to(Page::Memo).times(Code::Down, 2).enter().enter()
 }
 
 fn newer() -> Play {
@@ -92,49 +92,54 @@ const STATES: &[State] = &[
     ("04-zones", connected, |s| {
         s.click("zone").write("alma");
     }),
-    ("05-network", offline, |s| {
+    ("04-appearance", connected, |s| {
         s.enter();
+    }),
+    ("04-appearance-auto", connected, |s| {
+        s.enter().times(Code::Right, 2);
+    }),
+    ("05-network", offline, |s| {
+        s.to(Page::Network);
     }),
     ("06-network-wrong", offline, |s| {
         *s.world.join.lock().unwrap() = Err(Refusal::WrongPassword);
-        s.enter().enter().write("yanlış parola").enter();
+        s.to(Page::Network).enter().write("yanlış parola").enter();
     }),
     ("07-network-hidden", offline, |s| {
-        s.enter().press(Code::End).press(Code::Tab).write("Gizli ağ");
+        s.to(Page::Network).press(Code::End).press(Code::Tab).write("Gizli ağ");
     }),
     (
         "08-network-none",
         || Play::new(laptop(vec![empty_disk()])).with_image().offline(),
         |s| {
             *s.world.around.lock().unwrap() = Around::default();
-            s.enter();
+            s.to(Page::Network);
         },
     ),
     ("09-disk-empty", connected, |s| {
-        s.enter();
+        s.up_to_the_summary().click("change-disk");
     }),
     ("10-disk-windows", with_windows, |s| {
-        s.enter();
+        s.to(Page::Disk);
     }),
     ("11-disk-erase", with_windows, |s| {
-        s.enter().press(Code::Tab).press(Code::Down);
+        s.to(Page::Disk).press(Code::Tab).press(Code::Down);
     }),
     ("12-disks", full_of_disks, |s| {
-        s.enter().press(Code::Down);
+        s.to(Page::Disk).press(Code::Down);
     }),
     (
         "13-disk-none",
         || Play::new(laptop(Vec::new())),
         |s| {
-            s.enter();
+            s.to(Page::Disk);
         },
     ),
     ("14-lock", connected, |s| {
-        s.enter().enter();
+        s.to(Page::Lock);
     }),
     ("15-lock-on", connected, |s| {
-        s.enter()
-            .enter()
+        s.to(Page::Lock)
             .press(Code::Down)
             .press(Code::Tab)
             .write("elma-armut-ayva")
@@ -143,14 +148,14 @@ const STATES: &[State] = &[
             .enter();
     }),
     ("16-person", connected, |s| {
-        s.enter().enter().enter();
+        s.to(Page::Person);
     }),
     ("17-person-filled", connected, |s| {
-        s.enter().enter().enter().write("Işıl Güneş").enter().write("mavi kapı");
+        s.to(Page::Person).write("Işıl Güneş").enter().write("mavi kapı");
         s.stage.event(Event::Layout("TR".into()));
     }),
     ("18-person-wrong", connected, |s| {
-        s.enter().enter().enter().write("Kök").press(Code::Tab);
+        s.to(Page::Person).write("Kök").press(Code::Tab);
         s.times(Code::Backspace, 3)
             .write("root")
             .enter()
@@ -161,51 +166,51 @@ const STATES: &[State] = &[
     }),
     ("18-person-caps", connected, |s| {
         s.stage.event(Event::Caps(true));
-        s.enter().enter().enter().person().press(Code::Escape);
+        s.to(Page::Apps).press(Code::Escape);
         s.click("password").write("x").enter();
     }),
+    ("18-person-more", connected, |s| {
+        s.to(Page::Person).write("Işıl Güneş").click("more");
+    }),
+    ("18-portrait", connected, |s| {
+        s.to(Page::Portrait).times(Code::Right, 6);
+    }),
     ("19-apps", connected, |s| {
-        s.enter().enter().enter().person();
+        s.to(Page::Apps);
     }),
     ("20-apps-more", connected, |s| {
-        s.enter()
-            .enter()
-            .enter()
-            .person()
-            .times(Code::Down, 2)
-            .press(Code::Right)
-            .press(Code::Space);
+        s.to(Page::Apps).times(Code::Down, 2).press(Code::Right).press(Code::Space);
         s.press(Code::Down).press(Code::Down).press(Code::Space);
     }),
     ("21-memo", connected, |s| {
-        s.enter().enter().enter().person().enter();
+        s.to(Page::Memo);
     }),
     ("22-memo-local", connected, |s| {
-        s.enter().enter().enter().person().enter().times(Code::Down, 3);
+        s.to(Page::Memo).times(Code::Down, 3);
     }),
     ("22-memo-subscription", connected, |s| {
-        s.enter().enter().enter().person().enter().times(Code::Down, 2);
+        s.to(Page::Memo).times(Code::Down, 2);
     }),
     ("23-memo-key", connected, |s| {
-        s.enter().enter().enter().person().enter().press(Code::Down).enter().enter();
+        s.to(Page::Memo).press(Code::Down).enter().enter();
     }),
     ("24-memo-model", connected, |s| {
-        s.enter().enter().enter().person().enter().times(Code::Down, 3).enter();
+        s.to(Page::Memo).times(Code::Down, 3).enter();
     }),
     ("24-memo-service", connected, |s| {
-        s.enter().enter().enter().person().enter().times(Code::Down, 2).enter();
+        s.to(Page::Memo).times(Code::Down, 2).enter();
         s.press(Code::Down);
     }),
     ("24-memo-others", connected, |s| {
-        s.enter().enter().enter().person().enter().click("others");
+        s.to(Page::Memo).click("others");
     }),
     ("24-memo-others-marked", connected, |s| {
-        s.enter().enter().enter().person().enter().times(Code::Down, 2).enter();
+        s.to(Page::Memo).times(Code::Down, 2).enter();
         s.press(Code::Down).press(Code::Escape).click("others");
         s.press(Code::Down).press(Code::Space);
     }),
     ("24-memo-agents", connected, |s| {
-        s.enter().enter().enter().person().enter().times(Code::Down, 4).enter().enter();
+        s.to(Page::Memo).times(Code::Down, 4).enter().enter();
     }),
     ("24-memo-signin", connected, |s| {
         sign_in(s).door();
@@ -230,19 +235,11 @@ const STATES: &[State] = &[
         s.up_to_the_summary();
     }),
     ("25-summary-newer", newer, |s| {
-        s.enter().enter().enter().person().enter().times(Code::Down, 2).enter();
+        s.to(Page::Memo).times(Code::Down, 2).enter();
         s.press(Code::Down).enter();
     }),
     ("26-summary-hold", with_windows, |s| {
-        s.enter()
-            .press(Code::Tab)
-            .press(Code::Down)
-            .enter()
-            .enter()
-            .person()
-            .enter()
-            .enter()
-            .hold(500.0);
+        s.to(Page::Disk).press(Code::Tab).press(Code::Down).up_to_the_summary().hold(900.0);
     }),
     ("27-work-start", connected, |s| {
         s.start();
@@ -252,6 +249,17 @@ const STATES: &[State] = &[
         s.stage.advance(13_500.0);
         s.line(Line { overall: 0.47, bytes: 1_500_000_000, eta: 150, ..downloading() });
         s.stage.advance(4_000.0);
+    }),
+    ("28-work-details", connected, |s| {
+        s.start();
+        s.news("partition", "progress", 0.02, t("Disk hazırlanıyor", "Preparing the disk"));
+        s.line(downloading()).click("details");
+    }),
+    ("28-work-engine", connected, |s| {
+        s.start();
+        let said = hale_install::messages::engine_fetching();
+        s.news("engine", "progress", 0.93, t(said.tr, said.en));
+        s.stage.advance(29_000.0);
     }),
     ("29-done", connected, |s| {
         s.start().line(downloading()).news("finish", "done", 1.0, finished()).ended(Some(0));
@@ -274,10 +282,10 @@ const STATES: &[State] = &[
         s.send(Msg::Machine(Err("lsblk".into()))).enter();
     }),
     ("34-disks-alike", like_disks, |s| {
-        s.enter().press(Code::Down).press(Code::Down);
+        s.to(Page::Disk).press(Code::Down).press(Code::Down);
     }),
     ("35-disk-twins", twins, |s| {
-        s.enter();
+        s.to(Page::Disk);
     }),
 ];
 
@@ -357,6 +365,8 @@ fn no_page_is_forgotten() {
     // A new page needs a picture: this match stops compiling, and the list above grows.
     let _ = |page: Page| match page {
         Page::Place
+        | Page::Appearance
+        | Page::Portrait
         | Page::Look
         | Page::Network
         | Page::Disk

@@ -7,13 +7,13 @@ use hale_install::files::Files;
 use hale_installer::app::{Installer, Msg};
 use hale_installer::auto::Auto;
 use hale_installer::machine::{Disk, Gpu, Machine, Network, Part, Region};
-use hale_installer::pages::work;
+use hale_installer::pages::{Page, work};
 use hale_installer::world::{
-    Access, Around, Door, Guard, Image, Job, Leave, Line, Net, Newest, News, Refusal, SignInNews,
-    Signing, Spare, Tell, TellSignIn, World,
+    Access, Around, Avatar, Door, Guard, Image, Job, Leave, Line, Net, Newest, News, Refusal,
+    SignInNews, Signing, Spare, Tell, TellSignIn, World,
 };
 use hale_ui::headless::Stage;
-use hale_ui::{Code, Lang, Options, Secret, Words, t};
+use hale_ui::{Code, Lang, Options, Portrait, Secret, Words, t};
 use serde_json::Value;
 
 /// What the pretend computer answers, and what it was asked to do.
@@ -32,6 +32,10 @@ pub struct Play {
     pub joined: Mutex<Vec<(String, Guard, String, bool)>>,
     pub plans: Mutex<Vec<String>>,
     pub left: Mutex<Vec<Leave>>,
+    /// The pictures on the medium.
+    pub pictures: Vec<Avatar>,
+    /// How often something was left for later.
+    pub skipped: Mutex<u32>,
     tell: Mutex<Option<Tell>>,
 }
 
@@ -109,6 +113,14 @@ impl World for Play {
         self.plan.lock().unwrap().clone().map(Secret::new)
     }
 
+    fn pictures(&self) -> Vec<Avatar> {
+        self.pictures.clone()
+    }
+
+    fn skip(&self) {
+        *self.skipped.lock().unwrap() += 1;
+    }
+
     fn leave(&self, how: Leave) {
         self.left.lock().unwrap().push(how);
     }
@@ -152,6 +164,23 @@ pub fn windows_disk() -> Disk {
         free: vec![Region { start: 621 * GB, size: 378 * GB }],
         ..Disk::default()
     }
+}
+
+/// The sixteen pictures of Hale. The repository `brand` paints them; here each is the same tulip, unless
+/// `HALE_AVATARS` says where the real ones are.
+pub fn pictures() -> Vec<Avatar> {
+    if let Some(place) = std::env::var_os("HALE_AVATARS") {
+        return hale_installer::real::pictures::read(place.as_ref());
+    }
+    let portrait = Portrait::decode(include_bytes!("../lale.png")).unwrap();
+    let words = [("Tutulma", "Eclipse"), ("Balon", "Balloon"), ("Orman", "Forest")];
+    (0..16)
+        .map(|n| {
+            let words = words.get(n).copied().unwrap_or(("Lale", "Tulip"));
+            let name = format!("resim-{n}");
+            Avatar { name, words: t(words.0, words.1), portrait: portrait.clone() }
+        })
+        .collect()
 }
 
 /// The second one of the same kind. The engine never gives two disks the same mark.
@@ -237,6 +266,8 @@ impl Play {
             joined: Mutex::default(),
             plans: Mutex::default(),
             left: Mutex::default(),
+            pictures: pictures(),
+            skipped: Mutex::default(),
             tell: Mutex::default(),
         }
     }
@@ -375,9 +406,23 @@ impl Scene {
         self.write("Işıl Güneş").enter().write("mavi kapı").enter().write("mavi kapı").enter()
     }
 
+    /// Goes on with the default answers until this page is there.
+    #[track_caller]
+    pub fn to(&mut self, page: Page) -> &mut Self {
+        for _ in 0..14 {
+            match self.stage.app().page {
+                here if here == page => return self,
+                Page::Person if self.stage.app().person.full_name.is_empty() => self.person(),
+                Page::Person => self.click("action"),
+                _ => self.enter(),
+            };
+        }
+        panic!("{page:?} never came: {:?}", self.stage.words());
+    }
+
     /// From the first page to the summary with the default answers.
     pub fn up_to_the_summary(&mut self) -> &mut Self {
-        self.enter().enter().enter().person().enter().enter()
+        self.to(Page::Summary)
     }
 
     pub fn hold(&mut self, ms: f64) -> &mut Self {

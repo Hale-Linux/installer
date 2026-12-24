@@ -2,7 +2,8 @@
 
 use hale_ui::prelude::*;
 
-use super::{Page, frame, question, setting};
+use super::stage::{Foot, lead, on_sheet};
+use super::{Page, setting};
 use crate::app::{Installer, Msg as All};
 use crate::machine::Machine;
 use crate::setup::{Agent, Provider, SETUP, Service, verdict};
@@ -209,31 +210,6 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let rows: Vec<_> = SETUP.choices.iter().map(|c| item(&c.name)).collect();
     let list =
         choice("memo", rows, Some(state.choice), |row| All::Memo(Msg::Choice(row))).autofocus();
-    let does = |title: Words, words: Words, ink: Ink| {
-        col![text(title).size(15.0).strong().ink(ink), text(words).size(15.0).ink(Ink::Text2)]
-            .gap(2.0)
-            .width(FILL)
-    };
-    let left = col![
-        does(
-            t("Sormadan yapar", "Does without asking"),
-            t(
-                "Uygulama kurar ve kaldırır; ses, ekran, görünüm ve güç ayarlarını değiştirir.",
-                "Installs and removes applications; changes sound, display, appearance and power settings.",
-            ),
-            Ink::Text,
-        ),
-        does(
-            t("Önce sana sorar", "Always asks you first"),
-            t(
-                "Hizmetler, güvenlik duvarı ve güncellemeler için Enter’ı basılı tutarsın. Geri alınamayan işler için parolanı ister.",
-                "You hold Enter for services, the firewall and updates. For anything that cannot be undone it needs your password.",
-            ),
-            Ink::Text,
-        ),
-    ]
-    .gap(14.0)
-    .width(FILL);
     let picked = &SETUP.choices[state.choice];
     let mut told =
         vec![heading(&picked.name).size(22.0).into(), text(&picked.text).size(16.0).into()];
@@ -250,24 +226,20 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         told.push(others_line(state).pad_each(0.0, env.pick(12.0, 24.0), 0.0, 0.0));
     }
     let body = col![
-        question(
+        lead(
             env,
-            t("Memo ile tanış", "Meet Memo"),
             t(
                 "Sistemin yardımcısı. Ne istediğini kendi sözlerinle yazarsın, o yapar. Nasıl düşüneceğini seç.",
                 "The assistant of this system. You say what you want, it does it. Choose how it thinks.",
             ),
         ),
-        row![
-            col![list, left].gap(env.pick(20.0, 32.0)).width(FILL),
-            column(told).gap(12.0).width(env.pick(440.0, 620.0)),
-        ]
-        .gap(env.pick(40.0, 88.0))
-        .items(Align::Start)
-        .width(FILL),
+        row![list.width(FILL), column(told).gap(12.0).width(env.pick(440.0, 560.0))]
+            .gap(env.pick(36.0, 72.0))
+            .items(Align::Start)
+            .width(FILL),
     ]
-    .gap(env.pick(20.0, 36.0));
-    frame(app, env, body, Vec::new(), action(t("Devam", "Continue"), All::Next).into())
+    .gap(env.pick(20.0, 32.0));
+    on_sheet(app, env, super::next(app), t("Memo ile tanış", "Meet Memo"), false, body)
 }
 
 /// A quiet line below the texts: who does not look for it loses nothing.
@@ -284,16 +256,16 @@ pub fn others(app: &Installer, env: &Env) -> Node<All> {
     let body = agents(
         app,
         env,
-        t("Başka yardımcılar", "Other assistants"),
         t(
             "İstersen bunları da Memo’nun yanında kullanabilirsin. Sen işaretlemedikçe hiçbiri kurulmaz.",
             "If you like, use these beside Memo. None is installed unless you mark it.",
         ),
     );
-    frame(app, env, body, Vec::new(), action(t("Tamam", "Done"), All::Next).into())
+    let foot = Foot::new(app, action(t("Tamam", "Done"), All::Next));
+    on_sheet(app, env, foot, t("Başka yardımcılar", "Other assistants"), false, body)
 }
 
-fn agents(app: &Installer, env: &Env, title: Words, under: Words) -> Node<All> {
+fn agents(app: &Installer, env: &Env, under: Words) -> Node<All> {
     let state = &app.memo;
     let chosen = |(n, a): (usize, &Agent)| state.marked.contains(&n) || state.is_needed(a);
     let rows: Vec<_> = SETUP
@@ -315,7 +287,7 @@ fn agents(app: &Installer, env: &Env, title: Words, under: Words) -> Node<All> {
         space()
     };
     col![
-        question(env, title, under),
+        lead(env, under),
         choices("agents", rows, marks, |row| All::Memo(Msg::Agent(row))).autofocus(),
         text(t(
             "İşaretlediklerin ilk girişten sonra kendi yapımcısının adresinden iner ve Memo’ya kendiliğinden bağlanır: Memo’nun bu bilgisayarda yapabildiği her şeyi, aynı onaylarla, onlar da yapabilir.",
@@ -332,21 +304,21 @@ fn agents(app: &Installer, env: &Env, title: Words, under: Words) -> Node<All> {
 /// The page after it: a key, a subscription, or a model.
 #[must_use]
 pub fn details(app: &Installer, env: &Env) -> Node<All> {
-    let body = match app.memo.mode() {
-        "key" => key(app, env),
-        "subscription" => subscription(app, env),
-        "agents" => agents(
-            app,
-            env,
-            t("Hangisini kullanacaksın?", "Which one will you use?"),
-            t(
+    let (head, body) = match app.memo.mode() {
+        "key" => (t("Hangi anahtarı kullanacaksın?", "Which key will you use?"), key(app, env)),
+        "subscription" => {
+            (t("Abonelikle giriş", "Sign in with a subscription"), subscription(app, env))
+        }
+        "agents" => {
+            let words = t(
                 "Memo’nun kendisi soru yanıtlamaz; yapabildiği her şey seçtiğin aracın elinde olur.",
                 "Memo itself answers no questions; everything it can do is in the hands of the tool you choose.",
-            ),
-        ),
-        _ => model(app, env),
+            );
+            (t("Hangisini kullanacaksın?", "Which one will you use?"), agents(app, env, words))
+        }
+        _ => (t("Hangi model çalışsın?", "Which model should run here?"), model(app, env)),
     };
-    frame(app, env, body, Vec::new(), action(t("Devam", "Continue"), All::Next).into())
+    on_sheet(app, env, super::next(app), head, false, body)
 }
 
 fn key(app: &Installer, env: &Env) -> Node<All> {
@@ -391,11 +363,6 @@ fn key(app: &Installer, env: &Env) -> Node<All> {
     .gap(12.0)
     .width(env.pick(480.0, 640.0));
     col![
-        question(
-            env,
-            t("Hangi anahtarı kullanacaksın?", "Which key will you use?"),
-            Words::default()
-        ),
         row![Node::from(list).width(FILL), right]
             .gap(env.pick(40.0, 88.0))
             .items(Align::Start)
@@ -440,9 +407,8 @@ fn subscription(app: &Installer, env: &Env) -> Node<All> {
     .gap(12.0)
     .width(env.pick(480.0, 640.0));
     col![
-        question(
+        lead(
             env,
-            t("Abonelikle giriş", "Sign in with a subscription"),
             t(
                 "Memo, zaten ödediğin hangi abonelikle çalışsın?",
                 "Which subscription that you already pay for should Memo use?",
@@ -475,7 +441,7 @@ fn model(app: &Installer, env: &Env) -> Node<All> {
         choice("models", rows, Some(state.model), |row| All::Memo(Msg::Model(row))).autofocus();
     let detail = SETUP.choice("local").map(|c| c.detail.clone()).unwrap_or_default();
     col![
-        question(env, t("Hangi model çalışsın?", "Which model should run here?"), said),
+        lead(env, said),
         col![
             list,
             text(&SETUP.models[state.model].text).size(16.0),

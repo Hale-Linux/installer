@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use hale_ui::prelude::*;
 use hale_ui::tokens::{LINE_FOCUS, LINE_HAIRLINE, RADIUS};
-use hale_ui::{Halo, Picture, day_sky_around, night_sky_around, picture};
+use hale_ui::{Halo, Picture, day_sky_around, night_sky_around, picture, pressable};
 
 use super::stage::{Foot, open, title};
 use crate::app::{Installer, Msg as All};

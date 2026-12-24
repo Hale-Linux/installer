@@ -11,7 +11,6 @@ use hale_ui::{Halo, Id, Picture, day_sky_around, fade, night_sky_around, picture
 
 use super::{MOOD_KEY, Page};
 use crate::app::{Installer, Msg};
-use crate::words;
 
 /// Where line and ring are, in logical units.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -21,7 +20,7 @@ pub struct Ground {
     /// Outer radius of the ring. It stands on the line, in the middle.
     pub radius: f32,
     /// The weight of its line.
-    weight: f32,
+    pub weight: f32,
 }
 
 impl Ground {
@@ -89,8 +88,16 @@ pub struct Foot {
     word: Words,
     left: Vec<Node<Msg>>,
     right: Vec<Node<Msg>>,
+    /// The part of the last gap that closes while a key is held.
+    held: f32,
     /// Whether the look can be changed here.
     pub mood: bool,
+}
+
+/// How far the person is on the way, as a part of the ring.
+fn progress(app: &Installer) -> f32 {
+    let (number, of) = app.number();
+    number.saturating_sub(1) as f32 / of.max(1) as f32
 }
 
 impl Foot {
@@ -99,22 +106,36 @@ impl Foot {
     pub fn new(app: &Installer, action: impl Into<Node<Msg>>) -> Self {
         let (number, of) = app.number();
         let name = app.page.name();
-        let step = words::step(number, of);
-        let word = t(format!("{}  ·  {}", name.tr, step.tr), format!("{}  ·  {}", name.en, step.en));
+        let word = if app.is_changing() {
+            name
+        } else {
+            t(
+                format!("{}  ·  {number} / {of}", name.tr),
+                format!("{}  ·  {number} / {of}", name.en),
+            )
+        };
         let left = if app.page == Page::Place { Vec::new() } else { vec![back()] };
-        let ring = RingState::Progress((number - 1) as f32 / of as f32);
-        Self { ring, word, left, right: vec![action.into()], mood: true }
+        let ring = RingState::Progress(progress(app));
+        Self { ring, word, left, right: vec![action.into()], held: 0.0, mood: true }
     }
 
     /// For a page beside the way.
     #[must_use]
     pub fn plain(ring: RingState) -> Self {
-        Self { ring, word: Words::default(), left: Vec::new(), right: Vec::new(), mood: true }
+        let (left, right) = (Vec::new(), Vec::new());
+        Self { ring, word: Words::default(), left, right, held: 0.0, mood: true }
     }
 
+    /// Beside the way, with the ring as it was.
     #[must_use]
-    pub fn ring(mut self, ring: RingState) -> Self {
-        self.ring = ring;
+    pub fn beside(app: &Installer) -> Self {
+        Self::plain(RingState::Progress(progress(app)))
+    }
+
+    /// The rest of the ring closes while a key is held.
+    #[must_use]
+    pub fn held(mut self, part: f32) -> Self {
+        self.held = part;
         self
     }
 
@@ -165,6 +186,12 @@ pub fn title(env: &Env, title: Words, under: Words) -> Node<Msg> {
     col![head, under].gap(env.pick(6.0, 10.0)).width(FILL)
 }
 
+/// The sentence below the title of a sheet.
+#[must_use]
+pub fn lead(env: &Env, words: Words) -> Node<Msg> {
+    text(words).size(env.pick(15.0, 18.0)).ink(Ink::Text2).into()
+}
+
 /// A page inside the ring.
 #[must_use]
 pub fn open(app: &Installer, env: &Env, foot: Foot, body: impl Into<Node<Msg>>) -> Node<Msg> {
@@ -204,7 +231,8 @@ pub fn on_sheet(
         .width(Ground::sheet_width(env))
         .pad_xy(env.pick(32.0, 48.0), env.pick(24.0, 40.0));
     let sheet = if tall { sheet.height(most) } else { sheet.max_height(most) };
-    let sheet = sheet.back(Ink::Sheet).round_top(RADIUS).edge(Ink::Hairline, [line, line, line, 0.0]);
+    let sheet =
+        sheet.back(Ink::Sheet).round_top(RADIUS).edge(Ink::Hairline, [line, line, line, 0.0]);
     let all = col![title(env, head, Words::default()), appear(app, env, sheet)]
         .gap(env.pick(18.0, 28.0))
         .items(Align::Center)
@@ -223,22 +251,19 @@ fn appear(app: &Installer, env: &Env, node: Node<Msg>) -> Node<Msg> {
 #[must_use]
 pub fn scene(app: &Installer, env: &Env, foot: Foot, place: Node<Msg>) -> Node<Msg> {
     let ground = Ground::of(env);
-    let Foot { ring: state, word, left, right, mood } = foot;
+    let Foot { ring: state, word, left, right, held, mood } = foot;
     let state = match state {
         // It grows from step to step, and starts from nothing when the work begins.
         RingState::Progress(part) => {
-            RingState::Progress(env.ease("great", 0.0, part, 1.5 * MOTION_SLOW))
+            let part = env.ease("great", 0.0, part, 1.5 * MOTION_SLOW);
+            RingState::Progress(part + (1.0 - part) * held)
         }
         other => other,
     };
     let size = 2.0 * ground.radius;
     let great = ring(state).size(size).stroke(ground.weight);
-    let great = stack([great.into()]).pad_each(
-        (env.width - size) / 2.0,
-        ground.line - size,
-        0.0,
-        0.0,
-    );
+    let great =
+        stack([great.into()]).pad_each((env.width - size) / 2.0, ground.line - size, 0.0, 0.0);
     let ink = env.palette().ring;
     let stops = vec![
         (0.0, ink.fade(0.0)),
@@ -265,17 +290,11 @@ pub fn scene(app: &Installer, env: &Env, foot: Foot, place: Node<Msg>) -> Node<M
     let below = stack([below]).fill().pad_each(0.0, ground.line + 2.0, 0.0, 0.0);
     let mut layers = vec![picture(&app.skies.of(env, &ground)), great, line, place, below];
     if mood {
-        let other = if env.mood == Mood::Day {
-            t("Gece", "Night")
-        } else {
-            t("Gündüz", "Day")
-        };
-        let switch = row![
-            key_cap(format!("F{MOOD_KEY}")),
-            link(other, Msg::Mood).id("mood").size(14.0)
-        ]
-        .gap(8.0)
-        .items(Align::Center);
+        let other = if env.mood == Mood::Day { t("Gece", "Night") } else { t("Gündüz", "Day") };
+        let switch =
+            row![key_cap(format!("F{MOOD_KEY}")), link(other, Msg::Mood).id("mood").size(14.0)]
+                .gap(8.0)
+                .items(Align::Center);
         let top = env.pick(24.0, 40.0);
         layers.push(stack([switch.at(Align::End, Align::Start)]).fill().pad_xy(side, top));
     }

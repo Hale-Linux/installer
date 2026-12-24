@@ -189,13 +189,11 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let head = t("Seni tanıyalım", "Who are you?");
     if state.more {
         let gap = env.pick(16.0, 26.0);
-        let body = row![
-            column(who(app)).gap(gap).width(FILL),
-            column(rest(app)).gap(gap).width(FILL),
-        ]
-        .gap(env.pick(48.0, 80.0))
-        .items(Align::Start)
-        .width(FILL);
+        let body =
+            row![column(who(app)).gap(gap).width(FILL), column(rest(app)).gap(gap).width(FILL),]
+                .gap(env.pick(48.0, 80.0))
+                .items(Align::Start)
+                .width(FILL);
         return on_sheet(app, env, super::next(app), head, false, body);
     }
     let mut parts = vec![title(
@@ -235,21 +233,28 @@ fn who(app: &Installer) -> Vec<Node<All>> {
         ),
     };
     vec![
-        field("full_name", t("Adın", "Your name"), &*state.full_name, move |s| to(Msg::FullName(s)))
-            .placeholder(t("Örneğin Elif Yılmaz", "For example Ada Byron"))
-            .error(state.wrong("full_name"))
-            .on_submit(to(Msg::Onward("full_name")))
-            .limit(100)
-            .autofocus(),
-        password("password", t("Parola", "Password"), &state.password, move |s| to(Msg::Password(s)))
-            .hint(hint)
-            .error(state.wrong("password"))
-            .reveal(state.shown, to(Msg::Reveal))
-            .on_submit(to(Msg::Onward("password")))
-            .into(),
-        password("again", t("Parola, bir kez daha", "Password, once more"), &state.again, move |s| {
-            to(Msg::Again(s))
+        field("full_name", t("Adın", "Your name"), &*state.full_name, move |s| {
+            to(Msg::FullName(s))
         })
+        .placeholder(t("Örneğin Elif Yılmaz", "For example Ada Byron"))
+        .error(state.wrong("full_name"))
+        .on_submit(to(Msg::Onward("full_name")))
+        .limit(100)
+        .autofocus(),
+        password("password", t("Parola", "Password"), &state.password, move |s| {
+            to(Msg::Password(s))
+        })
+        .hint(hint)
+        .error(state.wrong("password"))
+        .reveal(state.shown, to(Msg::Reveal))
+        .on_submit(to(Msg::Onward("password")))
+        .into(),
+        password(
+            "again",
+            t("Parola, bir kez daha", "Password, once more"),
+            &state.again,
+            move |s| to(Msg::Again(s)),
+        )
         .error(state.wrong("again"))
         .on_submit(to(Msg::Onward("again")))
         .into(),
@@ -282,10 +287,16 @@ fn rest(app: &Installer) -> Vec<Node<All>> {
         .on_submit(to(Msg::Onward("account")))
         .limit(31)
         .into(),
-        field("computer", t("Bilgisayarın adı", "Name of the computer"), &*state.computer, move |s| {
-            to(Msg::Computer(s))
-        })
-        .hint(t("Aynı ağdaki aygıtlar bu adı görür.", "Other devices on the network see this name."))
+        field(
+            "computer",
+            t("Bilgisayarın adı", "Name of the computer"),
+            &*state.computer,
+            move |s| to(Msg::Computer(s)),
+        )
+        .hint(t(
+            "Aynı ağdaki aygıtlar bu adı görür.",
+            "Other devices on the network see this name.",
+        ))
         .error(state.wrong("computer"))
         .on_submit(to(Msg::Onward("computer")))
         .limit(63)

@@ -16,7 +16,7 @@ fn new_computer() -> Play {
 /// On Memo's page.
 fn at_memo(world: Play) -> Scene {
     let mut s = Scene::small(world);
-    s.enter().enter().enter().person().enter().shows("Memo ile tanış");
+    s.to(Page::Memo).shows("Memo ile tanış");
     s
 }
 
@@ -118,7 +118,7 @@ fn a_sign_in_of_another_choice_stays_out_of_the_plan() {
 #[test]
 fn without_internet_signing_in_comes_later() {
     let mut s = Scene::small(new_computer().with_image().offline());
-    s.enter().click("without").enter().enter().person().enter();
+    s.to(Page::Network).click("without").to(Page::Memo);
     s.times(Code::Down, 2).enter().shows("internet yok").enter();
     s.shows("Kurmaya hazır").shows("ilk girişten sonra girersin");
     assert!(asked(&s).is_empty());
@@ -209,7 +209,7 @@ fn otherwise_the_medium_is_taken_and_named() {
     from_the_medium(&mut s);
     // Without internet nobody asks.
     let mut s = Scene::small(new_computer().with_newer().offline());
-    s.enter().click("without").enter().enter().person().enter().enter();
+    s.to(Page::Network).click("without").to(Page::Summary);
     s.shows("Kurulum belleğindeki sürüm");
     from_the_medium(&mut s);
     // The answer may come while the summary is open.

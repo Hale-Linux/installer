@@ -8,7 +8,7 @@ use hale_ui::Picture;
 use hale_ui::prelude::*;
 use qrcodegen::{QrCode, QrCodeEcc};
 
-use super::{frame, question, quiet};
+use super::stage::{Foot, lead, on_sheet};
 use crate::app::{Installer, Msg as All};
 use crate::setup::Service;
 use crate::world::{Door, SignIn, SignInNews, Signing};
@@ -200,24 +200,25 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         )
     };
     let later = || t("Sonra giriş yap", "Sign in later");
-    let mut links: Vec<Node<All>> = Vec::new();
-    let again = |words: Words| quiet(link(words, All::Sign(Msg::Again)).id("again"));
+    let mut beside: Option<Node<All>> = None;
+    let again =
+        |words: Words| Some(link(words, All::Sign(Msg::Again)).id("again").size(16.0).into());
     let quiet_text = |words: Words| text(words).size(16.0).ink(Ink::Text2);
     let mut go = action(later(), All::Next);
     let content = match &app.sign.stage {
         Stage::Idle | Stage::Asking => {
-            quiet_text(t("Giriş adresi alınıyor…", "Getting the address to sign in at…")).into()
+            waiting(t("Giriş adresi alınıyor", "Getting the address to sign in at"))
         }
-        Stage::Checking => quiet_text(t("Giriş denetleniyor…", "Checking the sign-in…")).into(),
+        Stage::Checking => waiting(t("Giriş denetleniyor", "Checking the sign-in")),
         Stage::Open(door, code) => {
             if door.paste {
-                links.push(quiet(link(later(), All::Next).id("later")));
+                beside = Some(link(later(), All::Next).id("later").size(16.0).into());
                 go = action(t("Gönder", "Send"), All::Sign(Msg::Send));
             }
             open(&app.sign, env, door, code.as_ref())
         }
         Stage::Done { account, .. } => {
-            links.push(again(t("Başka hesapla gir", "Use another account")));
+            beside = again(t("Başka hesapla gir", "Use another account"));
             go = action(t("Devam", "Continue"), All::Next);
             let who = if account.is_empty() { name.into() } else { account.clone() };
             col![
@@ -231,7 +232,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             .gap(10.0)
         }
         Stage::Failed(why) => {
-            links.push(again(t("Yeniden dene", "Try again")));
+            beside = again(t("Yeniden dene", "Try again"));
             let why = if why.is_empty() {
                 t("Bağlantı kurulamadı.", "There was no connection.")
             } else {
@@ -248,8 +249,17 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             .gap(10.0)
         }
     };
-    let body = col![question(env, title, under), content].gap(env.pick(28.0, 44.0));
-    frame(app, env, body, links, go.into())
+    let mut foot = Foot::new(app, go);
+    if let Some(node) = beside {
+        foot = foot.link(node);
+    }
+    let body = if under.is_empty() { content } else { col![lead(env, under), content] };
+    on_sheet(app, env, foot, title, false, body.gap(env.pick(24.0, 36.0)).width(FILL))
+}
+
+fn waiting(words: Words) -> Node<All> {
+    let words = text(words).size(16.0).ink(Ink::Text2);
+    row![ring(RingState::Working).size(26.0), words].gap(14.0).items(Align::Center)
 }
 
 /// Address, QR code and code, large enough to be read from the phone's side of the desk.

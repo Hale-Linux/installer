@@ -8,6 +8,7 @@ use super::finder::Finder;
 use super::stage::{Foot, on_sheet, open as open_page};
 use crate::app::{Installer, Msg as All};
 use crate::places::{KEYBOARDS, Keyboard, LANGUAGES, Language, Zone, zones};
+use crate::tongues;
 
 /// How often the clock on the page is set, in milliseconds.
 const CLOCK: f64 = 10_000.0;
@@ -40,7 +41,7 @@ pub struct State {
     own_zone: bool,
     tried: String,
     /// The time in the zone, when somebody knows it.
-    clock: Option<String>,
+    pub clock: Option<String>,
     ticking: bool,
     zones: Rc<Vec<Zone>>,
     pub open: Option<Open>,
@@ -143,6 +144,7 @@ pub fn update(app: &mut Installer, msg: Msg, cx: &mut Cx<All>) {
             state.language = row;
             state.follow();
             cx.set_lang(state.language().speaks);
+            cx.set_tongue(tongues::of(state.language().tongue));
         }
         Msg::Language(_) => {}
         Msg::Open(what) => {
@@ -205,6 +207,7 @@ pub fn update(app: &mut Installer, msg: Msg, cx: &mut Cx<All>) {
         Msg::Clock(of, time) => {
             if of == state.zone {
                 state.clock = time;
+                app.show_look(cx);
             }
         }
     }
@@ -243,10 +246,9 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     }
     let language = state.language();
     let rows: Vec<_> = LANGUAGES.iter().map(|l| item(l.name)).collect();
-    let list =
-        choice("language", rows, Some(state.language), |row| All::Place(Msg::Language(row)))
-            .row_height(env.pick(42.0, 52.0))
-            .autofocus();
+    let list = choice("language", rows, Some(state.language), |row| All::Place(Msg::Language(row)))
+        .row_height(env.pick(42.0, 52.0))
+        .autofocus();
     // Follows the language by itself; who needs another one finds it here.
     let own = |id: &'static str, what: What, label: Words, value: Words| {
         row![

@@ -3,7 +3,7 @@
 use hale_install::check;
 use hale_ui::prelude::*;
 
-use super::stage::on_sheet;
+use super::stage::{lead, on_sheet};
 use crate::app::{Installer, Msg as All};
 use crate::machine::Machine;
 use crate::plan;
@@ -42,6 +42,12 @@ impl State {
             Msg::Reveal => self.shown = !self.shown,
         }
         self.judged = false;
+    }
+
+    /// Whoever carries the computer around is asked; the others find it beside the disk.
+    #[must_use]
+    pub fn is_needed(&self) -> bool {
+        self.portable
     }
 
     fn differ(&self) -> bool {
@@ -96,7 +102,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         )),
     ];
     let mut body = vec![
-        text(advice).size(env.pick(15.0, 18.0)).ink(Ink::Text2).into(),
+        lead(env, advice),
         choice("lock", answers, Some(usize::from(state.on)), |row| All::Lock(Msg::Answer(row)))
             .autofocus(),
     ];

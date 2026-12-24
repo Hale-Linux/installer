@@ -9,12 +9,14 @@ use hale_ui::prelude::*;
 
 use crate::auto::{self, Auto, End};
 use crate::machine::{Disk, Machine};
+use crate::pages::appearance::{Cards, Look};
 use crate::pages::{
-    self, Page, apps, disk, end, lock, look, memo, network, person, place, signin, summary, work,
+    self, Page, appearance, apps, disk, end, lock, look, memo, network, person, place, portrait,
+    signin, stage, summary, work,
 };
 use crate::plan;
 use crate::splash::Splash;
-use crate::world::{Image, Leave, Newest, World};
+use crate::world::{Avatar, Image, Leave, Newest, World};
 
 /// Everything that can happen.
 #[derive(Clone)]
@@ -29,6 +31,11 @@ pub enum Msg {
     Restart,
     /// To the other look, light or dark; pressed on the page.
     Mood,
+    /// One of the looks, for the pages and for the system.
+    Dress(Look),
+    /// The pictures a person can choose from, and the one that was chosen.
+    Portraits(Vec<Avatar>),
+    Portrait(usize),
     /// Look at the computer again.
     Look,
     Machine(Result<Arc<Machine>, String>),
@@ -94,8 +101,12 @@ pub struct Installer {
     pub work: work::State,
     pub end: end::State,
     pub leaving: bool,
-    /// The look of the pages. The plan has no place for it, so it ends with them.
-    mood: Mood,
+    /// The look of the pages now, and of the system later.
+    pub look: Look,
+    pub portrait: portrait::State,
+    /// What the pages stand on, painted once.
+    pub skies: stage::Skies,
+    pub cards: Cards,
     /// Counts the pages shown, so that each one can appear softly.
     pub visit: u32,
     /// What was on the screen before.
@@ -131,7 +142,10 @@ impl Installer {
             work: work::State::default(),
             end: end::State::default(),
             leaving: false,
-            mood: Mood::Night,
+            look: Look::default(),
+            portrait: portrait::State::default(),
+            skies: stage::Skies::default(),
+            cards: Cards::default(),
             visit: 0,
             splash: Splash::default(),
             changing: false,
@@ -243,9 +257,21 @@ impl Installer {
         self.go(Page::Look, cx);
     }
 
+    /// Everything follows at once.
+    fn dress(&mut self, look: Look, cx: &mut Cx<Msg>) {
+        self.look = look;
+        self.show_look(cx);
+    }
+
+    /// `Auto` goes by the clock of the chosen place.
+    pub fn show_look(&self, cx: &mut Cx<Msg>) {
+        cx.set_mood(self.look.mood(self.place.clock.as_deref()));
+    }
+
+    /// The key works everywhere and only knows two looks.
     fn change_mood(&mut self, cx: &mut Cx<Msg>) {
-        self.mood = if self.mood == Mood::Day { Mood::Night } else { Mood::Day };
-        cx.set_mood(self.mood);
+        let day = self.look.mood(self.place.clock.as_deref()) == Mood::Day;
+        self.dress(if day { Look::Night } else { Look::Day }, cx);
     }
 
     fn leave(&self, cx: &Cx<Msg>, how: Leave) {
@@ -311,15 +337,17 @@ impl Installer {
 
     fn content(&self, env: &Env) -> Node<Msg> {
         if self.leaving {
-            return pages::leaving(env);
+            return pages::leaving(self, env);
         }
         match self.page {
             Page::Place => place::view(self, env),
+            Page::Appearance => appearance::view(self, env),
             Page::Look => look::view(self, env),
             Page::Network => network::view(self, env),
             Page::Disk => disk::view(self, env),
             Page::Lock => lock::view(self, env),
             Page::Person => person::view(self, env),
+            Page::Portrait => portrait::view(self, env),
             Page::Apps => apps::view(self, env),
             Page::Memo => memo::view(self, env),
             Page::Details => memo::details(self, env),
@@ -343,6 +371,7 @@ impl App for Installer {
         }
         let keyboard = self.place.keyboard();
         cx.set_keyboard(keyboard.layout, keyboard.variant);
+        self.ask(cx, Msg::Portraits(Vec::new()), |world| Msg::Portraits(world.pictures()));
         self.look(cx);
         self.go(self.page, cx);
     }
@@ -373,6 +402,15 @@ impl App for Installer {
                 // The pointer took the focus with it; Enter has to mean the page again.
                 cx.unfocus();
             }
+            Msg::Dress(look) => {
+                self.dress(look, cx);
+                cx.unfocus();
+            }
+            Msg::Portraits(all) => self.portrait.found(all),
+            Msg::Portrait(at) => {
+                self.portrait.pick(at);
+                cx.unfocus();
+            }
             Msg::Look => self.look(cx),
             Msg::Machine(answer) => self.found(answer, cx),
             Msg::Plan(plan) => self.take_plan(plan, cx),
@@ -390,6 +428,10 @@ impl App for Installer {
             }
             Msg::Start => {}
             Msg::Work(msg) => {
+                if matches!(msg, work::Msg::Skip) && self.work.can_skip() {
+                    let world = Arc::clone(&self.world);
+                    self.world.spawn(Box::new(move || world.skip()));
+                }
                 if let Some(page) = self.work.update(msg, cx) {
                     self.go(page, cx);
                     if page == Page::Done
@@ -421,8 +463,15 @@ impl App for Installer {
                 self.update(Msg::Place(place::Msg::Close), cx);
             }
             (Code::Escape, Page::Place) => self.update(Msg::Leave(true), cx),
+            (Code::Escape, Page::Work) if self.work.details => {
+                self.update(Msg::Work(work::Msg::Details), cx);
+            }
             (Code::Escape, Page::Work | Page::Done | Page::Failed) => {}
             (Code::Escape, _) => self.back(cx),
+            (Code::Right | Code::Down, Page::Appearance) => self.dress(self.look.beside(1), cx),
+            (Code::Left | Code::Up, Page::Appearance) => self.dress(self.look.beside(-1), cx),
+            (Code::Right | Code::Down, Page::Portrait) => self.portrait.turn(1),
+            (Code::Left | Code::Up, Page::Portrait) => self.portrait.turn(-1),
             (Code::Right, Page::Apps) => cx.focus("apps"),
             (Code::Left, Page::Apps) => cx.focus("groups"),
             _ => {}

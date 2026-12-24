@@ -2,7 +2,6 @@
 
 pub mod appearance;
 pub mod apps;
-pub mod details;
 pub mod disk;
 pub mod end;
 pub mod finder;
@@ -100,11 +99,13 @@ pub fn leaving(app: &Installer, env: &Env) -> Node<Msg> {
     );
     let stay = row![
         key_cap("Esc"),
-        link(t("Kuruluma dön", "Back to the installation"), Msg::Leave(false)).id("stay").size(16.0)
+        link(t("Kuruluma dön", "Back to the installation"), Msg::Leave(false))
+            .id("stay")
+            .size(16.0)
     ]
     .gap(10.0)
     .items(Align::Center);
-    let foot = Foot::plain(RingState::Idle)
+    let foot = Foot::beside(app)
         .left(stay)
         .right(action(t("Kapat", "Shut down"), Msg::Off).icon(Icon::Power));
     open(app, env, foot, body)

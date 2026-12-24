@@ -17,5 +17,6 @@ pub mod plan;
 pub mod real;
 pub mod setup;
 pub mod splash;
+pub mod tongues;
 pub mod words;
 pub mod world;

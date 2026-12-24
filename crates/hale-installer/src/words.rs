@@ -23,25 +23,6 @@ pub fn list(all: &[Words]) -> Words {
     t(join(Lang::Tr, "ve"), join(Lang::En, "and"))
 }
 
-/// `8 adımın 3’üncüsü`, `step 3 of 8`.
-#[must_use]
-pub fn step(number: usize, of: usize) -> Words {
-    const ENDS: [&str; 10] = [
-        "uncusu",
-        "incisi",
-        "ncisi",
-        "üncüsü",
-        "üncüsü",
-        "incisi",
-        "ncısı",
-        "ncisi",
-        "incisi",
-        "uncusu",
-    ];
-    let end = ENDS[number % 10];
-    t(format!("{of} adımın {number}’{end}"), format!("step {number} of {of}"))
-}
-
 /// A number of things: English needs to know whether it is one.
 #[must_use]
 pub fn count(n: usize, tr: &str, one: &str, many: &str) -> Words {
@@ -105,26 +86,6 @@ mod tests {
         assert_eq!(list(&all).en, "Windows, Documents and 2 partitions");
         assert_eq!(list(&all[..1]).en, "Windows");
         assert!(list(&[]).is_empty());
-    }
-
-    #[test]
-    fn numbers_get_their_turkish_ending() {
-        let ends = [
-            "1’incisi",
-            "2’ncisi",
-            "3’üncüsü",
-            "4’üncüsü",
-            "5’incisi",
-            "6’ncısı",
-            "7’ncisi",
-            "8’incisi",
-            "9’uncusu",
-        ];
-        for (n, end) in ends.iter().enumerate() {
-            assert_eq!(step(n + 1, 9).tr, format!("9 adımın {end}"));
-        }
-        assert_eq!(step(10, 10).tr, "10 adımın 10’uncusu");
-        assert_eq!(step(2, 8).en, "step 2 of 8");
     }
 
     #[test]

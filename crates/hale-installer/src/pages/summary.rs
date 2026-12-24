@@ -2,8 +2,9 @@
 
 use hale_ui::prelude::*;
 
+use super::Page;
 use super::disk::Mode;
-use super::{Page, blank, hint, question, quiet};
+use super::stage::{Foot, lead, on_sheet};
 use crate::app::{Installer, Msg, Newer};
 use crate::words::{list, size};
 use crate::world::Newest;
@@ -94,6 +95,17 @@ fn rows(app: &Installer) -> Vec<Row> {
             format!("The computer is called {}, {}", person.computer, login.en),
         ),
     ));
+    let look = app.look.words();
+    let look = if app.portrait.is_needed() {
+        let picture = app.portrait.words();
+        t(
+            format!("{}, resmin {}", look.tr, picture.tr),
+            format!("{}, your picture is {}", look.en, picture.en),
+        )
+    } else {
+        look
+    };
+    rows.push(row(Page::Appearance, t("Görünüm", "Appearance"), look, Words::default()));
     let names = app.apps.names();
     let apps = match names.len() {
         0 => t("Hiçbiri", "None"),
@@ -196,46 +208,27 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
             .pad_xy(0.0, env.pick(9.0, 14.0)),
         );
     }
-    let body = col![
-        question(
-            env,
-            t("Kurmaya hazır", "Ready to install"),
-            t(
-                "Şu ana kadar diske hiçbir şey yazılmadı.",
-                "Nothing has been written to the disk so far."
-            ),
-        ),
-        column(lines).width(FILL).max_width(1100.0),
-    ]
-    .gap(env.pick(18.0, 32.0));
+    let head = t("Kurmaya hazır", "Ready to install");
+    let under = t(
+        "Şu ana kadar diske hiçbir şey yazılmadı. Enter’ı iki saniye basılı tutunca kurulum başlar.",
+        "Nothing has been written to the disk so far. The installation starts when you hold Enter for two seconds.",
+    );
+    let body = col![lead(env, under), column(lines).width(FILL)].gap(env.pick(10.0, 20.0));
     let held = env.held("action");
-    let (state, words) = if held > 0.0 {
-        (
-            RingState::Closing(held),
-            t("Tut, halka kapanınca başlar", "Keep holding, it starts when the ring closes"),
-        )
-    } else {
-        (RingState::Waiting, t("Enter’ı iki saniye basılı tut", "Hold Enter for two seconds"))
-    };
-    blank(env, vec![hint("Esc", t("geri", "back"))], body)
-        .horizon(
-            horizon(state)
-                .word(words)
-                .ring_size(env.pick(48.0, 64.0))
-                .right(quiet(link(t("Geri", "Back"), Msg::Back).id("back")))
-                .right(
-                    action(t("Basılı tut ve kur", "Hold to install"), Msg::Start)
-                        .hold(HOLD)
-                        .icon(Icon::Return),
-                ),
-        )
-        .into()
+    let start =
+        action(t("Basılı tut ve kur", "Hold to install"), Msg::Start).hold(HOLD).icon(Icon::Return);
+    let mut foot = Foot::new(app, start).held(held);
+    if held > 0.0 {
+        foot = foot.word(t("Halka kapanınca başlar", "It starts when the ring closes"));
+    }
+    on_sheet(app, env, foot, head, false, body)
 }
 
 fn id_of(page: Page) -> &'static str {
     match page {
         Page::Disk => "change-disk",
         Page::Place => "change-place",
+        Page::Appearance => "change-look",
         Page::Person => "change-person",
         Page::Apps => "change-apps",
         _ => "change-memo",

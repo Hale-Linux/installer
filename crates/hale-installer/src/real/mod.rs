@@ -2,6 +2,7 @@
 
 mod air;
 mod engine;
+pub mod pictures;
 mod signin;
 mod stick;
 
@@ -15,7 +16,7 @@ use hale_ui::Secret;
 
 use crate::machine::Machine;
 use crate::world::{
-    Access, Around, Image, Leave, Newest, Refusal, Signing, Tell, TellSignIn, World,
+    Access, Around, Avatar, Image, Leave, Newest, Refusal, Signing, Tell, TellSignIn, World,
 };
 
 /// Where the address of the system can stand, first one first.
@@ -126,6 +127,16 @@ impl World for Real {
                 .text
         };
         if text.len() > MAX_PLAN { Err("it is too long".into()) } else { Ok(Secret::new(text)) }
+    }
+
+    fn pictures(&self) -> Vec<Avatar> {
+        pictures::read(pictures::PLACE.as_ref())
+    }
+
+    fn skip(&self) {
+        if let Err(why) = runner().call(&Cmd::act(&self.engine.to_string_lossy()).arg("skip")) {
+            eprintln!("skipping: {why}");
+        }
     }
 
     fn leave(&self, how: Leave) {

@@ -1,9 +1,11 @@
 //! The ring closes while the system goes onto the disk.
 
+use hale_ui::icon;
 use hale_ui::lang::{bytes, percent, rate};
 use hale_ui::prelude::*;
 
-use super::{Page, blank};
+use super::stage::{Foot, on_sheet, open};
+use super::{Page, tour};
 use crate::app::{Installer, Msg as All};
 use crate::pace::Pace;
 use crate::world::{Line, News};
@@ -11,6 +13,10 @@ use crate::world::{Line, News};
 #[derive(Clone)]
 pub enum Msg {
     News(News),
+    /// Shows or hides what was done so far.
+    Details,
+    /// The engine of Memo can come later.
+    Skip,
 }
 
 #[derive(Default)]
@@ -26,6 +32,10 @@ pub struct State {
     /// What the engine said last about how it ended.
     pub said: Words,
     failed: bool,
+    /// Each step with the last sentence about it.
+    steps: Vec<(String, Words)>,
+    pub details: bool,
+    skipped: bool,
 }
 
 impl State {
@@ -36,7 +46,20 @@ impl State {
 
     /// Takes in the news; at the end it says where to go.
     pub fn update(&mut self, msg: Msg, cx: &mut Cx<All>) -> Option<Page> {
-        let Msg::News(news) = msg;
+        let news = match msg {
+            Msg::News(news) => news,
+            Msg::Details => {
+                self.details = !self.details;
+                cx.unfocus();
+                return None;
+            }
+            // Asked for by the page itself, which knows the world.
+            Msg::Skip => {
+                self.skipped = true;
+                cx.unfocus();
+                return None;
+            }
+        };
         match news {
             News::Line(line) => {
                 self.pace.tell(cx.now(), line.eta);
@@ -48,6 +71,10 @@ impl State {
                 let before = self.line.overall;
                 let words = (!line.text.is_empty()).then(|| line.text.clone());
                 let text = words.unwrap_or_else(|| self.line.text.clone());
+                match self.steps.last_mut() {
+                    Some((step, said)) if *step == line.step => *said = text.clone(),
+                    _ => self.steps.push((line.step.clone(), text.clone())),
+                }
                 self.line = Line { overall: line.overall.clamp(before, 1.0), text, ..line };
                 None
             }
@@ -77,6 +104,12 @@ impl State {
         }
     }
 
+    /// What is done now can wait until the desktop is there.
+    #[must_use]
+    pub fn can_skip(&self) -> bool {
+        self.line.step == "engine" && !self.skipped
+    }
+
     /// The step in words. Nothing comes over the network when the medium has the system.
     fn step(&self) -> Words {
         if self.here
@@ -90,70 +123,64 @@ impl State {
     }
 }
 
-/// What is worth knowing on the first day, one after the other.
-fn tips() -> [(Words, Words); 4] {
-    [
-        (
-            t("Meta tuşuna bas ve yaz", "Press the Meta key and type"),
-            t(
-                "Uygulama, dosya, ayar ya da Memo’ya bir soru: hepsi aynı satırdan. Klavyende bu tuşta Windows işareti olabilir.",
-                "An application, a file, a setting or a question for Memo: all from the same line. On your keyboard this key may carry the Windows sign.",
-            ),
-        ),
-        (
-            t("Ctrl+Alt+Shift+Esc yalnız sana ait", "Ctrl+Alt+Shift+Esc belongs to you alone"),
-            t(
-                "Önemli bir iş onayını beklerken bu tuşlar gerçek onay ekranını açar. Hiçbir uygulama onun yerine geçemez.",
-                "When something important waits for you, these keys open the real approval screen. No application can take its place.",
-            ),
-        ),
-        (
-            t("Akış olan biteni gösterir", "Activity shows what happened"),
-            t(
-                "Sistemin ve Memo’nun yaptıkları orada sırayla durur; çoğunu oradan geri alabilirsin.",
-                "What the system and Memo did is listed there in order, and most of it can be undone from there.",
-            ),
-        ),
-        (
-            t("Güncellemeler seni bekletmez", "Updates do not keep you waiting"),
-            t(
-                "Yeni sürüm sen çalışırken hazırlanır, yeniden başlatınca devreye girer. Bir şey ters giderse açılışta öncekine dönersin.",
-                "The new version is prepared while you work and used after a restart. If something is wrong, you go back to the one before.",
-            ),
-        ),
-    ]
-}
-
-/// How long a tip stays, in milliseconds.
-const TIP: f64 = 14_000.0;
-
-fn tip(state: &State, env: &Env) -> Node<All> {
-    let all = tips();
-    let since = (env.now - state.begin).max(0.0);
-    let (turn, at) = ((since / TIP) as usize % all.len(), since % TIP);
-    env.again_in(TIP - at + 1.0);
-    let fade = f64::from(hale_ui::tokens::MOTION_SLOW);
-    // In and out, so that nothing jumps while somebody reads.
-    let seen = if env.still { 1.0 } else { (at / fade).min((TIP - at) / fade).clamp(0.0, 1.0) };
-    if seen < 1.0 {
-        env.again_in(16.0);
-    } else if !env.still {
-        env.again_in(TIP - fade - at + 1.0);
-    }
-    let (head, words) = all[turn].clone();
-    col![text(head).size(16.0).strong(), text(words).size(16.0).ink(Ink::Text2)]
-        .gap(4.0)
-        .max_width(env.pick(560.0, 680.0))
-        .opacity(seen as f32)
-}
-
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let state = &app.work;
+    let mut foot = Foot::plain(RingState::Progress(state.line.overall))
+        .word(t("Bilgisayar açık kalsın", "Keep the computer on"));
+    let words = if state.details {
+        t("Ayrıntıları gizle", "Hide details")
+    } else {
+        t("Ayrıntılar", "Details")
+    };
+    foot = foot.left(link(words, All::Work(Msg::Details)).id("details").size(16.0));
+    if state.can_skip() {
+        let words = t("Bunu sonraya bırak", "Leave this for later");
+        foot = foot.right(link(words, All::Work(Msg::Skip)).id("skip").size(16.0));
+    }
+    if state.details { details(app, env, foot) } else { plain(app, env, foot) }
+}
+
+fn plain(app: &Installer, env: &Env, foot: Foot) -> Node<All> {
+    let state = &app.work;
+    let body = col![
+        heading(percent(state.line.overall)).size(env.pick(92.0, 128.0)).figures(),
+        col![
+            text(state.step()).size(env.pick(18.0, 22.0)).medium().center().width(FILL),
+            text(state.pace.words()).size(16.0).figures().ink(Ink::Text2),
+        ]
+        .gap(4.0)
+        .items(Align::Center)
+        .width(FILL),
+        tour::view(state.begin, env).pad_each(0.0, env.pick(28.0, 48.0), 0.0, 0.0),
+    ]
+    .gap(env.pick(6.0, 12.0))
+    .items(Align::Center);
+    open(app, env, foot, body)
+}
+
+/// For whoever wants to know: every step so far, and the numbers of the one that is under way.
+fn details(app: &Installer, env: &Env, foot: Foot) -> Node<All> {
+    let state = &app.work;
+    let figure = |words: Words| Node::from(text(words).size(15.0).figures().ink(Ink::Text2));
+    let mut lines: Vec<Node<All>> = Vec::new();
+    let last = state.steps.len().saturating_sub(1);
+    for (n, (_, said)) in state.steps.iter().enumerate() {
+        let mark: Node<All> = if n == last {
+            ring(RingState::Working).size(18.0).into()
+        } else {
+            icon(Icon::Check, 18.0, 1.5, Ink::Accent)
+        };
+        let words = if n == last { state.step() } else { said.clone() };
+        lines.push(
+            row![mark, text(words).size(16.0).width(FILL)]
+                .gap(14.0)
+                .items(Align::Center)
+                .width(FILL),
+        );
+    }
     let line = &state.line;
-    let part = env.ease("part", 0.0, line.overall, hale_ui::tokens::MOTION_SLOW);
-    let mut figures: Vec<Node<All>> = Vec::new();
-    let figure = |words: Words| Node::from(text(words).size(16.0).figures().ink(Ink::Text2));
+    let mut figures = vec![figure(state.pace.words())];
     if line.total > 0 {
         let (done, total) = (bytes(line.bytes.min(line.total)), bytes(line.total));
         figures.push(figure(t(
@@ -164,28 +191,13 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     if line.rate > 0 {
         figures.push(figure(rate(line.rate)));
     }
-    figures.push(figure(state.pace.words()));
+    let head = t("Hale kuruluyor", "Installing Hale");
+    let percent = heading(percent(line.overall)).size(32.0).figures();
     let body = col![
-        heading(t("Hale kuruluyor", "Installing Hale")).size(env.pick(44.0, 62.0)),
-        col![text(state.step()).size(18.0).medium(), row(figures).gap(28.0)].gap(6.0),
-        tip(state, env),
+        row![percent, row(figures).gap(28.0)].gap(28.0).items(Align::Baseline),
+        rule(),
+        column(lines).gap(env.pick(10.0, 14.0)).width(FILL),
     ]
-    .gap(env.pick(26.0, 44.0));
-    let ring = env.pick(200.0, 320.0);
-    let whole = blank(env, Vec::new(), body).horizon(
-        horizon(RingState::Progress(part))
-            .word(t("Kuruyor", "Working"))
-            .detail(t("Bilgisayar açık kalsın", "Keep the computer on"))
-            .ring_size(ring),
-    );
-    let inside = stack([heading(percent(line.overall))
-        .size(env.pick(44.0, 62.0))
-        .at(Align::Center, Align::Center)]);
-    let inside = row([inside.width(ring).height(ring)]).pad_each(
-        env.margin(),
-        0.0,
-        0.0,
-        env.pick(36.0, 72.0),
-    );
-    stack![whole, inside.at(Align::Start, Align::End)].fill()
+    .gap(env.pick(16.0, 24.0));
+    on_sheet(app, env, foot, head, false, body)
 }

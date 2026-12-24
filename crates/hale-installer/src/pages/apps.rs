@@ -5,7 +5,7 @@ use hale_install::layout::{OVERHEAD, SYSTEM_SPACE};
 use hale_ui::prelude::*;
 
 use super::disk::Mode;
-use super::{frame, question};
+use super::stage::{lead, on_sheet};
 use crate::app::{Installer, Msg as All};
 use crate::words::{count, size};
 
@@ -137,13 +137,9 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     .gap(if env.width < 1200.0 { 20.0 } else { env.pick(28.0, 56.0) })
     .items(Align::Start)
     .fill();
-    let body = col![
-        question(env, t("Hangi uygulamalar gelsin?", "Which applications do you want?"), under),
-        lists,
-        total(app)
-    ]
-    .gap(env.pick(18.0, 28.0));
-    frame(app, env, body, Vec::new(), action(t("Devam", "Continue"), All::Next).into())
+    let body = col![lead(env, under), lists, total(app)].gap(env.pick(16.0, 24.0)).fill();
+    let head = t("Hangi uygulamalar gelsin?", "Which applications do you want?");
+    on_sheet(app, env, super::next(app), head, true, body)
 }
 
 /// The sum below the lists.

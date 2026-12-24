@@ -1,5 +1,5 @@
 //! The last picture of the start screen. The installer begins with it, so the monitor changes hands
-//! without a dark moment, and the first page appears where the ring was.
+//! without a dark moment; then its ring grows into the one the pages take place in.
 //!
 //! The start screen (repository `boot`, `internal/splash`) ends with the closed ring on a short line,
 //! a little above the middle, in front of an even sky.
@@ -9,6 +9,8 @@ use std::rc::Rc;
 
 use hale_ui::prelude::*;
 use hale_ui::tokens::MOTION_SLOW;
+
+use crate::pages::stage::Ground;
 use hale_ui::{Id, Picture, picture};
 
 /// The sky at its upper and its lower edge, and the two colours of the weak glow around the ring.
@@ -57,7 +59,7 @@ pub struct Splash(RefCell<Option<Rc<Picture>>>);
 impl Splash {
     /// Lies over the first page and fades. Nothing when it is gone, or when nothing may move.
     pub fn over(&self, env: &Env) -> Option<Node<crate::app::Msg>> {
-        let gone = env.ease(Id::new("splash"), 0.0, 1.0, MOTION_SLOW);
+        let gone = env.ease(Id::new("splash"), 0.0, 1.0, 2.5 * MOTION_SLOW);
         if gone >= 1.0 {
             self.0.take();
             return None;
@@ -75,10 +77,19 @@ impl Splash {
         let at = |v: f32| v / env.scale;
         // The start screen is always dark, whatever the pages below it look like.
         let ink = Ink::Raw(Mood::Night.palette().ring);
-        let ring = ring(RingState::Idle).size(at(place.size)).stroke(at(place.weight)).ink(ink);
-        let ring =
-            stack([ring.into()]).pad_each(at(place.left), at(place.ground - place.size), 0.0, 0.0);
-        Some(stack([picture(kept.as_ref()?), ring]).fill().opacity(1.0 - gone))
+        // Its ring becomes the great one of the pages, and only then it gives way.
+        let ground = Ground::of(env);
+        let between = |from: f32, to: f32| from + (to - from) * gone;
+        let size = between(at(place.size), 2.0 * ground.radius);
+        let left = between(at(place.left), env.width / 2.0 - ground.radius);
+        let top = between(at(place.ground - place.size), ground.line - 2.0 * ground.radius);
+        let ring = ring(RingState::Idle)
+            .size(size)
+            .stroke(between(at(place.weight), ground.weight))
+            .ink(ink);
+        let ring = stack([ring.into()]).pad_each(left, top, 0.0, 0.0);
+        let sky = picture(kept.as_ref()?).opacity((1.0 - 1.6 * gone).max(0.0));
+        Some(stack([sky, ring.opacity((3.0 * (1.0 - gone)).min(1.0))]).fill())
     }
 }
 
