@@ -122,7 +122,7 @@ fn go_waiting(
     let cancel = fake.cancel.clone();
     let (mut e, _, log) = engine(&place, fake, cancel);
     let mut kept = Vec::new();
-    let missing = install(&mut e, &ids(apps), "tr", patience, |_, missing| {
+    let missing = install(&mut e, "/d", &ids(apps), "tr", patience, |_, missing| {
         kept.push(missing.to_vec());
         Ok(())
     });
@@ -221,4 +221,33 @@ fn flathub_comes_with_its_key() {
     assert!(
         REMOTE.contains("GPGKey=mQINBFlD2sABEADsiUZUOYBg1UdDaWkEdJYkTSZD68214m8Q1fbrP5AptaUfCl8K")
     );
+}
+
+/// The key ends on 14 June 2027. By then the newest system has the next one, an old medium does not.
+#[test]
+fn the_new_system_knows_flathub_better_than_an_old_medium() {
+    const OWN: &str = "/d/etc/flatpak/remotes.d/flathub.flatpakrepo";
+    const ADD: &str = "flatpak remote-add --system --if-not-exists flathub ";
+    let medium = format!("{WORK}/flathub.flatpakrepo");
+    for (there, good, used) in [
+        (true, true, vec![OWN]),
+        // Whatever is wrong with it: the one of the medium is still there.
+        (true, false, vec![OWN, &medium]),
+        (false, true, vec![&medium]),
+    ] {
+        let place = Place::new();
+        place.files().make_dir(WORK, 0o755).unwrap();
+        if there {
+            place.put(OWN, "[Flatpak Repo]\n");
+        }
+        let mut fake = Fake::default();
+        if !good {
+            fake.on(&format!("{ADD}{OWN}"), |_| Reply::Fail("error: GPG".into()));
+        }
+        let (cancel, seen) = (fake.cancel.clone(), fake.seen.clone());
+        let (mut e, ..) = engine(&place, &mut fake, cancel);
+        assert!(prepare(&mut e, "/d", "tr"));
+        let seen = seen.borrow();
+        assert_eq!(seen.iter().filter_map(|c| c.strip_prefix(ADD)).collect::<Vec<_>>(), used);
+    }
 }

@@ -188,9 +188,10 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     e.report.start(Step::Apps, &say::apps_prepare());
     // A medium that brings the system along is for computers without a network.
     let patience = if found.here && !has_route(&e.live) { 0 } else { apps::PATIENCE };
-    let missing = apps::install(e, &plan.apps, &plan.language, patience, |e, missing| {
-        configure::write_firstboot(e, plan, &deployment, &password_hash, missing)
-    })?;
+    let missing =
+        apps::install(e, &deployment, &plan.apps, &plan.language, patience, |e, missing| {
+            configure::write_firstboot(e, plan, &deployment, &password_hash, missing)
+        })?;
     let apps = if missing.is_empty() { say::apps_done() } else { say::apps_later() };
     e.report.done(&apps);
 

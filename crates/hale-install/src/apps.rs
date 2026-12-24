@@ -14,8 +14,10 @@ use crate::runner::{Cmd, Event, Flow, RunError};
 use crate::storage::WORK;
 use crate::text::Text;
 
-/// The address of Flathub with its key, as Flathub gives it out.
+/// The address of Flathub with its key, as Flathub gives it out. The key ends on 14 June 2027.
 const REMOTE: &str = include_str!("../../../data/flathub.flatpakrepo");
+/// The same in the new system, which is newer than this medium and may have the next key.
+const NEWER_REMOTE: &str = "etc/flatpak/remotes.d/flathub.flatpakrepo";
 const DOOR: &str = "https://dl.flathub.org/repo/config";
 /// For applications that are not in the catalogue.
 const USUAL_DOWNLOAD: u64 = 300_000_000;
@@ -120,13 +122,14 @@ impl Catalogue {
 /// the system itself is complete by now.
 pub fn install(
     e: &mut Engine<'_>,
+    deployment: &str,
     ids: &[String],
     language: &str,
     mut patience: u32,
     mut keep: impl FnMut(&mut Engine<'_>, &[String]) -> Done,
 ) -> Done<Vec<String>> {
     let mut missing = ids.to_vec();
-    if ids.is_empty() || !prepare(e, language) {
+    if ids.is_empty() || !prepare(e, deployment, language) {
         return Ok(missing);
     }
     let catalogue = Catalogue::built_in();
@@ -165,15 +168,19 @@ fn flatpak() -> Cmd {
     Cmd::act("flatpak").env("FLATPAK_SYSTEM_DIR", format!("{VAR}/lib/flatpak")).long()
 }
 
-fn prepare(e: &mut Engine<'_>, language: &str) -> bool {
-    let file = format!("{WORK}/flathub.flatpakrepo");
-    if let Err(why) = e.files.write(&file, REMOTE.as_bytes(), 0o644) {
-        e.log.line(&format!("{file}: {why}"));
-        return false;
-    }
-    let add = flatpak().args(["remote-add", "--system", "--if-not-exists", "flathub", &file]);
-    if !e.try_run(&add) {
-        return false;
+fn prepare(e: &mut Engine<'_>, deployment: &str, language: &str) -> bool {
+    let (newer, file) =
+        (format!("{deployment}/{NEWER_REMOTE}"), format!("{WORK}/flathub.flatpakrepo"));
+    let add = |from| flatpak().args(["remote-add", "--system", "--if-not-exists", "flathub", from]);
+    // The first one counts for ever: the installed system does not look at its own file again.
+    if !e.files.is_file(&newer) || !e.try_run(&add(&newer)) {
+        if let Err(why) = e.files.write(&file, REMOTE.as_bytes(), 0o644) {
+            e.log.line(&format!("{file}: {why}"));
+            return false;
+        }
+        if !e.try_run(&add(&file)) {
+            return false;
+        }
     }
     // Without this only the texts of the live system's language would be loaded.
     let languages = if language == "en" { "en".to_owned() } else { format!("{language};en") };
