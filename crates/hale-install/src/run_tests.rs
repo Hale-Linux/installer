@@ -199,7 +199,7 @@ fn encryption_is_set_up_and_the_kernel_knows() {
     let bootc = &commands[position(&commands, BOOTC)];
     for arg in [
         format!("--karg rd.luks.name={luks}=hale-root "),
-        format!("--karg rd.luks.options={luks}=x-systemd.device-timeout=0 "),
+        format!("--karg rd.luks.options={luks}=tries=0,x-systemd.device-timeout=0 "),
         "--karg rd.vconsole.keymap=tr ".into(),
         "--karg plymouth.use-legacy-input ".into(),
     ] {

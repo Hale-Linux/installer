@@ -34,9 +34,9 @@ pub fn kernel_args(plan: &Plan, devices: &Devices, live: &Files) -> Vec<String> 
     let mut args = vec![format!("rootflags={ROOT_OPTIONS}"), "quiet".into(), "splash".into()];
     if let Some(luks) = &devices.luks_uuid {
         args.push(format!("rd.luks.name={luks}={MAPPING}"));
-        // systemd waits for the root without a limit, but would give up on the partition around
-        // it after 90 seconds. A computer that slow would never ask for the password.
-        args.push(format!("rd.luks.options={luks}=x-systemd.device-timeout=0"));
+        // systemd waits for the root without a limit, but not for the partition around it, and it
+        // asks for the password only three times. After either the start would hang for ever.
+        args.push(format!("rd.luks.options={luks}=tries=0,x-systemd.device-timeout=0"));
         // The start screen would take a layout only from a file in the initramfs, which is the
         // same for everybody. Told to read from the console, it gets the letters of this keymap.
         args.push(format!("rd.vconsole.keymap={}", keymap(&plan.keyboard, live)));
