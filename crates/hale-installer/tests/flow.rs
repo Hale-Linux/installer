@@ -303,7 +303,7 @@ fn a_key_for_memo() {
 #[test]
 fn other_languages_bring_their_keyboard() {
     let mut s = Scene::small(new_computer());
-    s.times(Code::Down, 2).shows("Which language do you speak?").shows("German").shows("Berlin");
+    s.times(Code::Down, 2).shows("Welche Sprache sprichst du?").shows("Tastatur").shows("Berlin");
     // A keyboard of one's own stays, whatever the language.
     s.click("keyboard")
         .write("dvor")

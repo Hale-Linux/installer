@@ -209,7 +209,7 @@ mod tests {
         assert!(verdict(&office).tr.contains("güçlü bir ekran kartı yok"));
         assert_eq!(SETUP.suitable(&office), 0);
         let games = machine(31900, "NVIDIA", "GeForce RTX 4070");
-        assert!(verdict(&games).en.contains("smoothly"));
+        assert!(verdict(&games).en.contains("answers come quickly"));
         assert_eq!(SETUP.suitable(&games), 1);
     }
 

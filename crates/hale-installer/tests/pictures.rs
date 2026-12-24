@@ -166,7 +166,7 @@ const STATES: &[State] = &[
     }),
     ("18-person-caps", connected, |s| {
         s.stage.event(Event::Caps(true));
-        s.to(Page::Apps).press(Code::Escape);
+        s.to(Page::Portrait).press(Code::Escape);
         s.click("password").write("x").enter();
     }),
     ("18-person-more", connected, |s| {
