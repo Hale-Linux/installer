@@ -18,7 +18,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
         )
     } else if failed {
         (
-            t("Bilgisayara bakılamadı", "The computer could not be looked at"),
+            t("Bilgisayara bakılamadı", "Your computer could not be checked"),
             t(
                 "Diskler ve bağlantı okunamadı. Hiçbir şey değişmedi. Yeniden dene; yine olmazsa bilgisayarı yeniden başlat.",
                 "The disks and the connection could not be read. Nothing was changed. Try again, and if that does not help, restart the computer.",
@@ -26,7 +26,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
         )
     } else {
         (
-            t("Bilgisayarına bakılıyor", "Looking at your computer"),
+            t("Bilgisayarına bakılıyor", "Checking your computer"),
             t(
                 "Diskler, internet bağlantısı ve üzerindeki sistemler. Birkaç saniye sürer, hiçbir şey değişmez.",
                 "The disks, the connection and the systems on it. This takes a few seconds and changes nothing.",

@@ -208,12 +208,12 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let under = if here {
         t(
             "Sistem bu ortamda hazır, kurmak için internet gerekmez. Uygulamalar ilk bağlantıda kurulur.",
-            "The system is on this medium, no internet is needed to install it. Applications follow with the first connection.",
+            "The system is on this medium, no internet is needed to install it. Applications are installed the first time you are online.",
         )
     } else {
         t(
             "Sistemin en yeni hali internetten iner, yaklaşık 1,5 GB. Kablo takarsan kendiliğinden bağlanır.",
-            "The newest version of the system is downloaded, about 1.5 GB. A cable connects by itself.",
+            "The newest version of the system will be downloaded, about 1.5 GB. If you plug in a cable, it connects by itself.",
         )
     };
     let mut body = vec![lead(env, under)];
@@ -224,7 +224,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             }
             None => t("Kablo ile bağlısın.", "You are connected with a cable."),
         };
-        body.push(note(Tone::Good, t("İnternet bağlantısı var.", "The internet is there."), how));
+        body.push(note(Tone::Good, t("İnternet bağlantısı var.", "You are online."), how));
     } else if !state.around.wifi {
         body.push(no_wifi(state));
     } else {
@@ -364,7 +364,7 @@ fn side(state: &State) -> Node<All> {
         } else if net.guard == Guard::Open {
             let words = t(
                 "Bu ağın parolası yok. Otel ve kafelerdeki ağlar çoğu zaman bir web sayfası açtırır; kurulum bunu yapamaz.",
-                "This network has no password. Those in hotels and cafés often want a web page to be opened, which is not possible here.",
+                "This network has no password. Networks in hotels and cafés often open a sign-in page first, and that is not possible here.",
             );
             parts.push(text(words).size(15.0).ink(Ink::Text2).into());
         }
@@ -378,7 +378,7 @@ fn side(state: &State) -> Node<All> {
             t("Ağa bağlandın ama internete ulaşılamıyor.", "You are connected, but the internet cannot be reached."),
             t(
                 "Ağ bir web sayfasında onay istiyor olabilir. Başka bir ağ seç ya da telefonunun internetini paylaş.",
-                "The network may want something confirmed on a web page. Choose another one or share the internet of your phone.",
+                "The network may be waiting for you to accept something on a web page. Choose another one or share the internet of your phone.",
             ),
         ));
     }
@@ -397,7 +397,7 @@ fn words_for(why: Refusal) -> Words {
     match why {
         Refusal::WrongPassword => t(
             "Parola kabul edilmedi. Büyük küçük harfe dikkat et.",
-            "The password was not accepted. Mind capital letters.",
+            "The password was not accepted. Check upper and lower case.",
         ),
         Refusal::OutOfReach => t(
             "Ağ bulunamadı. Modeme yaklaş ya da adını kontrol et.",

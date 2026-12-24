@@ -21,7 +21,7 @@ fn cards() -> [Card; 7] {
             head: t("Her şey tek satırdan", "Everything from one line"),
             words: t(
                 "Bu tuşa bas ve yaz: uygulama, dosya, ayar ya da Memo’ya bir soru. Klavyende üzerinde Windows işareti olabilir.",
-                "Press this key and type: an application, a file, a setting or a question for Memo. On your keyboard it may carry the Windows sign.",
+                "Press this key and type: an application, a file, a setting or a question for Memo. On your keyboard it may show the Windows logo.",
             ),
             keys: &["Meta"],
         },

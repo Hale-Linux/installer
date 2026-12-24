@@ -88,11 +88,11 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     } else {
         t(
             "Evden çıkmayan bir bilgisayarda şart değil.",
-            "Not a must for a computer that stays at home.",
+            "Not essential for a computer that stays at home.",
         )
     };
     let answers = vec![
-        item(t("Hayır, şifrelenmesin", "No, leave it open")).detail(t(
+        item(t("Hayır, şifrelenmesin", "No, leave it unencrypted")).detail(t(
             "Bilgisayar çalınırsa içindeki dosyalar okunabilir.",
             "If the computer is stolen, the files in it can be read.",
         )),
@@ -130,7 +130,7 @@ fn fields(app: &Installer, env: &Env) -> Node<All> {
     })
     .hint(t(
         "En az 8 karakter; ı, ş, ğ gibi harfler olmaz, çünkü sistem açılmadan sorulur.",
-        "At least 8 characters; no accented letters, because it is asked before the system runs.",
+        "At least 8 characters; no accented letters, because it is asked for before the system starts.",
     ))
     .error(trouble)
     .reveal(state.shown, All::Lock(Msg::Reveal))
@@ -141,7 +141,7 @@ fn fields(app: &Installer, env: &Env) -> Node<All> {
     })
     .hint(t(
         "Yanlış yazılmış bir parola diski sonsuza dek kapatır.",
-        "A typing error here would lock the disk for ever.",
+        "A typo here would lock the disk for good.",
     ))
     .error(if differs {
         t("İkisi aynı değil.", "The two are not the same.")

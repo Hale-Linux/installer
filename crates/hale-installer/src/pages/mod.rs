@@ -69,7 +69,7 @@ impl Page {
             Page::Apps => t("Uygulamalar", "Applications"),
             Page::Memo | Page::Details | Page::SignIn => t("Memo", "Memo"),
             Page::Others => t("Başka yardımcılar", "Other assistants"),
-            Page::Summary => t("Son bakış", "Last look"),
+            Page::Summary => t("Son bakış", "Review"),
             Page::Work => t("Kuruluyor", "Installing"),
             Page::Done => t("Kuruldu", "Installed"),
             Page::Failed => t("Olmadı", "Didn’t work"),

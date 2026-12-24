@@ -272,7 +272,7 @@ fn rest(app: &Installer) -> Vec<Node<All>> {
     } else {
         t(
             "Yalnız sen kullanıyorsan ve hep evdeyse uygun. Parolan önemli işlerde yine sorulur.",
-            "Fine if only you use it and it stays at home. Your password is still asked for important things.",
+            "Fine if only you use this computer and it stays at home. Your password is still asked for important things.",
         )
     };
     vec![

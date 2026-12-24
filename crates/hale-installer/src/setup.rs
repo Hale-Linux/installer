@@ -144,7 +144,7 @@ pub fn verdict(machine: &Machine) -> Words {
         return t(
             format!("{} bellek ve ayrı bir ekran kartı var: yanıtlar akıcı gelir.", memory.tr),
             format!(
-                "There are {} of memory and a graphics card of its own: answers come smoothly.",
+                "This computer has {} of memory and its own graphics card, so answers come quickly.",
                 memory.en
             ),
         );
@@ -155,7 +155,7 @@ pub fn verdict(machine: &Machine) -> Words {
             memory.tr
         ),
         format!(
-            "There are {} of memory but no strong graphics card: it works, but answers take minutes.",
+            "This computer has {} of memory but no strong graphics card. It works, but answers take minutes.",
             memory.en
         ),
     )

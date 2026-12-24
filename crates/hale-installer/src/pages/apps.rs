@@ -126,7 +126,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let on: Vec<bool> = state.group(state.group).map(|(at, _)| state.chosen[at]).collect();
     let under = t(
         "İşaretlediklerin kurulumla birlikte gelir. Hepsini sonradan da kurabilir ya da kaldırabilirsin.",
-        "What you tick comes with the installation. You can add or remove all of it later.",
+        "What you tick is installed along with Hale. You can add or remove anything later.",
     );
     let lists = row![
         choice("groups", groups, Some(state.group), |row| All::Apps(Msg::Group(row)))
@@ -167,7 +167,7 @@ fn total(app: &Installer) -> Node<All> {
             let bytes = size(bytes);
             let words = t(
                 format!("Diskte {} boş kalır", bytes.tr),
-                format!("{} stay free on the disk", bytes.en),
+                format!("{} left free on the disk", bytes.en),
             );
             parts.push(text(words).size(16.0).figures().ink(Ink::Text2).into());
         }
@@ -175,7 +175,7 @@ fn total(app: &Installer) -> Node<All> {
             let ink = if state.refused { Ink::Red } else { Ink::Orange };
             let words = t(
                 "Bu kadarı diske sığmaz, birkaçını çıkar",
-                "This does not fit on the disk, take some off",
+                "This will not fit on the disk, remove a few",
             );
             parts.push(text(words).size(16.0).strong().ink(ink).into());
         }

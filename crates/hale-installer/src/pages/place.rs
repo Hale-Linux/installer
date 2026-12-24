@@ -331,7 +331,7 @@ fn list(app: &Installer, env: &Env, open: &Open) -> Node<All> {
             col![
                 heading(state.clock.clone().unwrap_or_default()).size(62.0),
                 text(&state.zone().city).size(18.0).medium(),
-                text(t("Saat orada şu an bu olmalı.", "It should be this time there now.")).size(14.0).ink(Ink::Text2),
+                text(t("Saat orada şu an bu olmalı.", "This should be the time there now.")).size(14.0).ink(Ink::Text2),
             ]
             .gap(8.0),
         ),

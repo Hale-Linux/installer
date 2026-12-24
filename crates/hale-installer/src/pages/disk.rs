@@ -125,7 +125,7 @@ fn row_of(disk: &Disk, name: Words) -> hale_ui::Item {
     let detail = match (&disk.why_not, disk.contents()) {
         (Some(why), _) => why.clone(),
         (None, there) if there.is_empty() => {
-            t("Üzerinde bir şey görünmüyor", "Nothing can be seen on it")
+            t("Üzerinde bir şey görünmüyor", "It looks empty")
         }
         (None, there) => t(format!("Üzerinde: {}", there.tr), format!("On it: {}", there.en)),
     };
@@ -171,7 +171,7 @@ fn consequences(app: &Installer, disk: &Disk, mode: Mode) -> Node<All> {
             t("Diskin tamamı kullanılır.", "The whole disk is used."),
             t(
                 "Üzerinde gözden kaçan bir şey varsa o da silinir.",
-                "Should there be something on it that cannot be seen, it is erased as well.",
+                "If there is something on it that cannot be seen, it is erased as well.",
             ),
         )
     } else {

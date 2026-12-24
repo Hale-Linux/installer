@@ -226,7 +226,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
                 text(who).size(18.0),
                 quiet_text(t(
                     "Memo masaüstüne ilk girişinde bu hesapla çalışır.",
-                    "Memo works with this account from your first login to the desktop.",
+                    "Memo will use this account from your first login.",
                 )),
             ]
             .gap(10.0)
