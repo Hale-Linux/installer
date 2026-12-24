@@ -208,7 +208,7 @@ impl Disk {
         let used: u64 = self.parts.iter().map(|p| p.size).sum();
         let left = self.size.saturating_sub(used);
         if left > SMALL.min(self.size / 50) {
-            pieces.push(Piece { kind: Kind::Free, name: t("Boş", "Free"), size: left });
+            pieces.push(Piece { kind: Kind::Free, name: t("Boş", "Free space"), size: left });
         }
         pieces
     }

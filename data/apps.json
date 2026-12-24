@@ -39,7 +39,7 @@
     {
       "id": "org.mozilla.firefox", "group": "web", "name": "Firefox",
       "line": {
-        "tr": "Mozilla’nın açık kaynaklı tarayıcısı. Bilinen izleyicileri baştan engeller.",
+        "tr": "Mozilla’nın açık kaynaklı tarayıcısı. İzleyicileri baştan engeller.",
         "en": "Mozilla’s open-source browser. Blocks known trackers from the start."
       },
       "download": 132554538, "installed": 352113664,
@@ -50,7 +50,7 @@
       "id": "com.google.Chrome", "group": "web", "name": "Google Chrome",
       "line": {
         "tr": "Google’ın tarayıcısı. Google hesabınla eşitlenir; kaynak kodu kapalıdır.",
-        "en": "Google’s browser. Syncs with your Google account; its source code is closed."
+        "en": "Google’s browser, tied to your Google account. Its source code is closed."
       },
       "download": 161658835, "installed": 184676307,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
@@ -69,8 +69,8 @@
     {
       "id": "org.libreoffice.LibreOffice", "group": "office", "name": "LibreOffice",
       "line": {
-        "tr": "Belge, tablo ve sunu hazırlar. Word, Excel ve PowerPoint dosyalarını açar.",
-        "en": "Documents, spreadsheets and slides. Opens Word, Excel and PowerPoint files."
+        "tr": "Belge, tablo ve sunu. Word, Excel ve PowerPoint dosyalarını açar.",
+        "en": "Documents, spreadsheets, slides. Opens Word, Excel and PowerPoint files."
       },
       "download": 334814646, "installed": 811137536,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
@@ -79,7 +79,7 @@
     {
       "id": "org.onlyoffice.desktopeditors", "group": "office", "name": "ONLYOFFICE",
       "line": {
-        "tr": "Görünümü Microsoft Office’e yakındır; docx, xlsx ve pptx dosyalarıyla çalışır.",
+        "tr": "Microsoft Office’e benzer; docx, xlsx ve pptx dosyalarıyla çalışır.",
         "en": "Looks close to Microsoft Office and works with docx, xlsx and pptx files."
       },
       "download": 415982957, "installed": 1108310528,
@@ -209,7 +209,7 @@
     {
       "id": "com.rtosta.zapzap", "group": "chat", "name": "ZapZap",
       "line": {
-        "tr": "WhatsApp Web’i kendi penceresinde açar. WhatsApp’ın kendi uygulaması değildir.",
+        "tr": "WhatsApp Web’i kendi penceresinde açar. WhatsApp’ın kendisi yapmadı.",
         "en": "Opens WhatsApp Web in a window of its own. Not made by WhatsApp."
       },
       "download": 146209551, "installed": 348493824,
@@ -219,7 +219,7 @@
     {
       "id": "org.telegram.desktop", "group": "chat", "name": "Telegram",
       "line": {
-        "tr": "Telegram’ın masaüstü uygulaması. Olağan sohbetler uçtan uca şifreli değildir.",
+        "tr": "Masaüstünde Telegram. Olağan sohbetler uçtan uca şifreli değildir.",
         "en": "Telegram on the desktop. Ordinary chats are not end-to-end encrypted."
       },
       "download": 127717714, "installed": 282735616,
@@ -249,7 +249,7 @@
     {
       "id": "us.zoom.Zoom", "group": "chat", "name": "Zoom",
       "line": {
-        "tr": "Görüntülü toplantı ve uzaktan ders için. Paketi Zoom’un kendisi hazırlamaz.",
+        "tr": "Görüntülü toplantı ve uzaktan ders. Paketi Zoom’un kendisi hazırlamaz.",
         "en": "Video meetings and online classes. The package is not made by Zoom itself."
       },
       "download": 311343634, "installed": 326919698,
@@ -259,7 +259,7 @@
     {
       "id": "com.valvesoftware.Steam", "group": "games", "name": "Steam",
       "line": {
-        "tr": "Valve’ın oyun mağazası. Birçok Windows oyununu da çalıştırır, hepsini değil.",
+        "tr": "Valve’ın oyun mağazası. Birçok Windows oyununu da çalıştırır.",
         "en": "Valve’s game store. Also runs many Windows games, though not all."
       },
       "download": 36037296, "installed": 53886464,
@@ -269,7 +269,7 @@
     {
       "id": "com.heroicgameslauncher.hgl", "group": "games", "name": "Heroic",
       "line": {
-        "tr": "Epic, GOG ve Amazon oyunlarını kurar. Mağazaların kendi uygulaması değildir.",
+        "tr": "Epic, GOG ve Amazon oyunlarını kurar. Mağazaların uygulaması değildir.",
         "en": "Installs your Epic, GOG and Amazon games. Not made by those stores."
       },
       "download": 323751275, "installed": 621876736,
@@ -279,7 +279,7 @@
     {
       "id": "org.prismlauncher.PrismLauncher", "group": "games", "name": "Prism Launcher",
       "line": {
-        "tr": "Minecraft’ı farklı sürüm ve modlarla yan yana kurar. Minecraft hesabı ister.",
+        "tr": "Minecraft sürümlerini ve modlarını yan yana kurar. Hesap ister.",
         "en": "Keeps Minecraft versions and mods side by side. Needs a Minecraft account."
       },
       "download": 42150782, "installed": 88116224,
@@ -340,7 +340,7 @@
       "id": "com.bitwarden.desktop", "group": "tools", "name": "Bitwarden",
       "line": {
         "tr": "Parolalarını şifreli saklar ve cihazların arasında eşitler. Hesap ister.",
-        "en": "Stores passwords encrypted and syncs them between your devices. Needs an account."
+        "en": "Encrypted passwords, the same on all your devices. Needs an account."
       },
       "download": 214512708, "installed": 556795904,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
@@ -350,7 +350,7 @@
       "id": "org.localsend.localsend_app", "group": "tools", "name": "LocalSend",
       "line": {
         "tr": "Aynı ağdaki telefon ve bilgisayarlara dosya gönderir; internet gerekmez.",
-        "en": "Sends files to phones and computers on the same network, without the internet."
+        "en": "Sends files to devices on the same network, without the internet."
       },
       "download": 23436546, "installed": 58180096,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],

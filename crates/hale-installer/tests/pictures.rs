@@ -77,7 +77,10 @@ fn downloading() -> Line {
         total: 2_980_000_000,
         rate: 24_300_000,
         eta: 170,
-        text: t("Sistem indiriliyor", "Downloading the system"),
+        text: t(
+            "Sistem indiriliyor ve diske yazılıyor",
+            "Downloading the system and writing it to the disk",
+        ),
     }
 }
 
@@ -227,8 +230,8 @@ const STATES: &[State] = &[
     }),
     ("24-memo-signin-failed", connected, |s| {
         sign_in(s).door().hears(SignInNews::Failed(t(
-            "Kodun süresi doldu. Yeni bir kod al.",
-            "The code has expired. Get a new one.",
+            "Kodun süresi doldu. Yeni bir kod al ya da sonra gir.",
+            "The code has expired. Get a new one, or sign in later.",
         )));
     }),
     ("25-summary", with_windows, |s| {
@@ -267,8 +270,8 @@ const STATES: &[State] = &[
     ("30-failed", connected, |s| {
         s.start().line(downloading());
         let text = t(
-            "Bağlantı koptu ve geri gelmedi. Diskin eski içeriği silindi, kurulum yarım kaldı.",
-            "The connection was lost and did not come back. The old content of the disk was erased and the installation is not complete.",
+            "Sistem indirilemedi: internete ulaşılamıyor. Bağlantını denetle. Disk silindi, üzerinde henüz açılabilir bir sistem yok. Kurulumu yeniden başlatabilirsin.",
+            "The system could not be downloaded: the internet cannot be reached. Check your connection. The disk is erased and has no working system on it yet. You can start the installation again.",
         );
         s.news("system", "failed", 0.42, text).ended(Some(1));
     }),

@@ -72,9 +72,10 @@ impl State {
 /// page says what happens to it, and there it can still be changed.
 #[must_use]
 pub fn is_clear(disks: &[Disk]) -> bool {
-    let mut usable = disks.iter().filter(|d| d.usable);
-    let (one, more) = (usable.next(), usable.next());
-    one.is_some_and(|d| !d.removable && d.contents().is_empty()) && more.is_none()
+    // A built-in disk that cannot be used has a reason, and the page tells it.
+    let mut worth = disks.iter().filter(|d| d.usable || !d.removable);
+    let (one, more) = (worth.next(), worth.next());
+    one.is_some_and(|d| d.usable && !d.removable && d.contents().is_empty()) && more.is_none()
 }
 
 pub fn refuse(app: &mut Installer) -> Option<&'static str> {
