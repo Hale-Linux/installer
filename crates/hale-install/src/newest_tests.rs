@@ -27,12 +27,18 @@ fn asked(manifest: &'static str, created: &'static str, rule: Reply) -> (Newest,
     });
     fake.on("ostree container info", move |_| rule.take().unwrap());
     let seen = fake.seen.clone();
-    let place = Place::new();
+    let place = with_key();
     let (mut e, ..) = engine(&place, &mut fake, Cancel::default());
     let answer = look(&mut e, &medium());
     drop(e);
     let seen = seen.borrow().clone();
     (answer, seen)
+}
+
+fn with_key() -> Place {
+    let place = Place::new();
+    place.put(KEY, "key");
+    place
 }
 
 fn yes() -> Reply {
@@ -79,7 +85,7 @@ fn an_unreachable_or_closed_registry_is_no_error() {
     for why in ["dial tcp: lookup ghcr.io: no such host", "unauthorized", "manifest unknown"] {
         let mut fake = Fake::default();
         fake.on("skopeo", move |_| Reply::Fail(why.into()));
-        let place = Place::new();
+        let place = with_key();
         let (mut e, ..) = engine(&place, &mut fake, Cancel::default());
         assert_eq!(look(&mut e, &medium()).state, State::Unknown);
     }
@@ -89,10 +95,24 @@ fn an_unreachable_or_closed_registry_is_no_error() {
 fn only_the_large_medium_asks() {
     let mut fake = Fake::default();
     let seen = fake.seen.clone();
-    let place = Place::new();
+    let place = with_key();
     let (mut e, ..) = engine(&place, &mut fake, Cancel::default());
     let small = Image { source: "docker://ghcr.io/hale-linux/hale:45".into(), ..medium() };
     assert_eq!(look(&mut e, &small).state, State::Unknown);
+    drop(e);
+    assert!(seen.borrow().is_empty());
+}
+
+#[test]
+fn without_a_key_on_the_medium_nobody_is_asked() {
+    let mut fake = Fake::default();
+    let seen = fake.seen.clone();
+    let place = Place::new();
+    let (mut e, ..) = engine(&place, &mut fake, Cancel::default());
+    assert_eq!(
+        look(&mut e, &medium()),
+        Newest { state: State::Unknown, image: medium(), bytes: 0 }
+    );
     drop(e);
     assert!(seen.borrow().is_empty());
 }

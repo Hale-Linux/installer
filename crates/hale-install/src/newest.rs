@@ -14,6 +14,10 @@ use crate::runner::Cmd;
 /// How long all questions together may take.
 const LIMIT: Duration = Duration::from_secs(20);
 
+/// The public key of Hale. Without it the rule for signatures accepts everything, so nothing from
+/// the internet can be told from a forgery.
+const KEY: &str = "/usr/share/pki/containers/hale.pub";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum State {
@@ -46,6 +50,11 @@ pub fn look(e: &mut Engine<'_>, image: &Image) -> Newest {
 }
 
 fn ask(e: &mut Engine<'_>, here: &Image) -> Done<Option<(Image, u64)>> {
+    if !e.live.is_file(KEY) {
+        return Err(
+            e.fail(say::image_missing(), "no key on the medium to check a newer system with")
+        );
+    }
     let until = Some(Instant::now() + LIMIT);
     let source = format!("docker://{}", here.target);
     let addresses = (Reference::parse(&here.source), Reference::parse(&source));
