@@ -3,7 +3,7 @@
 use crate::apps::{self, Catalogue};
 use crate::check;
 use crate::engine::{Done, Engine, Stop};
-use crate::image;
+use crate::image::{self, Reference};
 use crate::layout::{self, Layout, TYPE_ESP, Table, number};
 use crate::messages as say;
 use crate::plan::{Mode, Plan};
@@ -77,7 +77,8 @@ pub fn run(e: &mut Engine<'_>, plan: &Plan) -> End {
 }
 
 fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
-    e.report.start(Step::Partition, &say::looking_up());
+    let here = Reference::parse(&plan.image.source).is_some_and(|address| address.is_here());
+    e.report.start(Step::Partition, &if here { say::opening() } else { say::looking_up() });
     let machine = Machine::look_at_disks(&e.live, e.runner);
     let uefi = machine.firmware == Firmware::Uefi;
     preflight(e, plan, uefi)?;
@@ -86,7 +87,7 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     let password_hash = configure::password_hash(e, plan)?;
     let found = image::find(e, &plan.image)?;
     let apps_size = Catalogue::built_in().download_size(&plan.apps);
-    e.report.set_shares(Shares::new(found.size, apps_size, plan.apps.len()));
+    e.report.set_shares(Shares::new(found.size, found.here, apps_size, plan.apps.len()));
 
     e.go_on()?;
     boot::close_points(e);
@@ -142,7 +143,7 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     e.report.done(&say::disk_ready());
 
     e.go_on()?;
-    e.report.start(Step::System, &say::downloading());
+    e.report.start(Step::System, &system::arriving(&found));
     // The loader for old computers needs a partition of its own and sectors of 512 bytes; next to
     // another system it would also write to the start of the disk.
     let loader = if layout.erase && layout.sector == 512 { Loader::Both } else { Loader::Later };

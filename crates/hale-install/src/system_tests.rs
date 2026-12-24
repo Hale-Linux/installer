@@ -58,21 +58,10 @@ fn reads_how_much_is_missing() {
 }
 
 #[test]
-fn the_step_moves_from_the_download_to_the_boot_loader() {
-    let second = Duration::from_secs(1);
-    let (half, text) = position(Stage::Download, second, 50, 100);
-    assert!((half - DOWNLOAD / 2.0).abs() < 1e-9);
-    assert_eq!(text, say::downloading());
-    let (begin, _) = position(Stage::Deploy, Duration::ZERO, 100, 100);
-    let (later, _) = position(Stage::Deploy, 60 * second, 100, 100);
-    let (much_later, text) = position(Stage::Deploy, 6000 * second, 100, 100);
-    assert!((begin - DOWNLOAD).abs() < 1e-9);
-    assert!(begin < later && later < much_later && much_later <= DEPLOYED);
-    assert_eq!(text, say::deploying());
-    let (end, _) = position(Stage::Loader, 6000 * second, 100, 100);
-    assert!(end > DEPLOYED && end <= 1.0);
-    // An empty size must not divide by nothing.
-    assert!(position(Stage::Download, second, 0, 0).0.abs() < 1e-9);
+fn a_medium_that_brings_the_system_downloads_nothing() {
+    let found = |here: bool| Found { source: String::new(), size: 1, door: String::new(), here };
+    assert_eq!(arriving(&found(true)), say::writing());
+    assert_eq!(arriving(&found(false)), say::downloading());
 }
 
 #[test]

@@ -10,6 +10,7 @@ use crate::image::{Found, Trouble, registries};
 use crate::messages as say;
 use crate::plan::Plan;
 use crate::probe::online;
+use crate::report::Piece;
 use crate::runner::{Cmd, Event, Flow, PATH, RunError};
 use crate::storage::{Devices, TARGET, WORK};
 use crate::text::Text;
@@ -22,10 +23,6 @@ const QUESTIONS: u32 = 180;
 const STALLED: Duration = Duration::from_secs(300);
 /// How often to count what has arrived. It means to look at every process.
 const COUNT: Duration = Duration::from_secs(1);
-/// The part of this step that is the download; then comes putting the files in place and the
-/// boot loader.
-const DOWNLOAD: f64 = 0.84;
-const DEPLOYED: f64 = 0.97;
 
 /// Who installs the boot loader.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,7 +44,7 @@ pub fn install(
     let mut attempt = 1;
     loop {
         let cmd = command(e, plan, found, devices, loader, attempt > 1);
-        let why = match pull(e, &cmd, found.size, &devices.disk) {
+        let why = match pull(e, &cmd, found, &devices.disk) {
             Ok(()) => return Ok(()),
             Err(RunError::Cancelled) => return Err(Stop::Cancelled),
             Err(why) => why,
@@ -122,18 +119,18 @@ fn command(
     cmd.args(["--skip-finalize", TARGET])
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Stage {
-    Download,
-    Deploy,
-    Loader,
+/// What the person reads while the bytes arrive.
+#[must_use]
+pub fn arriving(found: &Found) -> Text {
+    if found.here { say::writing() } else { say::downloading() }
 }
 
-fn pull(e: &mut Engine<'_>, cmd: &Cmd, total: u64, disk: &str) -> Result<(), RunError> {
+fn pull(e: &mut Engine<'_>, cmd: &Cmd, found: &Found, disk: &str) -> Result<(), RunError> {
+    let (total, arriving) = (found.size, arriving(found));
     let live = e.live.clone();
     let counters = format!("/sys/class/block/{}/stat", disk.trim_start_matches("/dev/"));
     let mut meter = Meter::new(live.clone(), total);
-    let mut stage = (Stage::Download, Instant::now());
+    let mut stage = (Piece::Download, Instant::now());
     let mut pulse = Pulse::new(Instant::now());
     let mut counted: Option<Instant> = None;
     e.attempt(cmd, &mut |report, event| {
@@ -141,11 +138,11 @@ fn pull(e: &mut Engine<'_>, cmd: &Cmd, total: u64, disk: &str) -> Result<(), Run
             Event::Line(line) => {
                 if let Some(missing) = missing_bytes(line) {
                     meter.begin(missing);
-                    stage = (Stage::Download, Instant::now());
+                    stage = (Piece::Download, Instant::now());
                 } else if line.starts_with("Fetched layers") {
-                    stage = (Stage::Deploy, Instant::now());
+                    stage = (Piece::Deploy, Instant::now());
                 } else if line.contains("Installing bootloader") {
-                    stage = (Stage::Loader, Instant::now());
+                    stage = (Piece::Loader, Instant::now());
                 }
             }
             Event::Tick(_) if counted.is_some_and(|when| when.elapsed() < COUNT) => {
@@ -154,17 +151,24 @@ fn pull(e: &mut Engine<'_>, cmd: &Cmd, total: u64, disk: &str) -> Result<(), Run
             Event::Tick(bootc) => {
                 counted = Some(Instant::now());
                 let mut bytes = total;
-                if stage.0 == Stage::Download {
+                if stage.0 == Piece::Download {
                     bytes = meter.read(bootc);
                     let disk = live.read(&counters).unwrap_or_default();
                     if bytes >= total {
-                        stage = (Stage::Deploy, Instant::now());
+                        stage = (Piece::Deploy, Instant::now());
                     } else if pulse.is_gone(Instant::now(), bytes, disk) {
                         return Flow::Stop;
                     }
                 }
-                let (done, text) = position(stage.0, stage.1.elapsed(), bytes, total);
-                report.progress(done, bytes, total, &text);
+                let since = stage.1.elapsed();
+                match stage.0 {
+                    Piece::Deploy => report.wait(stage.0, since, bytes, total, &say::deploying()),
+                    Piece::Loader => report.wait(stage.0, since, bytes, total, &say::boot_loader()),
+                    _ => {
+                        let done = bytes as f64 / total.max(1) as f64;
+                        report.progress(done, bytes, total, &arriving);
+                    }
+                }
             }
         }
         Flow::On
@@ -208,17 +212,6 @@ fn missing_bytes(line: &str) -> Option<u64> {
         _ => return None,
     };
     Some((number * unit) as u64)
-}
-
-/// How far this step is. Nobody says how long the last two parts take, so they approach their
-/// end more and more slowly.
-fn position(stage: Stage, since: Duration, bytes: u64, total: u64) -> (f64, Text) {
-    let approach = |usual: f64| 1.0 - (-since.as_secs_f64() / usual).exp();
-    match stage {
-        Stage::Download => (DOWNLOAD * bytes as f64 / total.max(1) as f64, say::downloading()),
-        Stage::Deploy => (DOWNLOAD + (DEPLOYED - DOWNLOAD) * approach(40.0), say::deploying()),
-        Stage::Loader => (DEPLOYED + (1.0 - DEPLOYED) * approach(10.0), say::boot_loader()),
-    }
 }
 
 /// Counts what `skopeo` hands to bootc. bootc itself reports nothing without a terminal, but the

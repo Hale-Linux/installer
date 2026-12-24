@@ -16,7 +16,9 @@ sentences! {
     formatting: "Disk biçimlendiriliyor", "Formatting the disk";
     encrypting: "Disk şifreleniyor", "Encrypting the disk";
     looking_up: "Sistemin son sürümü bulunuyor", "Finding the latest version of the system";
+    opening: "Kurulum ortamındaki sistem açılıyor", "Opening the system on the installation medium";
     downloading: "Sistem indiriliyor ve diske yazılıyor", "Downloading the system and writing it to the disk";
+    writing: "Sistem diske yazılıyor", "Writing the system to the disk";
     offline: "İnternet bağlantısı koptu, geri gelmesi bekleniyor", "The internet connection was lost, waiting for it to return";
     deploying: "Sistem yerine yerleştiriliyor", "Putting the system in its place";
     boot_loader: "Bilgisayarın açılışı hazırlanıyor", "Setting up how the computer starts";

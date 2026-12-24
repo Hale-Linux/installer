@@ -46,28 +46,66 @@ struct Line<'a> {
     log: &'static str,
 }
 
-/// How much of the whole each step is, by the amount of work in it.
+/// The pieces of the work in their order. The step `system` consists of three.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Piece {
+    Partition,
+    Format,
+    Download,
+    Deploy,
+    Loader,
+    Configure,
+    Apps,
+    Finish,
+}
+
+impl Step {
+    /// Its first and its last piece.
+    fn pieces(self) -> (Piece, Piece) {
+        let one = |piece| (piece, piece);
+        match self {
+            Self::Partition => one(Piece::Partition),
+            Self::Format => one(Piece::Format),
+            Self::System => (Piece::Download, Piece::Loader),
+            Self::Configure => one(Piece::Configure),
+            Self::Apps => one(Piece::Apps),
+            Self::Finish => one(Piece::Finish),
+        }
+    }
+}
+
+/// How many seconds each piece takes on an ordinary computer with an ordinary connection. The
+/// numbers are from whole installations; how fast a download really is shows on the way.
 #[derive(Clone, Copy, Debug)]
-pub struct Shares([f64; 6]);
+pub struct Shares {
+    seconds: [f64; 8],
+    /// The system comes from the medium, so its speed says nothing about the connection.
+    here: bool,
+}
 
 impl Shares {
-    /// Work is counted in MB to download; the steps without a download get what they take on an
-    /// ordinary connection.
     #[must_use]
-    pub fn new(system: u64, apps: u64, count: usize) -> Self {
-        let mb = |bytes: u64| bytes as f64 / 1e6;
-        let apps = if count == 0 { 1.0 } else { mb(apps) + 40.0 * count as f64 };
-        let work = [40.0, 80.0, mb(system).max(500.0) * 1.2, 40.0, apps, 90.0];
-        let sum: f64 = work.iter().sum();
-        Self(work.map(|w| w / sum))
+    pub fn new(system: u64, here: bool, apps: u64, count: usize) -> Self {
+        /// Bytes per second.
+        const CONNECTION: f64 = 12e6;
+        const MEDIUM: f64 = 40e6;
+        const DEPLOYING: f64 = 21e6;
+        let system = (system as f64).max(500e6);
+        let download = system / if here { MEDIUM } else { CONNECTION };
+        let apps = if count == 0 { 0.5 } else { apps as f64 / CONNECTION + 4.0 * count as f64 };
+        Self { seconds: [3.0, 5.0, download, system / DEPLOYING, 10.0, 5.0, apps, 15.0], here }
     }
 
-    fn before(&self, step: Step) -> f64 {
-        self.0[..step as usize].iter().sum()
+    fn of(&self, piece: Piece) -> f64 {
+        self.seconds[piece as usize]
     }
 
-    fn of(&self, step: Step) -> f64 {
-        self.0[step as usize]
+    fn before(&self, piece: Piece) -> f64 {
+        self.seconds[..piece as usize].iter().sum()
+    }
+
+    fn all(&self) -> f64 {
+        self.seconds.iter().sum()
     }
 }
 
@@ -97,11 +135,16 @@ pub struct Report {
     dry: bool,
     shares: Shares,
     pub step: Step,
+    piece: Piece,
+    /// The finished part of this piece, 0 to 1.
+    part: f64,
     overall: f64,
     bytes: Speed,
-    pace: Speed,
-    /// When the first progress was reported, and how far it was.
+    /// Of the running download: when it was first heard of and how far it was, and how much of its
+    /// expected time passes in a second.
     begin: Option<(Instant, f64)>,
+    lately: Speed,
+    pace: Option<f64>,
     last: Option<Instant>,
 }
 
@@ -112,12 +155,15 @@ impl Report {
             out,
             cancel,
             dry: false,
-            shares: Shares::new(0, 0, 0),
+            shares: Shares::new(0, false, 0, 0),
             step: Step::Partition,
+            piece: Piece::Partition,
+            part: 0.0,
             overall: 0.0,
             bytes: Speed::default(),
-            pace: Speed::default(),
             begin: None,
+            lately: Speed::default(),
+            pace: None,
             last: None,
         }
     }
@@ -135,13 +181,25 @@ impl Report {
 
     pub fn start(&mut self, step: Step, text: &Text) {
         self.step = step;
+        self.piece = step.pieces().0;
         self.bytes = Speed::default();
+        (self.begin, self.lately) = (None, Speed::default());
         self.last = None;
         self.reach(0.0);
         self.write(State::Start, 0, 0, 0, 0, text);
     }
 
-    /// `done` is the finished part of this step, 0 to 1.
+    /// Something that does not say how far it is comes closer to its end more and more slowly.
+    pub fn wait(&mut self, piece: Piece, since: Duration, bytes: u64, total: u64, text: &Text) {
+        self.piece = piece;
+        self.progress(self.expected(since), bytes, total, text);
+    }
+
+    fn expected(&self, since: Duration) -> f64 {
+        1.0 - (-since.as_secs_f64() / self.shares.of(self.piece)).exp()
+    }
+
+    /// `done` is the finished part of the piece that is worked on, 0 to 1.
     pub fn progress(&mut self, done: f64, bytes: u64, total: u64, text: &Text) {
         self.progress_at(Instant::now(), done, bytes, total, text);
     }
@@ -157,17 +215,34 @@ impl Report {
         self.write(State::Progress, bytes, total, rate as u64, eta, text);
     }
 
-    /// Seconds, 0 while nobody can know. A part with many small files holds the download up for a
+    /// Seconds, 0 while nobody can know. What comes over a network takes as long as it does now, the
+    /// rest as long as it usually does. A part with many small files holds a download up for a
     /// while, so the speed of the last minute counts only as much as that of the whole time.
     fn time_left(&mut self, now: Instant) -> u64 {
-        let lately = self.pace.add(now, self.overall, Duration::from_secs(60));
-        let (since, from) = *self.begin.get_or_insert((now, self.overall));
-        let seconds = now.duration_since(since).as_secs_f64();
-        if seconds < 5.0 {
-            return 0;
+        let expected = self.shares.of(self.piece);
+        if matches!(self.piece, Piece::Download | Piece::Apps) {
+            let done = expected * self.part;
+            let lately = self.lately.add(now, done, Duration::from_secs(60));
+            let (since, from) = *self.begin.get_or_insert((now, done));
+            let seconds = now.duration_since(since).as_secs_f64();
+            if seconds >= 5.0 {
+                self.pace = Some(f64::midpoint(lately, (done - from) / seconds).max(1e-4));
+            }
         }
-        let pace = f64::midpoint(lately, (self.overall - from) / seconds);
-        if pace > 1e-7 { ((1.0 - self.overall) / pace).min(86_400.0) as u64 } else { 0 }
+        let Some(pace) = self.pace else { return 0 };
+        let apps = self.shares.of(Piece::Apps);
+        let after = self.shares.all() - self.shares.before(self.piece) - expected;
+        let left = expected * (1.0 - self.part);
+        let left = match self.piece {
+            Piece::Apps => left / pace + after,
+            Piece::Download if self.shares.here => left / pace + after,
+            Piece::Download => left / pace + (after - apps) + apps / pace,
+            Piece::Deploy | Piece::Loader if !self.shares.here => {
+                left + (after - apps) + apps / pace
+            }
+            _ => left + after,
+        };
+        left.min(86_400.0) as u64
     }
 
     /// Something to say between two progress lines, whenever the last one was.
@@ -176,6 +251,7 @@ impl Report {
     }
 
     pub fn done(&mut self, text: &Text) {
+        self.piece = self.step.pieces().1;
         self.reach(1.0);
         self.write(State::Done, 0, 0, 0, 0, text);
     }
@@ -185,8 +261,10 @@ impl Report {
     }
 
     fn reach(&mut self, done: f64) {
-        let done = done.clamp(0.0, 1.0);
-        let overall = self.shares.before(self.step) + self.shares.of(self.step) * done;
+        self.part = done.clamp(0.0, 1.0);
+        let shares = &self.shares;
+        let overall = shares.before(self.piece) + shares.of(self.piece) * self.part;
+        let overall = overall / shares.all();
         // A display that goes back makes people doubt it.
         self.overall = self.overall.max(overall).min(1.0);
     }
@@ -253,7 +331,7 @@ mod tests {
     fn overall_only_grows_and_ends_at_one() {
         let (out, memory) = Out::memory();
         let mut report = Report::new(out, Cancel::default());
-        report.set_shares(Shares::new(2_500_000_000, 400_000_000, 2));
+        report.set_shares(Shares::new(2_500_000_000, false, 400_000_000, 2));
         let text = Text::new("a", "b");
         let mut now = Instant::now();
         for step in
@@ -269,15 +347,70 @@ mod tests {
         let all: Vec<f64> = lines(&memory).iter().map(|l| l["overall"].as_f64().unwrap()).collect();
         assert!(all.is_sorted(), "{all:?}");
         assert!((all.last().unwrap() - 1.0).abs() < 1e-9);
-        // Most of the time goes into the download.
-        assert!(report.shares.of(Step::System) > 0.7);
+        // Most of the time goes into the system.
+        let system = all[17] - all[12];
+        assert!(system > 0.7, "{all:?}");
+    }
+
+    /// As it was measured: 1.5 GB in 65 seconds, 70 to put them in their place, 30 for the rest.
+    #[test]
+    fn the_time_left_fits_a_real_installation() {
+        const SIZE: u64 = 1_500_000_000;
+        let (out, memory) = Out::memory();
+        let mut report = Report::new(out, Cancel::default());
+        report.set_shares(Shares::new(SIZE, false, 0, 0));
+        report.start(Step::System, &say());
+        let begin = Instant::now();
+        for second in 0..145_u64 {
+            let now = begin + Duration::from_secs(second);
+            let bytes = (second * SIZE / 65).min(SIZE);
+            let mut done = bytes as f64 / SIZE as f64;
+            for (piece, start) in [(Piece::Deploy, 65), (Piece::Loader, 135)] {
+                if second >= start {
+                    report.piece = piece;
+                    done = report.expected(Duration::from_secs(second - start));
+                }
+            }
+            report.progress_at(now, done, bytes, SIZE, &say());
+        }
+        let lines = &lines(&memory)[1..];
+        let eta: Vec<u64> = lines.iter().map(|l| l["eta"].as_u64().unwrap()).collect();
+        assert!(eta[..5].iter().all(|eta| *eta == 0), "{:?}", &eta[..5]);
+        assert!(eta[6..].is_sorted_by(|a, b| *b <= a + 1), "{eta:?}");
+        for (second, eta) in eta.iter().enumerate().skip(6) {
+            let truth = 165 - second as u64;
+            assert!(eta.abs_diff(truth) <= 27, "{eta} instead of {truth}");
+        }
+        // The ring moves evenly, too: in the middle of the time it is not nearly closed.
+        let ring = lines[82]["overall"].as_f64().unwrap();
+        assert!((0.5..0.85).contains(&ring), "{ring}");
+    }
+
+    /// The speed of the medium says nothing about the one of the applications.
+    #[test]
+    fn a_system_from_the_medium_does_not_make_the_network_faster() {
+        let left = |here: bool| {
+            let mut report = Report::new(Out::memory().0, Cancel::default());
+            report.set_shares(Shares::new(1_500_000_000, here, 700_000_000, 1));
+            report.start(Step::System, &say());
+            let begin = Instant::now();
+            for second in 0..=10 {
+                let done = second as f64 / 20.0;
+                report.progress_at(begin + Duration::from_secs(second), done, 0, 0, &say());
+            }
+            report.time_left(begin + Duration::from_secs(10))
+        };
+        // 10 s for the other half, 71 and 30 for the rest, 62 for the applications at the usual
+        // speed or 10 at the one that was seen.
+        assert!((170..180).contains(&left(true)), "{}", left(true));
+        assert!((115..125).contains(&left(false)), "{}", left(false));
     }
 
     #[test]
     fn rate_and_time_left() {
         let (out, memory) = Out::memory();
         let mut report = Report::new(out, Cancel::default());
-        report.set_shares(Shares::new(2_000_000_000, 0, 0));
+        report.set_shares(Shares::new(2_000_000_000, false, 0, 0));
         report.start(Step::System, &Text::new("a", "b"));
         let begin = Instant::now();
         for second in 0..30 {
@@ -292,16 +425,16 @@ mod tests {
         }
         let last = lines(&memory).pop().unwrap();
         assert_eq!(last["rate"], 20_000_000);
-        // 2000 MB at 20 MB/s take 100 s, 29 are over; the steps after it add a little.
+        // 2000 MB at 20 MB/s take 100 s, 29 are over; then 95 s for their place and 30 for the rest.
         let eta = last["eta"].as_u64().unwrap();
-        assert!((70..95).contains(&eta), "{eta}");
+        assert!((190..205).contains(&eta), "{eta}");
     }
 
     #[test]
     fn a_pause_does_not_turn_minutes_into_hours() {
         let (out, memory) = Out::memory();
         let mut report = Report::new(out, Cancel::default());
-        report.set_shares(Shares::new(2_000_000_000, 0, 0));
+        report.set_shares(Shares::new(2_000_000_000, false, 0, 0));
         report.start(Step::System, &Text::new("a", "b"));
         let begin = Instant::now();
         for second in 0..180 {
@@ -313,7 +446,7 @@ mod tests {
         let eta: Vec<u64> = lines(&memory).iter().map(|l| l["eta"].as_u64().unwrap()).collect();
         assert!(eta[..5].iter().all(|eta| *eta == 0), "{:?}", &eta[..5]);
         let (before, after) = (eta[120], eta[179]);
-        assert!((250..350).contains(&before), "{before}");
+        assert!((380..430).contains(&before), "{before}");
         assert!(after < 3 * before, "{before} {after}");
     }
 
