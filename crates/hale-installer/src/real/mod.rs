@@ -2,6 +2,7 @@
 
 mod air;
 mod engine;
+mod signin;
 mod stick;
 
 use std::path::PathBuf;
@@ -13,7 +14,9 @@ use hale_install::runner::{Answer, Cmd, Runner, System};
 use hale_ui::Secret;
 
 use crate::machine::Machine;
-use crate::world::{Access, Around, Image, Leave, Newest, Refusal, Tell, World};
+use crate::world::{
+    Access, Around, Image, Leave, Newest, Refusal, Signing, Tell, TellSignIn, World,
+};
 
 /// Where the address of the system can stand, first one first.
 const IMAGE: [&str; 2] = ["/run/hale/image.json", "/etc/hale/image.json"];
@@ -73,6 +76,10 @@ impl World for Real {
             eprintln!("the question for a newer system: {why}");
             Newest::Unknown
         })
+    }
+
+    fn sign_in(&self, service: &str, tell: TellSignIn) -> Box<dyn Signing> {
+        Box::new(signin::start(signin::PROGRAM.as_ref(), signin::PLACE.as_ref(), service, tell))
     }
 
     fn around(&self) -> Around {

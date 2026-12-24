@@ -4,6 +4,7 @@ use std::fmt;
 use std::io::Read;
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use zeroize::Zeroize;
 
 /// Nobody writes a longer plan by choosing things on a screen.
@@ -39,6 +40,59 @@ impl fmt::Debug for Secret {
 impl Drop for Secret {
     fn drop(&mut self) {
         self.0.zeroize();
+    }
+}
+
+/// What signing in to a subscription left behind, a JSON object that only Memo understands. As secret
+/// as a password.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct SignIn(Value);
+
+impl SignIn {
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_null()
+    }
+
+    #[must_use]
+    pub fn is_object(&self) -> bool {
+        self.0.is_object()
+    }
+
+    /// Its longer words; the short ones are no secrets and stand in every text.
+    fn secrets(&self) -> Vec<Secret> {
+        fn collect(value: &Value, found: &mut Vec<Secret>) {
+            match value {
+                Value::String(text) if text.len() >= 12 => found.push(Secret::new(text)),
+                Value::Array(values) => values.iter().for_each(|v| collect(v, found)),
+                Value::Object(fields) => fields.values().for_each(|v| collect(v, found)),
+                _ => {}
+            }
+        }
+        let mut found = Vec::new();
+        collect(&self.0, &mut found);
+        found
+    }
+}
+
+impl fmt::Debug for SignIn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(if self.is_empty() { "SignIn(empty)" } else { "SignIn(…)" })
+    }
+}
+
+impl Drop for SignIn {
+    fn drop(&mut self) {
+        fn wipe(value: &mut Value) {
+            match value {
+                Value::String(text) => text.zeroize(),
+                Value::Array(values) => values.iter_mut().for_each(wipe),
+                Value::Object(fields) => fields.values_mut().for_each(wipe),
+                _ => {}
+            }
+        }
+        wipe(&mut self.0);
     }
 }
 
@@ -114,8 +168,10 @@ pub struct Memo {
     pub provider: String,
     pub api_key: Secret,
     pub model: String,
-    /// Whose subscription is used. The person signs in after the first login.
+    /// Whose subscription is used.
     pub service: String,
+    /// Empty when the person signs in after the first login.
+    pub state: SignIn,
     /// Assistants of others that are wanted beside Memo.
     pub agents: Vec<String>,
 }
@@ -171,6 +227,7 @@ impl Plan {
             .into_iter()
             .filter(|s| !s.is_empty())
             .cloned()
+            .chain(self.memo.state.secrets())
             .collect()
     }
 }
@@ -204,6 +261,18 @@ mod tests {
         for secret in ["gizli-kelime", "elma-armut", "sk-123456"] {
             assert!(!shown.contains(secret), "{shown}");
         }
+    }
+
+    #[test]
+    fn a_sign_in_is_as_secret_as_a_password() {
+        let text = r#"{"memo": {"mode": "subscription", "service": "codex",
+            "state": {"files": [{"token": "geheim-geheim-1", "kind": "x"}]}}}"#;
+        let plan = Plan::read(text.as_bytes()).unwrap();
+        assert!(plan.memo.state.is_object());
+        assert_eq!(plan.secrets(), [Secret::new("geheim-geheim-1")]);
+        assert!(!format!("{plan:?}").contains("geheim"));
+        let back = serde_json::to_string(&plan.memo.state).unwrap();
+        assert_eq!(back, r#"{"files":[{"kind":"x","token":"geheim-geheim-1"}]}"#);
     }
 
     #[test]

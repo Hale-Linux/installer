@@ -178,6 +178,19 @@ fn applications_memo_and_image() {
     assert_eq!(service("codex"), [""; 0]);
     assert_eq!(service(""), ["memo.service"]);
     assert_eq!(service("nobody"), ["memo.service"]);
+    let state = |mode: &str, service: &str, state: Value| {
+        let memo = json!({"mode": mode, "service": service, "state": state});
+        wrong(move |p| p["memo"] = memo)
+    };
+    assert_eq!(state("subscription", "codex", json!({"files": []})), [""; 0]);
+    assert_eq!(state("subscription", "codex", json!(null)), [""; 0]);
+    assert_eq!(state("subscription", "codex", json!("text")), ["memo.state"]);
+    // Nobody can sign in to this one here, and nobody needs to with another choice.
+    assert_eq!(state("subscription", "claude", json!({})), ["memo.state"]);
+    assert_eq!(state("free", "", json!({})), ["memo.state"]);
+    let alone = |ids: Value| wrong(move |p| p["memo"] = json!({"mode": "agents", "agents": ids}));
+    assert_eq!(alone(json!(["opencode"])), [""; 0]);
+    assert_eq!(alone(json!([])), ["memo.agents"]);
     let agents = |ids: Value| wrong(move |p| p["memo"]["agents"] = ids);
     assert_eq!(agents(json!([])), [""; 0]);
     assert_eq!(agents(json!(["claude-code", "opencode"])), [""; 0]);

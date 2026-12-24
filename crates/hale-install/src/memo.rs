@@ -10,8 +10,15 @@ pub const TEXT: &str = include_str!("../../../data/memo.json");
 
 #[derive(Debug, Deserialize)]
 pub struct Setup {
-    services: Vec<Named>,
+    services: Vec<Service>,
     agents: Vec<Named>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Service {
+    id: String,
+    /// It offers a way to sign in with a second device, for example a phone.
+    during_install: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -26,6 +33,11 @@ impl Setup {
     #[must_use]
     pub fn has_service(&self, id: &str) -> bool {
         self.services.iter().any(|s| s.id == id)
+    }
+
+    #[must_use]
+    pub fn signs_in_here(&self, service: &str) -> bool {
+        self.services.iter().any(|s| s.id == service && s.during_install)
     }
 
     #[must_use]

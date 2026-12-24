@@ -10,6 +10,7 @@ pub mod memo;
 pub mod network;
 pub mod person;
 pub mod place;
+pub mod signin;
 pub mod summary;
 pub mod work;
 
@@ -35,6 +36,8 @@ pub enum Page {
     Memo,
     /// The key or the model, when Memo needs one.
     Details,
+    /// To the account of the subscription, with a second device.
+    SignIn,
     /// The assistants of others; only for whoever asks for them on Memo's page.
     Others,
     Summary,
@@ -55,7 +58,7 @@ impl Page {
             Page::Lock => t("Şifreleme", "Encryption"),
             Page::Person => t("Sen", "You"),
             Page::Apps => t("Uygulamalar", "Applications"),
-            Page::Memo | Page::Details => t("Memo", "Memo"),
+            Page::Memo | Page::Details | Page::SignIn => t("Memo", "Memo"),
             Page::Others => t("Başka yardımcılar", "Other assistants"),
             Page::Summary => t("Özet", "Summary"),
             Page::Work => t("Kuruyor", "Installing"),
@@ -83,16 +86,6 @@ pub fn blank(env: &Env, keys: Vec<Node<Msg>>, body: Node<Msg>) -> hale_ui::Page<
     };
     let switch = link(other, Msg::Mood).id("mood").size(14.0);
     page.top(row![key_cap(format!("F{MOOD_KEY}")), switch].gap(8.0).items(Align::Center))
-}
-
-/// What is wrong with a password. Where something is wrong the field no longer says that Caps Lock
-/// is on, and just then it is worth knowing.
-#[must_use]
-pub fn wrong(env: &Env, words: Words) -> Words {
-    if words.is_empty() || !env.caps {
-        return words;
-    }
-    t(format!("{} Caps Lock açık.", words.tr), format!("{} Caps Lock is on.", words.en))
 }
 
 /// A key and what it does.

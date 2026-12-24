@@ -5,8 +5,8 @@ mod common;
 use common::*;
 use hale_installer::app::Msg;
 use hale_installer::pages::Page;
-use hale_installer::world::Newest;
-use hale_ui::Code;
+use hale_installer::world::{Door, Newest, SignInNews};
+use hale_ui::{Code, Words, t};
 use serde_json::json;
 
 fn new_computer() -> Play {
@@ -20,18 +20,119 @@ fn at_memo(world: Play) -> Scene {
     s
 }
 
-#[test]
-fn a_subscription_is_chosen_but_nobody_signs_in_here() {
+/// On the page to sign in to ChatGPT.
+fn at_sign_in() -> Scene {
     let mut s = at_memo(new_computer());
     s.times(Code::Down, 2).shows("Aboneliğimle").enter();
-    s.shows("Abonelikle giriş").shows("şimdi değil").shows("ChatGPT").enter();
-    s.shows("Kurmaya hazır").shows("Aboneliğimle, ChatGPT").shows("ilk girişten sonra girersin");
+    s.shows("Abonelikle giriş").shows("ChatGPT").shows("telefonunla girersin").enter();
+    s.shows("ChatGPT hesabına gir").shows("Giriş adresi alınıyor");
+    s
+}
+
+fn asked(s: &Scene) -> Vec<String> {
+    s.world.signing.lock().unwrap().clone()
+}
+
+#[test]
+fn signing_in_goes_with_the_plan() {
+    let mut s = at_sign_in();
+    s.door().shows("auth.openai.com/codex/device").shows("7KQD-M4XRP").shows("bekleniyor");
+    s.signed_in().shows("Giriş yapıldı").shows("isil@example.org").enter();
+    s.shows("Kurmaya hazır")
+        .shows("Aboneliğimle, ChatGPT")
+        .shows("Giriş yapıldı: isil@example.org");
+    // Whoever comes back is still signed in, and is not asked again.
+    s.click("change-memo").enter().enter().shows("Giriş yapıldı").enter().shows("Kurmaya hazır");
+    assert_eq!(asked(&s), ["codex", "gone"]);
     s.hold(2100.0);
     let memo = s.plan()["memo"].clone();
+    assert_eq!((&memo["mode"], &memo["service"]), (&json!("subscription"), &json!("codex")));
     assert_eq!(
-        (&memo["mode"], &memo["service"], &memo["agents"]),
-        (&json!("subscription"), &json!("codex"), &json!([]))
+        (&memo["agents"], &memo["state"]),
+        (&json!([]), &json!({"files": ["geheimes-zeichen"]}))
     );
+    let read = hale_install::plan::Plan::read(s.plan().to_string().as_bytes()).unwrap();
+    assert!(hale_install::check::choices(&read, &nowhere()).is_empty());
+}
+
+#[test]
+fn signing_in_can_always_wait() {
+    // Before there is an address, with one, and after it failed.
+    let steps: [fn(&mut Scene); 3] = [
+        |_| (),
+        |s| {
+            s.door();
+        },
+        |s| {
+            s.hears(SignInNews::Failed(t("Süre doldu.", "Too late.")));
+            s.shows("Giriş olmadı").shows("Süre doldu.");
+        },
+    ];
+    for step in steps {
+        let mut s = at_sign_in();
+        step(&mut s);
+        s.shows("Sonra giriş yap")
+            .enter()
+            .shows("Kurmaya hazır")
+            .shows("ilk girişten sonra girersin");
+        assert_eq!(asked(&s), ["codex", "gone"], "the program is not left running");
+        // What comes too late does not count.
+        s.signed_in().shows("ilk girişten sonra girersin").hold(2100.0);
+        assert!(s.plan()["memo"].get("state").is_none());
+    }
+}
+
+#[test]
+fn signing_in_can_be_tried_again() {
+    let mut s = at_sign_in();
+    s.hears(SignInNews::Failed(Words::default())).shows("Bağlantı kurulamadı").click("again");
+    s.shows("Giriş adresi alınıyor").door().signed_in().shows("Giriş yapıldı").click("again");
+    // The first account is forgotten as soon as another one is wanted.
+    s.enter().shows("ilk girişten sonra girersin");
+    assert_eq!(asked(&s), ["codex", "gone", "codex", "gone", "codex", "gone"]);
+}
+
+#[test]
+fn a_page_can_show_something_to_type_here() {
+    let mut s = at_sign_in();
+    s.hears(SignInNews::Open(Door {
+        url: format!("https://auth.example.org/authorize?state={}", "a1".repeat(80)),
+        code: None,
+        paste: true,
+    }));
+    s.enter().shows("Girişten sonra sayfanın gösterdiği kod").write("x-1#2").enter();
+    s.shows("Giriş denetleniyor").signed_in().shows("Giriş yapıldı");
+    assert_eq!(asked(&s), ["codex", "x-1#2", "gone"]);
+}
+
+#[test]
+fn a_sign_in_of_another_choice_stays_out_of_the_plan() {
+    let mut s = at_sign_in();
+    s.door().signed_in().enter().click("change-memo").press(Code::Home).enter();
+    s.shows("Ücretsiz").hides("isil@example.org").hold(2100.0);
+    let memo = s.plan()["memo"].clone();
+    assert_eq!(memo["mode"], "free");
+    assert!(memo.get("state").is_none());
+}
+
+#[test]
+fn without_internet_signing_in_comes_later() {
+    let mut s = Scene::small(new_computer().with_image().offline());
+    s.enter().click("without").enter().enter().person().enter();
+    s.times(Code::Down, 2).enter().shows("internet yok").enter();
+    s.shows("Kurmaya hazır").shows("ilk girişten sonra girersin");
+    assert!(asked(&s).is_empty());
+}
+
+#[test]
+fn memo_can_work_for_an_assistant_of_ones_own() {
+    let mut s = at_memo(new_computer());
+    s.times(Code::Down, 4).shows("kendi yardımcımla").hides("Başka yardımcılar").enter();
+    s.shows("Hangisini kullanacaksın?").enter().shows("En az birini işaretle.");
+    s.press(Code::Down).press(Code::Space).hides("En az birini").enter();
+    s.shows("Kurmaya hazır").shows("OpenCode iner").hold(2100.0);
+    let memo = s.plan()["memo"].clone();
+    assert_eq!((&memo["mode"], &memo["agents"]), (&json!("agents"), &json!(["opencode"])));
 }
 
 #[test]

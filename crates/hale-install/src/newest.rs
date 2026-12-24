@@ -70,7 +70,7 @@ fn ask(e: &mut Engine<'_>, here: &Image) -> Done<Option<(Image, u64)>> {
     let theirs = created(e, &there, &found.source, until)?;
     let ours = created(e, here, &own, until)?;
     e.log.line(&format!("the medium has a system of {ours}, the registry one of {theirs}"));
-    Ok((theirs > ours).then(|| (Image { source: found.source, ..there }, found.size)))
+    Ok((theirs > ours).then_some((Image { source: found.source, ..there }, found.size)))
 }
 
 /// When an image was made, to the second. These are in universal time and compare as text.

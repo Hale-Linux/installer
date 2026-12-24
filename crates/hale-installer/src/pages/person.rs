@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::{frame, question, wrong};
+use super::{frame, question};
 use crate::app::{Installer, Msg as All};
 use crate::people::{account, computer, strength};
 use crate::plan;
@@ -223,7 +223,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             s
         )))
         .hint(hint)
-        .error(wrong(env, state.wrong("password")))
+        .error(state.wrong("password"))
         .reveal(state.shown, to(Msg::Reveal))
         .on_submit(to(Msg::Onward("password"))),
         password(
@@ -232,7 +232,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             &state.again,
             move |s| to(Msg::Again(s))
         )
-        .error(wrong(env, state.wrong("again")))
+        .error(state.wrong("again"))
         .on_submit(to(Msg::Onward("again"))),
         toggle(
             "autologin",

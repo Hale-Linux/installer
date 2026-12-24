@@ -11,6 +11,9 @@ pub type Job = Box<dyn FnOnce() + Send>;
 /// Gets what the engine says while it installs.
 pub type Tell = Box<dyn Fn(News) + Send>;
 
+/// Gets how signing in goes.
+pub type TellSignIn = Box<dyn Fn(SignInNews) + Send>;
+
 /// All calls may take long, so they run beside the screen.
 pub trait World: Send + Sync + 'static {
     /// Does something beside the screen.
@@ -27,6 +30,10 @@ pub trait World: Send + Sync + 'static {
     /// Whether the internet has a newer system than the medium, which carries `image`. Ends after a
     /// while without an answer.
     fn newest(&self, image: &Image) -> Newest;
+
+    /// Signs in to a subscription with a second device. `tell` gets the news until
+    /// [`SignInNews::Done`] or [`SignInNews::Failed`]; dropping what comes back gives up.
+    fn sign_in(&self, service: &str, tell: TellSignIn) -> Box<dyn Signing>;
 
     /// The networks around, and whether the internet can be reached already.
     fn around(&self) -> Around;
@@ -95,6 +102,37 @@ impl Image {
     pub fn is_here(&self) -> bool {
         hale_install::image::Reference::parse(&self.source).is_some_and(|r| r.is_here())
     }
+}
+
+/// A sign-in that is under way.
+pub trait Signing: Send {
+    /// What the page of the company showed at the end, for services that want it typed here.
+    fn answer(&mut self, words: Secret);
+}
+
+pub use hale_install::plan::SignIn;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum SignInNews {
+    Open(Door),
+    /// Signed in, to this account.
+    Done {
+        account: String,
+        state: SignIn,
+    },
+    /// The words may be empty.
+    Failed(Words),
+}
+
+/// Where the person signs in with another device.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Door {
+    pub url: String,
+    /// What to type there, when there is something.
+    pub code: Option<String>,
+    /// The page shows something at the end that has to be typed here.
+    pub paste: bool,
 }
 
 /// What a look around finds.

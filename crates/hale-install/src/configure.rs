@@ -6,7 +6,7 @@ use yescrypt::{PasswordHasher, Yescrypt};
 use crate::engine::{Done, Engine, Stop};
 use crate::files::Files;
 use crate::messages as say;
-use crate::plan::{Keyboard, Plan, Secret};
+use crate::plan::{Keyboard, Plan, Secret, SignIn};
 use crate::runner::Cmd;
 use crate::storage::{Devices, TARGET};
 use crate::target;
@@ -48,6 +48,8 @@ struct Memo<'a> {
     model: &'a str,
     service: &'a str,
     agents: &'a [String],
+    #[serde(skip_serializing_if = "SignIn::is_empty")]
+    state: &'a SignIn,
 }
 
 /// Hashes a password the way the new system does it itself (`ENCRYPT_METHOD YESCRYPT`).
@@ -109,6 +111,7 @@ pub fn write_firstboot(
             model: &plan.memo.model,
             service: &plan.memo.service,
             agents: &plan.memo.agents,
+            state: &plan.memo.state,
         },
     };
     let json = serde_json::to_vec_pretty(&content);

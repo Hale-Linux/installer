@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use crate::app::Installer;
 use crate::pages::disk::Mode;
-use crate::world::Image;
+use crate::world::{Image, SignIn};
 
 #[derive(Serialize)]
 struct Written<'a> {
@@ -57,6 +57,8 @@ struct Memo<'a> {
     model: &'a str,
     service: &'a str,
     agents: Vec<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    state: Option<&'a SignIn>,
 }
 
 /// The plan as JSON. It holds the passwords, so it only ever goes to the engine's standard input.
@@ -99,11 +101,12 @@ pub fn write(app: &Installer) -> Secret {
             model,
             service: app.memo.service().map_or("", |s| s.id.as_str()),
             agents: app.memo.agents().map(|a| a.id.as_str()).collect(),
+            state: app.memo.service().and_then(|s| app.sign.done(&s.id)).map(|(_, state)| state),
         },
         image: app.chosen_image(),
     };
     // Large enough that it does not grow: a buffer that grows leaves copies behind.
-    let mut text = Vec::with_capacity(16 << 10);
+    let mut text = Vec::with_capacity(64 << 10);
     if serde_json::to_writer(&mut text, &written).is_err() {
         text.clear();
     }

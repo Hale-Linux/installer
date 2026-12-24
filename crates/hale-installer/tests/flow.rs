@@ -470,18 +470,18 @@ fn the_look_changes_on_every_page_and_disturbs_nothing() {
 fn caps_lock_is_told_at_every_password() {
     let mut s = Scene::small(new_computer().offline());
     s.stage.event(Event::Caps(true));
-    s.enter().enter().shows("kilidi açık");
+    s.enter().enter().shows("Caps Lock açık");
     *s.world.join.lock().unwrap() = Err(Refusal::WrongPassword);
-    s.write("MODEM").enter().shows("Parola kabul edilmedi.").shows("Caps Lock açık.");
+    s.write("MODEM").enter().shows("Parola kabul edilmedi.").shows("Caps Lock açık");
     *s.world.join.lock().unwrap() = Ok(true);
     s.write("x").enter();
-    s.enter().press(Code::Down).press(Code::Tab).shows("kilidi açık");
-    s.write("ELMA ARMUT").enter().shows("kilidi açık");
-    s.write("elma").enter().shows("İkisi aynı değil. Caps Lock açık.");
+    s.enter().press(Code::Down).press(Code::Tab).shows("Caps Lock açık");
+    s.write("ELMA ARMUT").enter().shows("Caps Lock açık");
+    s.write("elma").enter().shows("İkisi aynı değil.").shows("Caps Lock açık");
     s.stage.event(Event::Caps(false));
     s.stage.advance(300.0);
     s.shows("İkisi aynı değil.").hides("Caps Lock");
     s.click("lock").press(Code::Home).enter().write("Ada").enter();
     s.stage.event(Event::Caps(true));
-    s.write("ABC").enter().shows("Caps Lock açık.");
+    s.write("ABC").enter().shows("Caps Lock açık");
 }

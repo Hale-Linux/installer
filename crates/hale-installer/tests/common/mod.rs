@@ -9,7 +9,8 @@ use hale_installer::auto::Auto;
 use hale_installer::machine::{Disk, Gpu, Machine, Network, Part, Region};
 use hale_installer::pages::work;
 use hale_installer::world::{
-    Access, Around, Guard, Image, Job, Leave, Line, Net, Newest, News, Refusal, Spare, Tell, World,
+    Access, Around, Door, Guard, Image, Job, Leave, Line, Net, Newest, News, Refusal, SignInNews,
+    Signing, Spare, Tell, TellSignIn, World,
 };
 use hale_ui::headless::Stage;
 use hale_ui::{Code, Lang, Options, Secret, Words, t};
@@ -22,12 +23,31 @@ pub struct Play {
     pub join: Mutex<Result<bool, Refusal>>,
     pub image: Image,
     pub newest: Mutex<Newest>,
+    /// Tells the screens how signing in goes.
+    pub sign_in: Mutex<Option<TellSignIn>>,
+    /// Which service was asked, what was typed, and `gone` when nobody wanted it any more.
+    pub signing: Arc<Mutex<Vec<String>>>,
     pub log: Mutex<Result<String, Refusal>>,
     pub plan: Mutex<Result<String, String>>,
     pub joined: Mutex<Vec<(String, Guard, String, bool)>>,
     pub plans: Mutex<Vec<String>>,
     pub left: Mutex<Vec<Leave>>,
     tell: Mutex<Option<Tell>>,
+}
+
+/// The other device of the person.
+struct Phone(Arc<Mutex<Vec<String>>>);
+
+impl Signing for Phone {
+    fn answer(&mut self, words: Secret) {
+        self.0.lock().unwrap().push(words.reveal().into());
+    }
+}
+
+impl Drop for Phone {
+    fn drop(&mut self) {
+        self.0.lock().unwrap().push("gone".into());
+    }
 }
 
 impl World for Play {
@@ -46,6 +66,12 @@ impl World for Play {
 
     fn newest(&self, _: &Image) -> Newest {
         self.newest.lock().unwrap().clone()
+    }
+
+    fn sign_in(&self, service: &str, tell: TellSignIn) -> Box<dyn Signing> {
+        self.signing.lock().unwrap().push(service.into());
+        *self.sign_in.lock().unwrap() = Some(tell);
+        Box::new(Phone(Arc::clone(&self.signing)))
     }
 
     fn around(&self) -> Around {
@@ -204,6 +230,8 @@ impl Play {
             join: Mutex::new(Ok(true)),
             image: Image::default(),
             newest: Mutex::default(),
+            sign_in: Mutex::default(),
+            signing: Arc::default(),
             log: Mutex::new(Ok("DISKIM".into())),
             plan: Mutex::new(Err("none".into())),
             joined: Mutex::default(),
@@ -319,6 +347,27 @@ impl Scene {
 
     pub fn enter(&mut self) -> &mut Self {
         self.press(Code::Enter)
+    }
+
+    /// What the program that signs in says.
+    pub fn hears(&mut self, news: SignInNews) -> &mut Self {
+        self.world.sign_in.lock().unwrap().as_ref().expect("nobody signs in")(news);
+        self.stage.advance(500.0);
+        self
+    }
+
+    /// The way to sign in as a company gives it out.
+    pub fn door(&mut self) -> &mut Self {
+        self.hears(SignInNews::Open(Door {
+            url: "https://auth.openai.com/codex/device".into(),
+            code: Some("7KQD-M4XRP".into()),
+            paste: false,
+        }))
+    }
+
+    pub fn signed_in(&mut self) -> &mut Self {
+        let state = serde_json::from_str(r#"{"files": ["geheimes-zeichen"]}"#).unwrap();
+        self.hears(SignInNews::Done { account: "isil@example.org".into(), state })
     }
 
     /// Fills in the page about the person.

@@ -113,7 +113,12 @@ fn rows(app: &Installer) -> Vec<Row> {
         (false, false) => t(format!("{} iner", down.tr), format!("{} to download", down.en)),
     };
     rows.push(row(Page::Apps, t("Uygulamalar", "Applications"), apps, when));
-    rows.push(row(Page::Memo, "Memo".into(), app.memo.told(), app.memo.later()));
+    rows.push(row(
+        Page::Memo,
+        "Memo".into(),
+        app.memo.told(),
+        app.memo.later(app.sign.account(app.memo.service())),
+    ));
     rows.push(system(app));
     rows
 }

@@ -46,6 +46,8 @@ pub struct Service {
     pub id: String,
     pub name: String,
     pub text: Words,
+    /// The person can sign in with a second device before the new system has ever started.
+    pub during_install: bool,
     /// It only works through this assistant, which then comes along.
     #[serde(default)]
     pub agent: String,
@@ -184,7 +186,7 @@ mod tests {
     fn the_copy_is_complete() {
         assert_eq!(SETUP.version, 1);
         let modes: Vec<&str> = SETUP.choices.iter().map(|c| c.mode.as_str()).collect();
-        assert_eq!(modes, ["free", "key", "subscription", "local", "later"]);
+        assert_eq!(modes, ["free", "key", "subscription", "local", "agents", "later"]);
         for choice in &SETUP.choices {
             assert!(!choice.text.tr.is_empty() && !choice.text.en.is_empty(), "{}", choice.mode);
         }

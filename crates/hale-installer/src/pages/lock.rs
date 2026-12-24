@@ -3,7 +3,7 @@
 use hale_install::check;
 use hale_ui::prelude::*;
 
-use super::{frame, question, wrong};
+use super::{frame, question};
 use crate::app::{Installer, Msg as All};
 use crate::machine::Machine;
 use crate::plan;
@@ -131,7 +131,7 @@ fn fields(app: &Installer, env: &Env) -> Node<All> {
         "En az 8 karakter; ı, ş, ğ gibi harfler olmaz, çünkü sistem açılmadan sorulur.",
         "At least 8 characters; no accented letters, because it is asked before the system runs.",
     ))
-    .error(wrong(env, trouble))
+    .error(trouble)
     .reveal(state.shown, All::Lock(Msg::Reveal))
     .on_submit(All::Next)
     .limit(128);
@@ -142,14 +142,11 @@ fn fields(app: &Installer, env: &Env) -> Node<All> {
         "Yanlış yazılmış bir parola diski sonsuza dek kapatır.",
         "A typing error here would lock the disk for ever.",
     ))
-    .error(wrong(
-        env,
-        if differs {
-            t("İkisi aynı değil.", "The two are not the same.")
-        } else {
-            Words::default()
-        },
-    ))
+    .error(if differs {
+        t("İkisi aynı değil.", "The two are not the same.")
+    } else {
+        Words::default()
+    })
     .on_submit(All::Next)
     .limit(128);
     row![Node::from(first).width(FILL), Node::from(again).width(FILL)]

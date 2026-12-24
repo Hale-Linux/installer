@@ -1,5 +1,7 @@
 //! The state of the installer and the way through its pages.
 
+mod way;
+
 use std::sync::Arc;
 
 use hale_install::files::Files;
@@ -8,7 +10,7 @@ use hale_ui::prelude::*;
 use crate::auto::{self, Auto, End};
 use crate::machine::{Disk, Machine};
 use crate::pages::{
-    self, Page, apps, disk, end, lock, look, memo, network, person, place, summary, work,
+    self, Page, apps, disk, end, lock, look, memo, network, person, place, signin, summary, work,
 };
 use crate::plan;
 use crate::splash::Splash;
@@ -32,6 +34,7 @@ pub enum Msg {
     Machine(Result<Arc<Machine>, String>),
     /// Whether the internet has a newer system than the medium.
     Newest(Newest),
+    Sign(signin::Msg),
     /// The plan of an installation nobody watches, and its language.
     Plan(Result<(Secret, Lang), String>),
     Place(place::Msg),
@@ -72,7 +75,7 @@ pub enum Newer {
 const QUESTIONS: u8 = 3;
 
 pub struct Installer {
-    world: Arc<dyn World>,
+    pub world: Arc<dyn World>,
     /// Where the checks look for names that are taken.
     pub files: Files,
     pub page: Page,
@@ -87,6 +90,7 @@ pub struct Installer {
     pub person: person::State,
     pub apps: apps::State,
     pub memo: memo::State,
+    pub sign: signin::State,
     pub work: work::State,
     pub end: end::State,
     pub leaving: bool,
@@ -123,6 +127,7 @@ impl Installer {
             person: person::State::default(),
             apps: apps::State::new(),
             memo: memo::State::default(),
+            sign: signin::State::default(),
             work: work::State::default(),
             end: end::State::default(),
             leaving: false,
@@ -181,6 +186,12 @@ impl Installer {
         }
     }
 
+    /// Whether the person can sign in to the chosen subscription right now, with a second device.
+    #[must_use]
+    pub fn signs_in_here(&self) -> bool {
+        self.net.is_online() && self.memo.service().is_some_and(|s| s.during_install)
+    }
+
     /// Asks for a newer system as soon as there is internet; nobody waits for the answer.
     fn seek_newer(&mut self, cx: &Cx<Msg>) {
         let open = matches!(self.newer, Newer::Unasked | Newer::Answered(Newest::Unknown));
@@ -191,110 +202,6 @@ impl Installer {
         self.newer = Newer::Asking;
         let image = self.image.clone();
         self.ask(cx, Msg::Newest(Newest::Unknown), move |world| Msg::Newest(world.newest(&image)));
-    }
-
-    /// The pages in their order, as far as they are needed here.
-    fn way(&self) -> Vec<Page> {
-        let mut way =
-            vec![Page::Place, Page::Network, Page::Disk, Page::Lock, Page::Person, Page::Apps];
-        way.extend([Page::Memo, Page::Details, Page::Summary]);
-        way.retain(|page| match page {
-            Page::Network => self.net.needed,
-            Page::Details => self.memo.has_details(),
-            _ => true,
-        });
-        way
-    }
-
-    /// The number of this page and of all. A page with details belongs to the one before.
-    #[must_use]
-    pub fn number(&self) -> (usize, usize) {
-        let way: Vec<Page> = self.way().into_iter().filter(|p| *p != Page::Details).collect();
-        let here = match self.page {
-            Page::Details | Page::Others => Page::Memo,
-            Page::Look => Page::Place,
-            page => page,
-        };
-        (way.iter().position(|p| *p == here).map_or(way.len(), |n| n + 1), way.len())
-    }
-
-    fn go(&mut self, page: Page, cx: &mut Cx<Msg>) {
-        // For whoever reads the journal, and for the tests in a machine.
-        eprintln!("page: {}", format!("{page:?}").to_lowercase());
-        self.page = page;
-        self.visit += 1;
-        self.seek_newer(cx);
-        cx.unfocus();
-        match page {
-            Page::Place => self.place.opened(cx),
-            Page::Network => network::look(self, cx),
-            Page::Disk => {
-                if let Seen::Machine(machine) = &self.seen {
-                    self.disk.found(&machine.disks);
-                }
-            }
-            _ => {}
-        }
-    }
-
-    fn next(&mut self, cx: &mut Cx<Msg>) {
-        if self.page == Page::Others {
-            return self.go(Page::Memo, cx);
-        }
-        let refused = match self.page {
-            Page::Network => network::refuse(self),
-            Page::Disk => disk::refuse(self),
-            Page::Lock => lock::refuse(self),
-            Page::Person => person::refuse(self),
-            Page::Apps => apps::refuse(self),
-            Page::Details => memo::refuse(self),
-            _ => None,
-        };
-        if let Some(component) = refused {
-            cx.focus(component);
-            return;
-        }
-        if self.page == Page::Place && self.machine().is_none() {
-            return self.go(Page::Look, cx);
-        }
-        // What was changed may ask for one more answer.
-        let more = self.page == Page::Disk || (self.page == Page::Memo && self.memo.has_details());
-        if self.changing && !more {
-            self.changing = false;
-            return self.go(Page::Summary, cx);
-        }
-        let way = self.way();
-        let here = if self.page == Page::Look { Page::Place } else { self.page };
-        let next = way.iter().position(|p| *p == here).and_then(|n| way.get(n + 1));
-        if let Some(next) = next {
-            self.go(*next, cx);
-        }
-    }
-
-    fn back(&mut self, cx: &mut Cx<Msg>) {
-        if self.is_unattended() {
-            // Somebody does sit here.
-            self.auto = None;
-            self.page = Page::Place;
-            return self.start(cx);
-        }
-        if self.page == Page::Others {
-            return self.go(Page::Memo, cx);
-        }
-        if self.changing && !matches!(self.page, Page::Lock | Page::Details) {
-            self.changing = false;
-            return self.go(Page::Summary, cx);
-        }
-        let way = self.way();
-        let before = match self.page {
-            Page::Look => Some(&Page::Place),
-            page => {
-                way.iter().position(|p| *p == page).and_then(|n| n.checked_sub(1)).map(|n| &way[n])
-            }
-        };
-        if let Some(before) = before {
-            self.go(*before, cx);
-        }
     }
 
     fn look(&mut self, cx: &mut Cx<Msg>) {
@@ -416,6 +323,7 @@ impl Installer {
             Page::Apps => apps::view(self, env),
             Page::Memo => memo::view(self, env),
             Page::Details => memo::details(self, env),
+            Page::SignIn => signin::view(self, env),
             Page::Others => memo::others(self, env),
             Page::Summary => summary::view(self, env),
             Page::Work => work::view(self, env),
@@ -475,6 +383,7 @@ impl App for Installer {
             Msg::Person(msg) => person::update(self, msg, cx),
             Msg::Apps(msg) => self.apps.update(&msg, cx),
             Msg::Memo(msg) => self.memo.update(msg),
+            Msg::Sign(msg) => signin::update(self, msg, cx),
             Msg::Start if self.page == Page::Summary => {
                 let plan = plan::write(self);
                 self.start_work(plan, cx);
