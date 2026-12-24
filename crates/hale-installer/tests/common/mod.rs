@@ -355,6 +355,6 @@ impl Scene {
 }
 
 /// A folder with nothing in it: the checks find no names that are taken.
-fn nowhere() -> Files {
+pub fn nowhere() -> Files {
     Files::new("/nonexistent")
 }

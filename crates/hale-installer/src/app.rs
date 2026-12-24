@@ -11,6 +11,7 @@ use crate::pages::{
     self, Page, apps, disk, end, lock, look, memo, network, person, place, summary, work,
 };
 use crate::plan;
+use crate::splash::Splash;
 use crate::world::{Image, Leave, World};
 
 /// Everything that can happen.
@@ -73,6 +74,8 @@ pub struct Installer {
     pub leaving: bool,
     /// Counts the pages shown, so that each one can appear softly.
     pub visit: u32,
+    /// What was on the screen before.
+    splash: Splash,
     /// The person came from the summary to change one thing.
     changing: bool,
     /// Where to go once the computer was looked at again.
@@ -101,6 +104,7 @@ impl Installer {
             end: end::State::default(),
             leaving: false,
             visit: 0,
+            splash: Splash::default(),
             changing: false,
             after_look: None,
             auto: None,
@@ -330,23 +334,8 @@ impl Installer {
         self.world
             .install(plan, Box::new(move |news| sender.send(Msg::Work(work::Msg::News(news)))));
     }
-}
 
-impl App for Installer {
-    type Msg = Msg;
-
-    fn start(&mut self, cx: &mut Cx<Msg>) {
-        cx.set_lang(self.place.language().speaks);
-        if self.is_unattended() {
-            return self.fetch_plan(cx);
-        }
-        let keyboard = self.place.keyboard();
-        cx.set_keyboard(keyboard.layout, keyboard.variant);
-        self.look(cx);
-        self.go(self.page, cx);
-    }
-
-    fn view(&self, env: &Env) -> Node<Msg> {
+    fn content(&self, env: &Env) -> Node<Msg> {
         if self.leaving {
             return pages::leaving(env);
         }
@@ -365,6 +354,27 @@ impl App for Installer {
             Page::Done => end::done(self, env),
             Page::Failed => end::failed(self, env),
         }
+    }
+}
+
+impl App for Installer {
+    type Msg = Msg;
+
+    fn start(&mut self, cx: &mut Cx<Msg>) {
+        cx.set_lang(self.place.language().speaks);
+        if self.is_unattended() {
+            return self.fetch_plan(cx);
+        }
+        let keyboard = self.place.keyboard();
+        cx.set_keyboard(keyboard.layout, keyboard.variant);
+        self.look(cx);
+        self.go(self.page, cx);
+    }
+
+    fn view(&self, env: &Env) -> Node<Msg> {
+        // The page is always the first of the pile, so that nothing in it changes its name.
+        let page = std::iter::once(self.content(env));
+        stack(page.chain(self.splash.over(env))).fill()
     }
 
     fn update(&mut self, msg: Msg, cx: &mut Cx<Msg>) {
