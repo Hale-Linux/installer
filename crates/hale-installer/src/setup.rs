@@ -1,5 +1,5 @@
-//! What Memo needs to know at the first start. The choices and their texts belong to Memo:
-//! `data/memo.json` is a copy of `data/setup.json` in the repository `memo-package`.
+//! What Memo needs to know at the first start. The choices and their texts belong to Memo and come
+//! with the engine, see `hale_install::memo`.
 
 use std::sync::LazyLock;
 
@@ -15,6 +15,8 @@ pub struct Setup {
     pub choices: Vec<Choice>,
     pub providers: Vec<Provider>,
     pub models: Vec<Model>,
+    pub services: Vec<Service>,
+    pub agents: Vec<Agent>,
 }
 
 /// One way to use Memo.
@@ -38,6 +40,25 @@ pub struct Provider {
     pub key_prefixes: Vec<String>,
 }
 
+/// A company whose subscription Memo can use.
+#[derive(Debug, Deserialize)]
+pub struct Service {
+    pub id: String,
+    pub name: String,
+    pub text: Words,
+    /// It only works through this assistant, which then comes along.
+    #[serde(default)]
+    pub agent: String,
+}
+
+/// An assistant somebody else makes. It comes from its maker after the first login.
+#[derive(Debug, Deserialize)]
+pub struct Agent {
+    pub id: String,
+    pub name: String,
+    pub text: Words,
+}
+
 /// A model that can run here.
 #[derive(Debug, Deserialize)]
 pub struct Model {
@@ -54,8 +75,7 @@ pub struct Model {
 
 /// The choices as they come with this version of Memo.
 pub static SETUP: LazyLock<Setup> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../data/memo.json"))
-        .expect("data/memo.json is checked by a test")
+    serde_json::from_str(hale_install::memo::TEXT).expect("data/memo.json is checked by a test")
 });
 
 impl Setup {
@@ -164,11 +184,15 @@ mod tests {
     fn the_copy_is_complete() {
         assert_eq!(SETUP.version, 1);
         let modes: Vec<&str> = SETUP.choices.iter().map(|c| c.mode.as_str()).collect();
-        assert_eq!(modes, ["free", "key", "local", "later"]);
+        assert_eq!(modes, ["free", "key", "subscription", "local", "later"]);
         for choice in &SETUP.choices {
             assert!(!choice.text.tr.is_empty() && !choice.text.en.is_empty(), "{}", choice.mode);
         }
         assert!(!SETUP.providers.is_empty() && !SETUP.models.is_empty());
+        assert!(!SETUP.services.is_empty() && !SETUP.agents.is_empty());
+        for needed in SETUP.services.iter().map(|s| &s.agent).filter(|a| !a.is_empty()) {
+            assert!(SETUP.agents.iter().any(|a| a.id == *needed), "{needed}");
+        }
         assert!(
             SETUP.models.windows(2).all(|m| m[0].memory_mb <= m[1].memory_mb),
             "smallest first"

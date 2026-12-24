@@ -194,7 +194,7 @@ fn settings_for_the_first_start() {
             "keyboard": {"layout": "tr", "variant": ""},
             "user": {"name": "deniz", "full_name": "Deniz Işık", "password_hash": hash, "autologin": false},
             "hostname": "hale", "apps": [],
-            "memo": {"mode": "key", "provider": "x", "api_key": KEY, "model": ""}
+            "memo": {"mode": "key", "provider": "x", "api_key": KEY, "model": "", "service": "", "agents": []}
         })
     );
 }

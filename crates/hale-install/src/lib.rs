@@ -13,6 +13,7 @@ pub mod image;
 pub mod layout;
 pub mod lock;
 pub mod log;
+pub mod memo;
 pub mod menu;
 pub mod messages;
 pub mod newest;

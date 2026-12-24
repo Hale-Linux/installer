@@ -114,6 +114,10 @@ pub struct Memo {
     pub provider: String,
     pub api_key: Secret,
     pub model: String,
+    /// Whose subscription is used. The person signs in after the first login.
+    pub service: String,
+    /// Assistants of others that are wanted beside Memo.
+    pub agents: Vec<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

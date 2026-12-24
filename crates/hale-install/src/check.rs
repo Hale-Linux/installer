@@ -256,6 +256,11 @@ fn memo(memo: &Memo) -> Vec<Problem> {
     };
     match memo.mode.as_str() {
         "free" | "local" | "later" => {}
+        "subscription" => {
+            if !crate::memo::SETUP.has_service(&memo.service) {
+                found.push(Problem::new("memo.service", say::memo_service()));
+            }
+        }
         "key" => {
             if memo.provider.is_empty() || !word(&memo.provider, b"._-") {
                 found.push(Problem::new("memo.provider", say::memo_provider()));
@@ -269,6 +274,10 @@ fn memo(memo: &Memo) -> Vec<Problem> {
     }
     if !word(&memo.model, b"._:/@+-") {
         found.push(Problem::new("memo.model", say::memo_model()));
+    }
+    let mut seen = BTreeSet::new();
+    if !memo.agents.iter().all(|id| crate::memo::SETUP.has_agent(id) && seen.insert(id)) {
+        found.push(Problem::new("memo.agents", say::memo_agents()));
     }
     found
 }

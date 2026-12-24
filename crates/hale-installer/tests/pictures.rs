@@ -1,4 +1,4 @@
-//! Every page as a picture, in both languages.
+//! Every page as a picture, in both languages and both looks.
 //!
 //! `HALE_UI_OUT=folder cargo test -p hale-installer --test pictures` writes all of them for looking
 //! at, `HALE_UI_ACCEPT=1` keeps them as the new truth.
@@ -12,7 +12,7 @@ use hale_installer::app::Msg;
 use hale_installer::machine::Disk;
 use hale_installer::pages::Page;
 use hale_installer::world::{Around, Line, Refusal};
-use hale_ui::{Code, Event, Lang, t};
+use hale_ui::{Code, Event, Lang, Mood, t};
 
 type State = (&'static str, fn() -> Play, fn(&mut Scene));
 
@@ -26,6 +26,10 @@ fn offline() -> Play {
 
 fn with_windows() -> Play {
     Play::new(laptop(vec![windows_disk(), stick()]))
+}
+
+fn newer() -> Play {
+    with_windows().with_newer()
 }
 
 fn full_of_disks() -> Play {
@@ -151,6 +155,11 @@ const STATES: &[State] = &[
             .write("abc")
             .enter();
     }),
+    ("18-person-caps", connected, |s| {
+        s.stage.event(Event::Caps(true));
+        s.enter().enter().enter().person().press(Code::Escape);
+        s.click("password").write("x").enter();
+    }),
     ("19-apps", connected, |s| {
         s.enter().enter().enter().person();
     }),
@@ -168,16 +177,35 @@ const STATES: &[State] = &[
         s.enter().enter().enter().person().enter();
     }),
     ("22-memo-local", connected, |s| {
+        s.enter().enter().enter().person().enter().times(Code::Down, 3);
+    }),
+    ("22-memo-subscription", connected, |s| {
         s.enter().enter().enter().person().enter().times(Code::Down, 2);
     }),
     ("23-memo-key", connected, |s| {
         s.enter().enter().enter().person().enter().press(Code::Down).enter().enter();
     }),
     ("24-memo-model", connected, |s| {
+        s.enter().enter().enter().person().enter().times(Code::Down, 3).enter();
+    }),
+    ("24-memo-service", connected, |s| {
         s.enter().enter().enter().person().enter().times(Code::Down, 2).enter();
+        s.press(Code::Down);
+    }),
+    ("24-memo-others", connected, |s| {
+        s.enter().enter().enter().person().enter().click("others");
+    }),
+    ("24-memo-others-marked", connected, |s| {
+        s.enter().enter().enter().person().enter().times(Code::Down, 2).enter();
+        s.press(Code::Down).press(Code::Escape).click("others");
+        s.press(Code::Down).press(Code::Space);
     }),
     ("25-summary", with_windows, |s| {
         s.up_to_the_summary();
+    }),
+    ("25-summary-newer", newer, |s| {
+        s.enter().enter().enter().person().enter().times(Code::Down, 2).enter();
+        s.press(Code::Down).enter();
     }),
     ("26-summary-hold", with_windows, |s| {
         s.enter()
@@ -234,32 +262,36 @@ const SIZES: [(&str, (u32, u32, f32)); 4] = [
     ("3840", (3840, 2160, 2.0)),
 ];
 
-fn draw(state: &State, lang: Lang, size: (u32, u32, f32)) -> Scene {
+fn draw(state: &State, lang: Lang, mood: Mood, size: (u32, u32, f32)) -> Scene {
     let mut scene = Scene::new(state.1(), lang, size);
+    if mood == Mood::Day {
+        scene.press(Code::F(2));
+    }
     state.2(&mut scene);
     scene.stage.advance(1000.0);
     assert!(scene.stage.is_consistent(), "{} leaves something behind", state.0);
     scene
 }
 
-fn check(lang: Lang) {
+fn check(lang: Lang, mood: Mood) {
     let wrong: Vec<String> = std::thread::scope(|scope| {
         let parts: Vec<_> =
-            STATES.chunks(9).map(|part| scope.spawn(move || compare(part, lang))).collect();
+            STATES.chunks(9).map(|part| scope.spawn(move || compare(part, lang, mood))).collect();
         parts.into_iter().flat_map(|part| part.join().unwrap()).collect()
     });
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-fn compare(states: &[State], lang: Lang) -> Vec<String> {
+fn compare(states: &[State], lang: Lang, mood: Mood) -> Vec<String> {
     let out = std::env::var_os("HALE_UI_OUT").map(PathBuf::from);
     let mut wrong = Vec::new();
     // Drawing is slow; the large sizes are for somebody who looks at them.
     let sizes = if out.is_some() { &SIZES[..] } else { &SIZES[..1] };
     for state in states {
         for (name, size) in sizes.iter().copied() {
-            let scene = draw(state, lang, size);
-            let file = format!("{}-{}-{name}.png", state.0, lang.code());
+            let scene = draw(state, lang, mood, size);
+            let look = if mood == Mood::Day { "-day" } else { "" };
+            let file = format!("{}-{}-{name}{look}.png", state.0, lang.code());
             if let Some(out) = &out {
                 std::fs::create_dir_all(out).unwrap();
                 scene.stage.save(out.join(&file)).unwrap();
@@ -276,12 +308,22 @@ fn compare(states: &[State], lang: Lang) -> Vec<String> {
 
 #[test]
 fn turkish_pages() {
-    check(Lang::Tr);
+    check(Lang::Tr, Mood::Night);
+}
+
+#[test]
+fn turkish_pages_by_day() {
+    check(Lang::Tr, Mood::Day);
 }
 
 #[test]
 fn english_pages() {
-    check(Lang::En);
+    check(Lang::En, Mood::Night);
+}
+
+#[test]
+fn english_pages_by_day() {
+    check(Lang::En, Mood::Day);
 }
 
 #[test]
@@ -295,6 +337,12 @@ fn no_page_is_forgotten() {
         | Page::Lock
         | Page::Person
         | Page::Apps => (),
-        Page::Memo | Page::Details | Page::Summary | Page::Work | Page::Done | Page::Failed => (),
+        Page::Memo
+        | Page::Details
+        | Page::Others
+        | Page::Summary
+        | Page::Work
+        | Page::Done
+        | Page::Failed => (),
     };
 }

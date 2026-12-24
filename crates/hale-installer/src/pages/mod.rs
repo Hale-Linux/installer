@@ -35,6 +35,8 @@ pub enum Page {
     Memo,
     /// The key or the model, when Memo needs one.
     Details,
+    /// The assistants of others; only for whoever asks for them on Memo's page.
+    Others,
     Summary,
     Work,
     Done,
@@ -54,6 +56,7 @@ impl Page {
             Page::Person => t("Sen", "You"),
             Page::Apps => t("Uygulamalar", "Applications"),
             Page::Memo | Page::Details => t("Memo", "Memo"),
+            Page::Others => t("Başka yardımcılar", "Other assistants"),
             Page::Summary => t("Özet", "Summary"),
             Page::Work => t("Kuruyor", "Installing"),
             Page::Done => t("Kuruldu", "Installed"),
@@ -65,8 +68,8 @@ impl Page {
 /// The key that changes the look. It types nothing, so it works inside a text field as well.
 pub const MOOD_KEY: u8 = 2;
 
-/// What all pages begin with: the name of the program. Beside it is room for the keys, also where
-/// none are shown, so that the name does not move from page to page.
+/// What all pages begin with: the name of the program, the keys that count here, and in the same
+/// corner of every page the way to the other look.
 #[must_use]
 pub fn blank(env: &Env, keys: Vec<Node<Msg>>, body: Node<Msg>) -> hale_ui::Page<Msg> {
     let mut page = page(body).title(t("Hale kurulumu", "Hale installer"));

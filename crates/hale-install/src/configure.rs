@@ -46,6 +46,8 @@ struct Memo<'a> {
     provider: &'a str,
     api_key: &'a str,
     model: &'a str,
+    service: &'a str,
+    agents: &'a [String],
 }
 
 /// Hashes a password the way the new system does it itself (`ENCRYPT_METHOD YESCRYPT`).
@@ -105,6 +107,8 @@ pub fn write_firstboot(
             provider: &plan.memo.provider,
             api_key: plan.memo.api_key.reveal(),
             model: &plan.memo.model,
+            service: &plan.memo.service,
+            agents: &plan.memo.agents,
         },
     };
     let json = serde_json::to_vec_pretty(&content);

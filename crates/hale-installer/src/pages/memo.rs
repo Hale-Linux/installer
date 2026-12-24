@@ -2,11 +2,11 @@
 
 use hale_ui::prelude::*;
 
-use super::{frame, question};
+use super::{Page, frame, question, setting, wrong};
 use crate::app::{Installer, Msg as All};
 use crate::machine::Machine;
-use crate::setup::{Provider, SETUP, verdict};
-use crate::words::size;
+use crate::setup::{Agent, Provider, SETUP, Service, verdict};
+use crate::words::{list as listed, size};
 
 #[derive(Clone)]
 pub enum Msg {
@@ -15,6 +15,8 @@ pub enum Msg {
     Key(Secret),
     Reveal,
     Model(usize),
+    Service(usize),
+    Agent(usize),
 }
 
 #[derive(Default)]
@@ -25,6 +27,9 @@ pub struct State {
     shown: bool,
     model: usize,
     own_model: bool,
+    service: usize,
+    /// The assistants of others somebody marked; none by itself.
+    marked: Vec<usize>,
     /// Enough memory for each model.
     fits: Vec<bool>,
     /// Somebody tried to go on without a usable key.
@@ -47,7 +52,7 @@ impl State {
     /// Whether one more page is needed: for the key or for the model.
     #[must_use]
     pub fn has_details(&self) -> bool {
-        matches!(self.mode(), "key" | "local")
+        matches!(self.mode(), "key" | "subscription" | "local")
     }
 
     /// Provider, key and model for the plan; empty where the choice does not need them.
@@ -65,6 +70,48 @@ impl State {
         &SETUP.providers[self.provider]
     }
 
+    /// Whose subscription is used, when it is one.
+    #[must_use]
+    pub fn service(&self) -> Option<&'static Service> {
+        SETUP.services.get(self.service).filter(|_| self.mode() == "subscription")
+    }
+
+    /// It comes along because the chosen subscription only works through it.
+    fn is_needed(&self, agent: &Agent) -> bool {
+        self.service().is_some_and(|s| s.agent == agent.id)
+    }
+
+    /// The assistants of others that are fetched after the first login.
+    pub fn agents(&self) -> impl Iterator<Item = &'static Agent> {
+        let all = SETUP.agents.iter().enumerate();
+        all.filter(|(n, a)| self.marked.contains(n) || self.is_needed(a)).map(|(_, a)| a)
+    }
+
+    fn agent_names(&self) -> Words {
+        listed(&self.agents().map(|a| a.name.clone().into()).collect::<Vec<_>>())
+    }
+
+    /// What is left to do or still to come after the first login.
+    #[must_use]
+    pub fn later(&self) -> Words {
+        let names = self.agent_names();
+        match (self.service().is_some(), names.is_empty()) {
+            (true, true) => t(
+                "Hesabına ilk girişten sonra girersin",
+                "You sign in to your account after the first login",
+            ),
+            (true, false) => t(
+                format!("Hesabına ilk girişten sonra girersin, {} de o zaman iner", names.tr),
+                format!("You sign in after the first login, {} is downloaded then too", names.en),
+            ),
+            (false, true) => Words::default(),
+            (false, false) => t(
+                format!("Yanına ilk girişten sonra {} iner", names.tr),
+                format!("{} is downloaded beside it after the first login", names.en),
+            ),
+        }
+    }
+
     /// What the summary says.
     #[must_use]
     pub fn told(&self) -> Words {
@@ -78,7 +125,12 @@ impl State {
                 let model = &SETUP.models[self.model].name;
                 t(format!("{}, {model}", name.tr), format!("{}, {model}", name.en))
             }
-            _ => name,
+            _ => match self.service() {
+                Some(Service { name: who, .. }) => {
+                    t(format!("{}, {who}", name.tr), format!("{}, {who}", name.en))
+                }
+                None => name,
+            },
         }
     }
 
@@ -89,6 +141,11 @@ impl State {
             Msg::Provider(row) => self.provider = row,
             Msg::Key(key) => self.key = key,
             Msg::Reveal => self.shown = !self.shown,
+            Msg::Service(row) => self.service = row,
+            Msg::Agent(row) => match self.marked.iter().position(|n| *n == row) {
+                Some(at) => drop(self.marked.remove(at)),
+                None => self.marked.push(row),
+            },
             Msg::Model(row) => {
                 self.model = row;
                 self.own_model = true;
@@ -185,15 +242,69 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         .gap(env.pick(40.0, 88.0))
         .items(Align::Start)
         .width(FILL),
+        spring(),
+        others_line(state),
     ]
     .gap(env.pick(20.0, 36.0));
     frame(app, env, body, Vec::new(), action(t("Devam", "Continue"), All::Next).into())
 }
 
-/// The page after it: a key, or a model.
+/// A quiet line at the end of the page: who does not look for it loses nothing.
+fn others_line(state: &State) -> Node<All> {
+    let names = state.agent_names();
+    let now = if names.is_empty() { t("Yok", "None") } else { names };
+    let choose = link(t("Seç", "Choose"), All::Change(Page::Others)).id("others");
+    setting(t("Başka yardımcılar", "Other assistants"), now, choose.into())
+}
+
+/// The assistants of others. Nothing is marked by itself.
+#[must_use]
+pub fn others(app: &Installer, env: &Env) -> Node<All> {
+    let state = &app.memo;
+    let chosen = |(n, a): (usize, &Agent)| state.marked.contains(&n) || state.is_needed(a);
+    let rows: Vec<_> = SETUP
+        .agents
+        .iter()
+        .map(|a| {
+            let row = item(a.name.clone()).detail(&a.text);
+            if state.is_needed(a) {
+                row.right(t("aboneliğin için gerekli", "needed for your subscription"))
+            } else {
+                row
+            }
+        })
+        .collect();
+    let marks = SETUP.agents.iter().enumerate().map(chosen).collect();
+    let body = col![
+        question(
+            env,
+            t("Başka yardımcılar", "Other assistants"),
+            t(
+                "İstersen bunları da Memo’nun yanında ya da onun yerine kullanabilirsin. Sen işaretlemedikçe hiçbiri kurulmaz.",
+                "If you like, use these beside Memo or in its place. None is installed unless you mark it.",
+            ),
+        ),
+        choices("agents", rows, marks, |row| All::Memo(Msg::Agent(row))).autofocus(),
+        text(t(
+            "İşaretlediklerin ilk girişten sonra kendi yapımcısının adresinden iner ve Memo’ya kendiliğinden bağlanır: Memo’nun bu bilgisayarda yapabildiği her şeyi, aynı onaylarla, onlar da yapabilir.",
+            "What you mark is downloaded from its maker after the first login and connects to Memo by itself: it can then do everything Memo can on this computer, with the same approvals.",
+        ))
+        .size(15.0)
+        .ink(Ink::Text2)
+        .max_width(env.pick(760.0, 900.0)),
+    ]
+    .gap(env.pick(24.0, 40.0));
+    frame(app, env, body, Vec::new(), action(t("Tamam", "Done"), All::Next).into())
+}
+
+/// The page after it: a key, a subscription, or a model.
 #[must_use]
 pub fn details(app: &Installer, env: &Env) -> Node<All> {
-    let body = if app.memo.mode() == "key" { key(app, env) } else { model(app, env) };
+    let body = match app.memo.mode() {
+        "key" => key(app, env),
+        "subscription" => subscription(app, env),
+        _ => model(app, env),
+    };
     frame(app, env, body, Vec::new(), action(t("Devam", "Continue"), All::Next).into())
 }
 
@@ -243,6 +354,41 @@ fn key(app: &Installer, env: &Env) -> Node<All> {
             env,
             t("Hangi anahtarı kullanacaksın?", "Which key will you use?"),
             Words::default()
+        ),
+        row![Node::from(list).width(FILL), right]
+            .gap(env.pick(40.0, 88.0))
+            .items(Align::Start)
+            .width(FILL),
+    ]
+    .gap(env.pick(24.0, 40.0))
+}
+
+fn subscription(app: &Installer, env: &Env) -> Node<All> {
+    let state = &app.memo;
+    let service = &SETUP.services[state.service];
+    let rows: Vec<_> = SETUP.services.iter().map(|s| item(s.name.clone())).collect();
+    let list = choice("services", rows, Some(state.service), |row| All::Memo(Msg::Service(row)))
+        .autofocus();
+    let right = col![
+        heading(service.name.clone()).size(22.0),
+        text(&service.text).size(16.0),
+        text(t(
+            "Vazgeçersen Memo’nun ayarlarından istediğin zaman başka bir yol seçebilirsin.",
+            "If you change your mind, choose another way in Memo’s settings whenever you want.",
+        ))
+        .size(env.pick(14.0, 15.0))
+        .ink(Ink::Text2),
+    ]
+    .gap(12.0)
+    .width(env.pick(480.0, 640.0));
+    col![
+        question(
+            env,
+            t("Abonelikle giriş", "Sign in with a subscription"),
+            t(
+                "Burada yalnızca hangisini kullanacağını seçersin. Hesabına şimdi değil, masaüstüne ilk girişinden sonra açılan sayfada girersin.",
+                "Here you only choose which one to use. You do not sign in now, but on the page that opens after your first login to the desktop.",
+            ),
         ),
         row![Node::from(list).width(FILL), right]
             .gap(env.pick(40.0, 88.0))

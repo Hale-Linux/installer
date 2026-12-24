@@ -55,6 +55,8 @@ struct Memo<'a> {
     provider: &'a str,
     api_key: &'a str,
     model: &'a str,
+    service: &'a str,
+    agents: Vec<&'a str>,
 }
 
 /// The plan as JSON. It holds the passwords, so it only ever goes to the engine's standard input.
@@ -90,7 +92,14 @@ pub fn write(app: &Installer) -> Secret {
         },
         hostname: &app.person.computer,
         apps: app.apps.ids(),
-        memo: Memo { mode: app.memo.mode(), provider, api_key: api_key.reveal(), model },
+        memo: Memo {
+            mode: app.memo.mode(),
+            provider,
+            api_key: api_key.reveal(),
+            model,
+            service: app.memo.service().map_or("", |s| s.id.as_str()),
+            agents: app.memo.agents().map(|a| a.id.as_str()).collect(),
+        },
         image: app.chosen_image(),
     };
     // Large enough that it does not grow: a buffer that grows leaves copies behind.

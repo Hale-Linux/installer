@@ -77,6 +77,7 @@ pub struct Installer {
     pub files: Files,
     pub page: Page,
     pub seen: Seen,
+    /// What the medium installs by itself.
     pub image: Image,
     pub newer: Newer,
     pub place: place::State,
@@ -210,7 +211,7 @@ impl Installer {
     pub fn number(&self) -> (usize, usize) {
         let way: Vec<Page> = self.way().into_iter().filter(|p| *p != Page::Details).collect();
         let here = match self.page {
-            Page::Details => Page::Memo,
+            Page::Details | Page::Others => Page::Memo,
             Page::Look => Page::Place,
             page => page,
         };
@@ -237,6 +238,9 @@ impl Installer {
     }
 
     fn next(&mut self, cx: &mut Cx<Msg>) {
+        if self.page == Page::Others {
+            return self.go(Page::Memo, cx);
+        }
         let refused = match self.page {
             Page::Network => network::refuse(self),
             Page::Disk => disk::refuse(self),
@@ -273,6 +277,9 @@ impl Installer {
             self.auto = None;
             self.page = Page::Place;
             return self.start(cx);
+        }
+        if self.page == Page::Others {
+            return self.go(Page::Memo, cx);
         }
         if self.changing && !matches!(self.page, Page::Lock | Page::Details) {
             self.changing = false;
@@ -409,6 +416,7 @@ impl Installer {
             Page::Apps => apps::view(self, env),
             Page::Memo => memo::view(self, env),
             Page::Details => memo::details(self, env),
+            Page::Others => memo::others(self, env),
             Page::Summary => summary::view(self, env),
             Page::Work => work::view(self, env),
             Page::Done => end::done(self, env),
@@ -443,7 +451,7 @@ impl App for Installer {
             Msg::Back => self.back(cx),
             Msg::Newest(answer) => self.newer = Newer::Answered(answer),
             Msg::Change(page) => {
-                self.changing = true;
+                self.changing |= self.page == Page::Summary;
                 self.go(page, cx);
             }
             Msg::Leave(open) => {

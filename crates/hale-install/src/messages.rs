@@ -71,6 +71,8 @@ sentences! {
     memo_provider: "Anahtarın hangi hizmete ait olduğu seçilmedi.", "The service that the key belongs to is not chosen.";
     memo_key: "API anahtarı boş ya da içinde boşluk var. Anahtarı yeniden yapıştır.", "The API key is empty or has spaces in it. Paste it again.";
     memo_model: "Model adı tanınmıyor.", "The name of the model is not valid.";
+    memo_service: "Hangi aboneliğin kullanılacağı seçilmedi.", "Which subscription to use is not chosen.";
+    memo_agents: "Seçilen yardımcılardan biri tanınmıyor.", "One of the chosen assistants is not known.";
     image_address: "Sistemin indirileceği adres geçersiz. Kurulum ortamını yeniden indir.", "The address to download the system from is not valid. Download the installation medium again.";
 
     // What went wrong on the way.
