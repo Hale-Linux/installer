@@ -124,9 +124,7 @@ fn rows(machine: &Machine) -> Vec<hale_ui::Item> {
 fn row_of(disk: &Disk, name: Words) -> hale_ui::Item {
     let detail = match (&disk.why_not, disk.contents()) {
         (Some(why), _) => why.clone(),
-        (None, there) if there.is_empty() => {
-            t("Üzerinde bir şey görünmüyor", "It looks empty")
-        }
+        (None, there) if there.is_empty() => t("Üzerinde bir şey görünmüyor", "It looks empty"),
         (None, there) => t(format!("Üzerinde: {}", there.tr), format!("On it: {}", there.en)),
     };
     let name = if disk.removable {

@@ -37,7 +37,7 @@ fn rows(app: &Installer) -> Vec<Row> {
             if app.lock.on {
                 t(format!("{}, şifreli", words.tr), format!("{}, encrypted", words.en))
             } else {
-                words
+                t(format!("{}, şifresiz", words.tr), format!("{}, not encrypted", words.en))
             }
         };
         let name = machine.name_of(disk);

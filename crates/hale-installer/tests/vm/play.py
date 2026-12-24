@@ -69,6 +69,8 @@ class Stage:
         for tool in ("nmcli", "curl"):
             pack.outside(HERE / "world" / tool, f"usr/bin/{tool}")
         pack.outside(HERE / "world/setup", "usr/lib/memo/setup")
+        pack.outside(HERE.parent / "lale.png", "usr/share/hale/avatars/lale.png", 0o644)
+        pack.text("usr/share/hale/avatars/index.json", json.dumps([{"name": "lale", "tr": "Lale", "en": "Tulip"}]))
         pack.text("plan.json", json.dumps(PLAN))
         pack.link(f"{UNIT}/multi-user.target.wants/hale-installer.service", "../hale-installer.service")
         pack.module("usb_storage", "uas", "xhci_pci", "vfat", "nls_cp437", "nls_ascii", "nls_iso8859_1")
@@ -214,8 +216,9 @@ def keys(args):
     with Stage(args, "keys") as s:
         s.running()
         s.page("place")
-        s.keys("ret")
-        s.page("network")
+        for page in ("appearance", "network"):
+            s.keys("ret")
+            s.page(page)
         s.keys("ret")
         s.write("yanlis bu")
         s.keys("ret")
@@ -230,7 +233,7 @@ def keys(args):
             s.keys("ret")
             s.page(page)
         fill_in_the_person(s)
-        for page in ("apps", "memo"):
+        for page in ("portrait", "apps", "memo"):
             s.keys("ret")
             s.page(page)
         s.keys("f2")
@@ -247,6 +250,7 @@ def keys(args):
         plan = json.loads(s.read("/run/plan.json"))
         check("keys: the plan has the answers", plan["user"]["full_name"] == "Işıl Güneş" and plan["user"]["name"] == "isil")
         check("keys: the password came through", plan["user"]["password"] == "mavi kapı")
+        check("keys: the picture and the look go along", plan["user"]["picture"] == "lale" and plan["look"] in ("night", "day", "auto"))
         check("keys: the sign-in goes with the plan", plan["memo"]["state"] == {"files": ["geheimes-zeichen"]})
         check("keys: Windows stays", plan["disk"]["mode"] == "alongside" and plan["disk"]["size"] > 0)
         time.sleep(4)
@@ -264,11 +268,12 @@ def again(args):
     with Stage(args, "again", append="test.online test.slow") as s:
         s.running()
         s.page("place")
-        for page in ("disk", "lock", "person"):
+        # A laptop is asked about encryption; the disks of these scenes are not empty.
+        for page in ("appearance", "disk", "lock", "person"):
             s.keys("ret")
             s.page(page)
         fill_in_the_person(s)
-        for page in ("apps", "memo", "summary"):
+        for page in ("portrait", "apps", "memo", "summary"):
             s.keys("ret")
             s.page(page)
         s.vm.down("ret")
@@ -357,6 +362,8 @@ def disks(args):
         s.running()
         s.page("place")
         s.keys("ret")
+        s.page("appearance")
+        s.keys("ret")
         # The real engine sees that this machine has no network; only the pretended NetworkManager has one.
         s.page("network")
         s.keys("ret")
@@ -374,11 +381,12 @@ def medium(args):
         s.page("place")
         s.until("nmcli -t -f STATE general | grep -q ^connected", "NetworkManager is connected", 120)
         the_right_disk(s)
-        for page in ("disk", "lock", "person"):
+        # This machine has no battery, so nobody asks about encryption.
+        for page in ("appearance", "disk", "person"):
             s.keys("ret")
             s.page(page)
         fill_in_the_person(s)
-        for page in ("apps", "memo", "summary"):
+        for page in ("portrait", "apps", "memo", "summary"):
             s.keys("ret")
             s.page(page)
         s.vm.down("ret")

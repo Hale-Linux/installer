@@ -360,6 +360,45 @@ fn english_pages_by_day() {
     check(Lang::En, Mood::Day);
 }
 
+/// The other languages: every sentence has its translation. For looking at them there are no pictures
+/// kept, only the ones written to `HALE_UI_OUT`.
+fn speaks(row: usize, code: &str) {
+    let tongue = hale_installer::tongues::of(Some(code)).unwrap();
+    let out = std::env::var_os("HALE_UI_OUT").map(PathBuf::from);
+    for state in STATES.iter().filter(|s| s.0 != "02-place-german") {
+        let mut scene = Scene::new(state.1(), Lang::En, SIZES[0].1);
+        scene.times(Code::Down, row - 1);
+        state.2(&mut scene);
+        scene.stage.advance(1000.0);
+        if let Some(out) = &out {
+            std::fs::create_dir_all(out).unwrap();
+            scene.stage.save(out.join(format!("{}-{code}-1024.png", state.0))).unwrap();
+        }
+    }
+    let missing = tongue.missing();
+    assert!(missing.is_empty(), "{code}: {missing:#?}");
+}
+
+#[test]
+fn german_pages() {
+    speaks(2, "de");
+}
+
+#[test]
+fn french_pages() {
+    speaks(3, "fr");
+}
+
+#[test]
+fn spanish_pages() {
+    speaks(4, "es");
+}
+
+#[test]
+fn azerbaijani_pages() {
+    speaks(5, "az");
+}
+
 #[test]
 fn no_page_is_forgotten() {
     // A new page needs a picture: this match stops compiling, and the list above grows.

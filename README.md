@@ -13,6 +13,7 @@ hale-install check < plan.json          is the plan complete and possible?
 hale-install run < plan.json            install; one JSON object per line
 hale-install run --dry-run < plan.json  only print the commands
 hale-install newest < image.json        does the registry have a newer system than the medium?
+hale-install skip                       leave out the step that is running, if it can be left out
 ```
 
 `run` needs root and a live system with the programs and files listed at the top of
@@ -31,6 +32,14 @@ installed without an error. The summary says which one it is.
 After the settings are written the new system fetches the newest Memo (`hale-memo-update`, step `memo`).
 Without a network, a key or a newer one the Memo of the system stays, which is no error.
 
+Somebody who chose a model on this computer and has a network gets the engine of Memo right away, as the
+step `engine` (`/usr/lib/memo/setup engine`); everybody else gets it at the first start, so it does not make
+the installation longer. `hale-install skip` (or the link on the page) ends that step, and what is missing is
+fetched at the first start. That is no error either.
+
+The name of the profile picture (`user.picture`) and the look (`look`: `night`, `day` or `auto`) are checked
+and passed on in `/etc/hale/firstboot.json`.
+
 `check` and `run` only accept a disk that `probe` has shown since the computer was started, and the
 plan has to repeat the `mark` of that disk (`disk.mark`): a hash of what the disk says about itself and
 of its partition table. Without it, or when the disk or its partitions are others by now, nothing is
@@ -41,12 +50,19 @@ about the network; while an installation is running it shows no disks.
 
 ## The screens
 
-One question per page: language and keyboard, internet (only without a connection), disk,
-encryption, person, applications, Memo, summary. Nothing is written before the summary, and there
-only after Enter or the pointer was held for two seconds. Then the ring closes with the progress of
-the engine. Enter goes on with what is chosen, Esc goes back, Tab moves on inside a page. F2, or the
-words beside it at the top, changes between the dark and the light look; the installed system does not
-learn of it.
+One question per page: language and keyboard, look, internet (only without a connection), disk (not when
+there is only one and it is empty), encryption (only on a computer with a battery; the summary offers it
+everywhere), person, profile picture, applications, Memo, summary. The sky is the ground of every page, and
+the ring in it grows with the steps. The look that is chosen holds for the pages at once and for the installed
+system; F2, or the words beside it at the top, changes between night and day from anywhere.
+
+Nothing is written before the summary, and there only after Enter or the pointer was held for two seconds.
+Then the ring closes with the progress of the engine, what is happening now stands in it, and beside it a slow
+tour shows what Hale can do. What the engine writes down is behind “Details”. Enter goes on with what is
+chosen, Esc goes back, Tab and the arrows move inside a page.
+
+The pictures come from `/usr/share/hale/avatars` (`index.json` and PNG files, repository `brand`); without
+them the page is left out.
 
 For Memo the person chooses how it thinks and, if wanted, assistants of others. To a subscription they
 sign in with a phone, through `/usr/lib/memo/setup login`, or leave it for after the first login. What
@@ -68,6 +84,14 @@ of the disk which `disk.path`, `disk.serial` (the number on its label) or both o
 before the plan has arrived leads to the pages. The journal of the service has a line `page: disk` for
 every page that was opened.
 
+### Languages
+
+Turkish and English are written side by side in the code (`t("…", "…")`). German, French, Spanish and
+Azerbaijani are in `crates/hale-installer/data/lang/`, one JSON file each with the English text as the key;
+`{}` stands for what is filled in. A sentence without a translation is shown in English, and a test fails.
+The installed system gets the language, the keyboard and the region that were chosen; the programs of Hale
+speak Turkish and English so far, and the first page says so.
+
 ## Building
 
 Rust 1.90 or newer.
@@ -75,7 +99,7 @@ Rust 1.90 or newer.
 ```
 make build                      build/hale-install and build/hale-installer
 make check                      format, lints and all tests, without root or network
-make pictures                   every page in both languages, both looks and four sizes: build/pictures
+make pictures                   every page in Turkish and English, both looks and four sizes: build/pictures
 make install DESTDIR=… PREFIX=/usr
 cargo test -- --ignored flathub compare data/apps.json with Flathub
 ```
@@ -101,6 +125,9 @@ restart, with an engine that only pretends; its scene `medium` does it on the re
 | `data/apps.json`, `memo.json` | the applications the installer offers; Memo’s choices, a copy of `data/setup.json` in `memo-package` |
 | `crates/hale-installer/src/app.rs`, `pages/` | the state of the screens and the way through them, one file for each page |
 | `…/plan.rs` | the answers, written down for the engine |
+| `…/app/way.rs` | which pages are needed here, and their order |
+| `…/pages/stage.rs`, `tour.rs` | the sky and the ring behind every page; the cards beside the progress |
+| `…/tongues.rs`, `data/lang/` | the other languages |
 | `…/world.rs`, `real/` | what is outside: the engine, NetworkManager, the sign-in of Memo, a USB stick |
 | `…/data/zones.txt` | places with their time zone |
 

@@ -15,7 +15,9 @@ impl Installer {
             Page::Network => self.net.needed,
             // Whoever wants to look finds both from the last page.
             Page::Disk => {
-                self.page == Page::Disk || !self.machine().is_some_and(|m| disk::is_clear(&m.disks))
+                self.changing
+                    || self.page == Page::Disk
+                    || !self.machine().is_some_and(|m| disk::is_clear(&m.disks))
             }
             Page::Lock => self.changing || self.page == Page::Lock || self.lock.is_needed(),
             Page::Portrait => self.portrait.is_needed(),

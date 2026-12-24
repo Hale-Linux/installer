@@ -303,7 +303,7 @@ fn a_key_for_memo() {
 #[test]
 fn other_languages_bring_their_keyboard() {
     let mut s = Scene::small(new_computer());
-    s.times(Code::Down, 2).shows("Which language do you speak?").shows("Almanca").shows("Berlin");
+    s.times(Code::Down, 2).shows("Which language do you speak?").shows("German").shows("Berlin");
     // A keyboard of one's own stays, whatever the language.
     s.click("keyboard")
         .write("dvor")
@@ -526,11 +526,9 @@ fn a_disk_is_only_taken_for_granted_when_it_is_the_only_one_and_empty() {
 fn what_is_wrong_behind_the_link_comes_out() {
     let mut s = Scene::small(new_computer());
     s.to(Page::Person).hides("Bilgisayarın adı").write("Root").enter();
-    s.write("mavi kapı").enter().write("mavi kapı").enter();
-    assert_eq!(page(&s), Page::Person);
-    s.shows("Bilgisayarın adı");
-    s.times(Code::Backspace, 4).write("ada").enter();
-    s.click("action").shows("Bir resim seç");
+    // The name of the account that came out of it is taken: it is shown at once, and has the keys.
+    s.shows("Bilgisayarın adı").times(Code::Backspace, 4).write("ada").enter();
+    s.write("mavi kapı").enter().write("mavi kapı").enter().shows("Bir resim seç");
 }
 
 #[test]
@@ -541,6 +539,6 @@ fn the_model_can_be_left_for_later() {
     s.shows("Bunu sonraya bırak").click("skip").hides("Bunu sonraya bırak");
     assert_eq!(*s.world.skipped.lock().unwrap(), 1);
     // The numbers are there for whoever asks.
-    s.hides("Hale kuruluyor").click("details").shows("Hale kuruluyor").shows("Başlıyor");
+    s.hides("Hale kuruluyor").click("details").shows("Hale kuruluyor").shows("%90");
     s.press(Code::Escape).hides("Hale kuruluyor");
 }
