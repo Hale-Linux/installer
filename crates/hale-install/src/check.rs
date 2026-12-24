@@ -88,7 +88,10 @@ pub fn choices(plan: &Plan, live: &Files) -> Vec<Problem> {
     {
         problem("disk.passphrase", text);
     }
-    if crate::image::Reference::parse(&plan.image.source).is_none() {
+    // Without an encrypted connection nobody knows whose system arrives. That is good enough for
+    // the medium itself and for tests at home, not for the internet.
+    let source = crate::image::Reference::parse(&plan.image.source);
+    if source.is_none_or(|source| plan.image.insecure && !source.is_near()) {
         problem("image.source", say::image_address());
     }
     if crate::image::Reference::parse(&format!("docker://{}", plan.image.target)).is_none() {

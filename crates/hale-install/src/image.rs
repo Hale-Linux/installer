@@ -80,8 +80,21 @@ impl Reference {
     /// The registry runs on this computer: the medium brings the system along.
     #[must_use]
     pub fn is_here(&self) -> bool {
-        let name = self.host.split(':').next().unwrap_or_default();
-        name == "localhost" || name.parse::<Ipv4Addr>().is_ok_and(|ip| ip.is_loopback())
+        self.number().is_some_and(|ip| ip.is_loopback())
+    }
+
+    /// The registry is on this computer or in the same house.
+    #[must_use]
+    pub fn is_near(&self) -> bool {
+        self.number().is_some_and(|ip| ip.is_loopback() || ip.is_private() || ip.is_link_local())
+    }
+
+    /// The address of the registry when it is given as a number. What a name leads to is not known.
+    fn number(&self) -> Option<Ipv4Addr> {
+        match self.host.split(':').next()? {
+            "localhost" => Some(Ipv4Addr::LOCALHOST),
+            name => name.parse().ok(),
+        }
     }
 }
 
@@ -295,6 +308,10 @@ mod tests {
             |a: &str| Reference::parse(&format!("docker://{a}/hale/hale:45")).unwrap().is_here();
         assert!(here("127.0.0.1:5000") && here("localhost") && here("localhost:5000"));
         assert!(!here("ghcr.io") && !here("10.0.2.2:5000") && !here("127.example.org"));
+        let near =
+            |a: &str| Reference::parse(&format!("docker://{a}/hale/hale:45")).unwrap().is_near();
+        assert!(near("localhost:5000") && near("10.0.2.2:5000") && near("192.168.1.10"));
+        assert!(!near("ghcr.io") && !near("8.8.8.8:5000") && !near("10.example.org"));
     }
 
     #[test]

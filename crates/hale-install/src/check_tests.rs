@@ -173,6 +173,19 @@ fn applications_memo_and_image() {
     assert_eq!(wrong(|p| p["memo"]["model"] = "a b".into()), ["memo.model"]);
     assert_eq!(wrong(|p| p["image"]["source"] = "oci:/x".into()), ["image.source"]);
     assert_eq!(wrong(|p| p["image"]["target"] = "x y".into()), ["image.target"]);
+    // Without encryption only from the medium itself or from a computer in the same house.
+    for (host, problems) in [
+        ("127.0.0.1:5000", &[][..]),
+        ("192.168.1.10:5000", &[]),
+        ("registry.example.net", &["image.source"]),
+        ("203.0.113.5:5000", &["image.source"]),
+    ] {
+        let found = wrong(|p| {
+            p["image"]["insecure"] = true.into();
+            p["image"]["source"] = format!("docker://{host}/hale-linux/hale:45").into();
+        });
+        assert_eq!(found, problems, "{host}");
+    }
 }
 
 #[test]
