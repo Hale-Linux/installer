@@ -80,6 +80,7 @@ sentences! {
     no_connection: "Sistem indirilemedi: internete ulaşılamıyor. Bağlantını denetle.", "The system could not be downloaded: the internet cannot be reached. Check your connection.";
     image_missing: "Sistem indirilemedi: sunucuda bulunamadı. Kurulum ortamını yeniden indir.", "The system could not be downloaded: the server does not have it. Download the installation medium again.";
     image_refused: "Sistem indirilemedi: sunucu izin vermedi. Kurulum ortamını yeniden indir.", "The system could not be downloaded: the server did not allow it. Download the installation medium again.";
+    image_unsigned: "Sistem kurulmadı: Hale’nin imzası doğrulanamadı, indirilecek sistem değiştirilmiş olabilir. Daha sonra yeniden dene; olmazsa kurulum ortamını yeniden indir.", "The system was not installed: Hale’s signature could not be verified, so the download may have been tampered with. Try again later; if that does not help, download the installation medium again.";
     clock_wrong: "Sistem indirilemedi: bilgisayarın saati yanlış olduğu için güvenli bağlantı kurulamadı. Saati düzelt.", "The system could not be downloaded: the clock of this computer is wrong, so no secure connection could be made. Set the clock.";
     disk_full: "Sistem kurulamadı: diskte yer kalmadı. Daha büyük bir disk ya da boş alan seç.", "The system could not be installed: the disk is full. Choose a larger disk or free space.";
     system_failed: "Sistem kurulamadı.", "The system could not be installed.";

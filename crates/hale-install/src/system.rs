@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use crate::boot;
 use crate::engine::{Done, Engine, Stop};
 use crate::files::Files;
-use crate::image::{Found, Reference, Trouble};
+use crate::image::{Found, Trouble, registries};
 use crate::messages as say;
 use crate::plan::Plan;
 use crate::probe::online;
@@ -43,7 +43,7 @@ pub fn install(
     devices: &Devices,
     loader: Loader,
 ) -> Done {
-    prepare(e, plan)?;
+    prepare(e)?;
     let mut attempt = 1;
     loop {
         let cmd = command(e, plan, found, devices, loader, attempt > 1);
@@ -67,7 +67,7 @@ pub fn install(
 
 /// bootc insists on a `podman` even when it never has to keep a container image. A live system
 /// without one gets this program under that name, see [`crate::podman`].
-fn prepare(e: &mut Engine<'_>, plan: &Plan) -> Done {
+fn prepare(e: &mut Engine<'_>) -> Done {
     let failed = say::system_failed;
     let bin = format!("{WORK}/bin");
     let result = e.files.make_dir(&bin, 0o755);
@@ -78,25 +78,11 @@ fn prepare(e: &mut Engine<'_>, plan: &Plan) -> Done {
         let result = e.files.link(&own, &format!("{bin}/podman"));
         e.io("linking podman", result, failed())?;
     }
-    if plan.image.insecure
-        && let Some(address) = Reference::parse(&plan.image.source)
-    {
-        let registry = format!(
-            "unqualified-search-registries = []\n\n[[registry]]\nlocation = \"{}\"\ninsecure = true\n",
-            address.host
-        );
-        let result = e.files.write(&registries(), registry.as_bytes(), 0o644);
-        e.io("registries.conf", result, failed())?;
-    }
     Ok(())
 }
 
 fn has_podman(live: &Files) -> bool {
     PATH.split(':').any(|dir| live.is_file(&format!("{dir}/podman")))
-}
-
-fn registries() -> String {
-    format!("{WORK}/registries.conf")
 }
 
 fn command(

@@ -10,6 +10,7 @@ use crate::engine::{Done, Engine, Stop};
 use crate::messages as say;
 use crate::plan::Image;
 use crate::runner::{Cmd, RunError};
+use crate::storage::WORK;
 use crate::text::Text;
 
 /// Where bootc looks for the key to a registry that is not public, first one first.
@@ -143,6 +144,9 @@ pub fn find(e: &mut Engine<'_>, image: &Image) -> Done<Found> {
         return Err(e.fail(say::image_address(), "the source is not an address"));
     };
     let door = address.door(image.insecure);
+    if image.insecure {
+        allow_insecure(e, &address)?;
+    }
     let text = inspect(e, image, &image.source)?;
     let digest = match &address.digest {
         Some(digest) => digest.clone(),
@@ -176,6 +180,7 @@ pub fn find(e: &mut Engine<'_>, image: &Image) -> Done<Found> {
     }
     let source = address.pinned(&digest);
     e.log.line(&format!("image: {source}, {size} bytes in {} layers", seen.len()));
+    ask_for_signature(e, image, &source)?;
     Ok(Found { source, size, door, here: address.is_here() })
 }
 
@@ -190,7 +195,7 @@ fn inspect(e: &mut Engine<'_>, image: &Image, address: &str) -> Done<String> {
     if image.insecure {
         cmd = cmd.arg("--tls-verify=false");
     }
-    if let Some(key) = KEYS.iter().find(|key| e.live.is_file(key)) {
+    if let Some(key) = key(e) {
         cmd = cmd.args(["--authfile", key]);
     }
     match e.runner.call(&cmd.arg(address).long()) {
@@ -202,6 +207,53 @@ fn inspect(e: &mut Engine<'_>, image: &Image, address: &str) -> Done<String> {
             Err(e.fail(trouble.text(), &why))
         }
     }
+}
+
+/// The medium may have a rule that wants a signature. bootc obeys it, but only when the disk is
+/// already erased, so the same door is tried here first. Only a clear answer ends the installation;
+/// whatever else goes wrong with this question is no reason to give up.
+fn ask_for_signature(e: &mut Engine<'_>, image: &Image, source: &str) -> Done {
+    let mut cmd = Cmd::look("ostree").args(["container", "info"]).long();
+    if image.insecure {
+        cmd = cmd.env("CONTAINERS_REGISTRIES_CONF", registries());
+    }
+    if let Some(key) = key(e) {
+        cmd = cmd.env("REGISTRY_AUTH_FILE", key);
+    }
+    let why = match e.runner.call(&cmd.arg(format!("ostree-unverified-image:{source}"))) {
+        Ok(_) => return Ok(()),
+        Err(RunError::Cancelled) => return Err(Stop::Cancelled),
+        Err(why) => why.to_string(),
+    };
+    match Trouble::of(&why) {
+        clear @ (Trouble::Unsigned | Trouble::Connection) => Err(e.fail(clear.text(), &why)),
+        _ => {
+            e.log.line(&format!("the rule for signatures could not be asked: {why}"));
+            Ok(())
+        }
+    }
+}
+
+fn key(e: &Engine<'_>) -> Option<&'static str> {
+    KEYS.into_iter().find(|key| e.live.is_file(key))
+}
+
+/// Settings for programs that have no option for a registry without encryption.
+#[must_use]
+pub fn registries() -> String {
+    format!("{WORK}/registries.conf")
+}
+
+fn allow_insecure(e: &mut Engine<'_>, address: &Reference) -> Done {
+    let registry = format!(
+        "unqualified-search-registries = []\n\n[[registry]]\nlocation = \"{}\"\ninsecure = true\n",
+        address.host
+    );
+    let result = e
+        .files
+        .make_dir(WORK, 0o755)
+        .and_then(|()| e.files.write(&registries(), registry.as_bytes(), 0o644));
+    e.io("registries.conf", result, say::system_failed())
 }
 
 #[must_use]
@@ -220,6 +272,7 @@ pub enum Trouble {
     Clock,
     Missing,
     Refused,
+    Unsigned,
     Full,
     Other,
 }
@@ -232,6 +285,13 @@ impl Trouble {
         // The order matters: a full disk also breaks connections.
         if has(&["no space left", "insufficient free space", "disk quota exceeded"]) {
             Self::Full
+        } else if has(&[
+            "a signature was required",
+            "signatures were accepted",
+            "signature verification failed",
+            "is rejected by policy",
+        ]) {
+            Self::Unsigned
         } else if has(&["not yet valid", "certificate has expired"]) {
             Self::Clock
         } else if has(&["manifest unknown", "name unknown", "manifest_unknown", "404 (not found)"])
@@ -275,6 +335,7 @@ impl Trouble {
             Self::Clock => say::clock_wrong(),
             Self::Missing => say::image_missing(),
             Self::Refused => say::image_refused(),
+            Self::Unsigned => say::image_unsigned(),
             Self::Full => say::disk_full(),
             Self::Other => say::system_failed(),
         }
@@ -365,6 +426,18 @@ mod tests {
             (
                 "error: Installing to filesystem: Creating ostree deployment: Pulling: Processing tar: write: No space left on device",
                 Trouble::Full,
+            ),
+            (
+                "error: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists",
+                Trouble::Unsigned,
+            ),
+            (
+                "error: Fetching manifest: failed to invoke method OpenImage: None of the signatures were accepted, reasons: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature",
+                Trouble::Unsigned,
+            ),
+            (
+                "error: Fetching manifest: failed to invoke method OpenImage: Running image docker://ghcr.io/hale-linux/hale:45 is rejected by policy.",
+                Trouble::Unsigned,
             ),
             ("error: something else", Trouble::Other),
         ] {
