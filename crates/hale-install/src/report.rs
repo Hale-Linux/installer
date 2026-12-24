@@ -189,6 +189,12 @@ impl Report {
         self.write(State::Start, 0, 0, 0, 0, text);
     }
 
+    /// The same for one piece of a step that has several.
+    pub fn progress_in(&mut self, piece: Piece, done: f64, bytes: u64, total: u64, text: &Text) {
+        self.piece = piece;
+        self.progress(done, bytes, total, text);
+    }
+
     /// Something that does not say how far it is comes closer to its end more and more slowly.
     pub fn wait(&mut self, piece: Piece, since: Duration, bytes: u64, total: u64, text: &Text) {
         self.piece = piece;

@@ -166,7 +166,7 @@ fn pull(e: &mut Engine<'_>, cmd: &Cmd, found: &Found, disk: &str) -> Result<(), 
                     Piece::Loader => report.wait(stage.0, since, bytes, total, &say::boot_loader()),
                     _ => {
                         let done = bytes as f64 / total.max(1) as f64;
-                        report.progress(done, bytes, total, &arriving);
+                        report.progress_in(Piece::Download, done, bytes, total, &arriving);
                     }
                 }
             }
