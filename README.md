@@ -49,8 +49,9 @@ The medium has to have the packages `libinput`, `libxkbcommon`, `xkeyboard-confi
 `hale.auto=PLAN` on the kernel command line installs a finished plan, where PLAN is a path or an
 address: for tests, and for many computers at once. `hale.auto.end=restart` or `poweroff` says what
 comes afterwards. A plan without `image` gets the one of the medium, and one without `disk.mark` that
-of the disk in `disk.path`. Esc before the plan has arrived
-leads to the pages.
+of the disk which `disk.path`, `disk.serial` (the number on its label) or both of them name. Esc
+before the plan has arrived leads to the pages. The journal of the service has a line `page: disk` for
+every page that was opened.
 
 ## Building
 
@@ -67,7 +68,7 @@ cargo test -- --ignored flathub compare data/apps.json with Flathub
 The kept pictures of the pages are in `crates/hale-installer/tests/pictures`; after a wanted change
 `HALE_UI_ACCEPT=1 cargo test -p hale-installer --test pictures` replaces them.
 `crates/hale-installer/tests/vm/play.py` plays the service in QEMU with keys from the first page to the
-restart, with an engine that only pretends.
+restart, with an engine that only pretends; its scene `medium` does it on the real medium.
 
 ## Where things are
 

@@ -2,13 +2,13 @@
 //! `hale.auto=PLAN`, where PLAN is a file or an address. For tests, and for many computers at once.
 //!
 //! `hale.auto.end=restart` or `poweroff` says what comes afterwards; without it the last page
-//! stays. A plan without `image` gets the one this medium installs, and one without the `mark` of
-//! its disk that of the disk which has this path now.
+//! stays. A plan without `image` gets the one this medium installs. Its disk can have a `serial`, the
+//! number on the label, beside the `path` or instead of it; the `mark` for the engine is filled in.
 
 use hale_ui::{Lang, Secret};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
-use crate::machine::Machine;
+use crate::machine::{Disk, Machine};
 use crate::world::Image;
 
 /// What happens after the last page.
@@ -66,9 +66,9 @@ pub fn complete(plan: &Secret, image: &Image, machine: &Machine) -> Result<(Secr
     }
     if let Some(disk) = fields.get_mut("disk").and_then(Value::as_object_mut)
         && !disk.contains_key("mark")
-        && let Some(there) =
-            machine.disks.iter().find(|d| disk.get("path") == Some(&d.path.as_str().into()))
+        && let Some(there) = meant(disk, machine)
     {
+        disk.insert("path".into(), there.path.as_str().into());
         disk.insert("mark".into(), there.mark.as_str().into());
     }
     let lang = if fields.get("language").and_then(Value::as_str) == Some("en") {
@@ -79,10 +79,20 @@ pub fn complete(plan: &Secret, image: &Image, machine: &Machine) -> Result<(Secr
     Ok((Secret::new(value.to_string()), lang))
 }
 
+/// The one disk that has everything the plan says about it.
+fn meant<'a>(wanted: &Map<String, Value>, machine: &'a Machine) -> Option<&'a Disk> {
+    let (path, serial) = (wanted.get("path"), wanted.get("serial"));
+    path.or(serial)?;
+    let fits = |wanted: Option<&Value>, there: &str| wanted.is_none_or(|w| w == there);
+    let mut fitting =
+        machine.disks.iter().filter(|d| fits(path, &d.path) && fits(serial, &d.serial));
+    let first = fitting.next()?;
+    fitting.next().is_none().then_some(first)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::machine::Disk;
 
     #[test]
     fn the_kernel_arguments_are_read() {
@@ -114,13 +124,29 @@ mod tests {
 
     #[test]
     fn a_plan_gets_the_mark_of_its_disk() {
-        let disk = Disk { path: "/dev/vda".into(), mark: "5f0c".into(), ..Disk::default() };
-        let machine = Machine { disks: vec![disk], ..Machine::default() };
+        let disk = |path: &str, serial: &str, mark: &str| Disk {
+            path: path.into(),
+            serial: serial.into(),
+            mark: mark.into(),
+            ..Disk::default()
+        };
+        let disks = vec![
+            disk("/dev/vda", "S1", "5f0c"),
+            disk("/dev/vdb", "S2", "77aa"),
+            disk("/dev/sda", "", "1111"),
+            disk("/dev/sdb", "", "2222"),
+        ];
+        let machine = Machine { disks, ..Machine::default() };
         for (own, mark) in [
             (r#"{"disk":{"path":"/dev/vda"}}"#, Value::from("5f0c")),
+            // The names can change from start to start, the number on the label does not.
+            (r#"{"disk":{"serial":"S2"}}"#, "77aa".into()),
+            (r#"{"disk":{"path":"/dev/vda","serial":"S1"}}"#, "5f0c".into()),
+            (r#"{"disk":{"path":"/dev/vda","serial":"S2"}}"#, Value::Null),
+            (r#"{"disk":{"serial":""}}"#, Value::Null),
             // Whoever knows better is not corrected, and an unknown disk stays unknown.
             (r#"{"disk":{"path":"/dev/vda","mark":"0"}}"#, "0".into()),
-            (r#"{"disk":{"path":"/dev/vdb"}}"#, Value::Null),
+            (r#"{"disk":{"path":"/dev/vdc"}}"#, Value::Null),
             (r#"{"disk":{}}"#, Value::Null),
         ] {
             let plan = Secret::new(own.into());
