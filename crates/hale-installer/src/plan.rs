@@ -91,7 +91,7 @@ pub fn write(app: &Installer) -> Secret {
         hostname: &app.person.computer,
         apps: app.apps.ids(),
         memo: Memo { mode: app.memo.mode(), provider, api_key: api_key.reveal(), model },
-        image: &app.image,
+        image: app.chosen_image(),
     };
     // Large enough that it does not grow: a buffer that grows leaves copies behind.
     let mut text = Vec::with_capacity(16 << 10);

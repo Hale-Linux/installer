@@ -1,7 +1,7 @@
 //! `hale-install probe`, `check` and `run`.
 
 use std::fs::File;
-use std::io::Write;
+use std::io::{Read, Write};
 use std::os::unix::fs::OpenOptionsExt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::process::exit;
@@ -13,19 +13,20 @@ use hale_install::engine::Engine;
 use hale_install::files::Files;
 use hale_install::log::Log;
 use hale_install::out::Out;
-use hale_install::plan::Plan;
+use hale_install::plan::{Image, Plan};
 use hale_install::probe::Machine;
 use hale_install::report::{LOG, Report};
 use hale_install::run::{self, End};
 use hale_install::runner::{Runner, System};
 use hale_install::text::Text;
-use hale_install::{lock, messages, podman, storage, target};
+use hale_install::{lock, messages, newest, podman, storage, target};
 
 const USAGE: &str = "\
 Puts Hale on a disk. Made for the installer's screens, see CONTRACTS.md, chapter 5.
 
   hale-install probe                      what this computer has, as JSON
   hale-install check < plan.json          is the plan complete and possible?
+  hale-install newest < image.json        is there a newer system than the one on the medium?
   hale-install run < plan.json            install; one JSON object per line
   hale-install run --dry-run < plan.json  only print the commands
 ";
@@ -41,6 +42,7 @@ fn main() {
     let code = match words.as_slice() {
         ["probe"] => probe(),
         ["check"] => check(),
+        ["newest"] => newest(),
         ["run"] => install(false),
         ["run", "--dry-run"] => install(true),
         [target::COMMAND, ..] => {
@@ -97,6 +99,35 @@ fn check() -> i32 {
         }
     };
     print_json(&Answer { ok: errors.is_empty(), errors })
+}
+
+/// Gets the image of the medium, as `/run/hale/image.json` names it, and prints what to install.
+fn newest() -> i32 {
+    let text = std::io::read_to_string(std::io::stdin().lock().take(1 << 16));
+    let image = match text.map(|text| serde_json::from_str::<Image>(&text)) {
+        Ok(Ok(image)) => image,
+        Ok(Err(_)) | Err(_) => {
+            eprintln!("this is not an image");
+            return 2;
+        }
+    };
+    let (live, cancel) = (Files::new("/"), Cancel::default());
+    if let Err(why) = cancel.on_signals() {
+        eprintln!("signals: {why}");
+    }
+    let log = Log::to_writer(std::io::stderr());
+    let mut runner = System { log: log.clone(), cancel: cancel.clone() };
+    let mut engine = Engine {
+        files: live.clone(),
+        live,
+        runner: &mut runner,
+        report: Report::new(Out::new(std::io::sink()), cancel.clone()),
+        log,
+        cancel,
+        id: Box::new(new_id),
+        dry: false,
+    };
+    print_json(&newest::look(&mut engine, &image))
 }
 
 fn print_json(value: &impl serde::Serialize) -> i32 {

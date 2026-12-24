@@ -90,9 +90,14 @@ pub fn choices(plan: &Plan, live: &Files) -> Vec<Problem> {
     }
     // Without an encrypted connection nobody knows whose system arrives. That is good enough for
     // the medium itself and for tests at home, not for the internet.
-    let source = crate::image::Reference::parse(&plan.image.source);
-    if source.is_none_or(|source| plan.image.insecure && !source.is_near()) {
+    let wrong = |source: &str, insecure: bool| {
+        crate::image::Reference::parse(source).is_none_or(|s| insecure && !s.is_near())
+    };
+    if wrong(&plan.image.source, plan.image.insecure) {
         problem("image.source", say::image_address());
+    }
+    if plan.image.spare.as_ref().is_some_and(|spare| wrong(&spare.source, spare.insecure)) {
+        problem("image.spare", say::image_address());
     }
     if crate::image::Reference::parse(&format!("docker://{}", plan.image.target)).is_none() {
         problem("image.target", say::image_address());

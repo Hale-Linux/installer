@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::net::Ipv4Addr;
+use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -9,7 +10,7 @@ use sha2::{Digest, Sha256};
 use crate::engine::{Done, Engine, Stop};
 use crate::messages as say;
 use crate::plan::Image;
-use crate::runner::{Cmd, RunError};
+use crate::runner::{Answer, Cmd, Flow, RunError};
 use crate::storage::WORK;
 use crate::text::Text;
 
@@ -109,6 +110,23 @@ pub struct Found {
     pub door: String,
     /// It is on the medium, nothing has to come over a network.
     pub here: bool,
+    /// The registry has no encrypted connection.
+    pub insecure: bool,
+}
+
+/// How long the questions about an image may take when there is a spare.
+const LIMIT: Duration = Duration::from_secs(30);
+
+/// Asks for the image of the plan, and when it cannot be had for the spare on the medium.
+pub fn choose(e: &mut Engine<'_>, image: &Image) -> Done<Found> {
+    let Some(spare) = image.spare() else { return find(e, image, None) };
+    match find(e, image, Some(Instant::now() + LIMIT)) {
+        Err(Stop::Failed(_)) => {
+            e.log.line("the newer system cannot be had; the one on the medium is installed");
+            find(e, &spare, None)
+        }
+        found => found,
+    }
 }
 
 #[derive(Deserialize)]
@@ -138,8 +156,9 @@ struct Platform {
     os: String,
 }
 
-/// Asks the registry for the image. After this the disk may be written.
-pub fn find(e: &mut Engine<'_>, image: &Image) -> Done<Found> {
+/// Asks the registry for the image. After this the disk may be written. `until` is for an image
+/// that is only nice to have: then nothing is waited for, and only a clear yes counts.
+pub fn find(e: &mut Engine<'_>, image: &Image, until: Option<Instant>) -> Done<Found> {
     let Some(address) = Reference::parse(&image.source) else {
         return Err(e.fail(say::image_address(), "the source is not an address"));
     };
@@ -147,7 +166,7 @@ pub fn find(e: &mut Engine<'_>, image: &Image) -> Done<Found> {
     if image.insecure {
         allow_insecure(e, &address)?;
     }
-    let text = inspect(e, image, &image.source)?;
+    let text = inspect(e, image, &image.source, until)?;
     let digest = match &address.digest {
         Some(digest) => digest.clone(),
         None => digest_of(&text),
@@ -165,7 +184,7 @@ pub fn find(e: &mut Engine<'_>, image: &Image) -> Done<Found> {
         let Some(ours) = ours else {
             return Err(e.fail(say::image_missing(), "no image for this processor"));
         };
-        let text = inspect(e, image, &address.pinned(&ours.digest))?;
+        let text = inspect(e, image, &address.pinned(&ours.digest), until)?;
         manifest = parse(e, &text)?;
     }
     let mut seen = BTreeSet::new();
@@ -180,8 +199,8 @@ pub fn find(e: &mut Engine<'_>, image: &Image) -> Done<Found> {
     }
     let source = address.pinned(&digest);
     e.log.line(&format!("image: {source}, {size} bytes in {} layers", seen.len()));
-    ask_for_signature(e, image, &source)?;
-    Ok(Found { source, size, door, here: address.is_here() })
+    ask_for_signature(e, image, &source, until)?;
+    Ok(Found { source, size, door, here: address.is_here(), insecure: image.insecure })
 }
 
 fn parse(e: &mut Engine<'_>, text: &str) -> Done<Manifest> {
@@ -190,15 +209,34 @@ fn parse(e: &mut Engine<'_>, text: &str) -> Done<Manifest> {
 }
 
 /// Gets the manifest exactly as the registry has it.
-fn inspect(e: &mut Engine<'_>, image: &Image, address: &str) -> Done<String> {
-    let mut cmd = Cmd::look("skopeo").args(["inspect", "--raw", "--retry-times", "2"]);
+pub fn inspect(
+    e: &mut Engine<'_>,
+    image: &Image,
+    address: &str,
+    until: Option<Instant>,
+) -> Done<String> {
+    let mut cmd = Cmd::look("skopeo").args(["inspect", "--raw"]);
+    if until.is_none() {
+        cmd = cmd.args(["--retry-times", "2"]);
+    }
+    ask(e, image, cmd, address, until)
+}
+
+/// Asks the registry something, with the key and the kind of connection that belong to it.
+pub fn ask(
+    e: &mut Engine<'_>,
+    image: &Image,
+    mut cmd: Cmd,
+    address: &str,
+    until: Option<Instant>,
+) -> Done<String> {
     if image.insecure {
         cmd = cmd.arg("--tls-verify=false");
     }
     if let Some(key) = key(e) {
         cmd = cmd.args(["--authfile", key]);
     }
-    match e.runner.call(&cmd.arg(address).long()) {
+    match call(e, &cmd.arg(address).long(), until) {
         Ok(answer) => Ok(answer.text),
         Err(RunError::Cancelled) => Err(Stop::Cancelled),
         Err(why) => {
@@ -209,10 +247,22 @@ fn inspect(e: &mut Engine<'_>, image: &Image, address: &str) -> Done<String> {
     }
 }
 
+/// Runs a program that asks the network, no longer than until then.
+fn call(e: &mut Engine<'_>, cmd: &Cmd, until: Option<Instant>) -> Result<Answer, RunError> {
+    e.runner.run(cmd, &mut |_| {
+        if until.is_some_and(|until| Instant::now() >= until) { Flow::Stop } else { Flow::On }
+    })
+}
+
 /// The medium may have a rule that wants a signature. bootc obeys it, but only when the disk is
 /// already erased, so the same door is tried here first. Only a clear answer ends the installation;
 /// whatever else goes wrong with this question is no reason to give up.
-fn ask_for_signature(e: &mut Engine<'_>, image: &Image, source: &str) -> Done {
+fn ask_for_signature(
+    e: &mut Engine<'_>,
+    image: &Image,
+    source: &str,
+    until: Option<Instant>,
+) -> Done {
     let mut cmd = Cmd::look("ostree").args(["container", "info"]).long();
     if image.insecure {
         cmd = cmd.env("CONTAINERS_REGISTRIES_CONF", registries());
@@ -220,13 +270,14 @@ fn ask_for_signature(e: &mut Engine<'_>, image: &Image, source: &str) -> Done {
     if let Some(key) = key(e) {
         cmd = cmd.env("REGISTRY_AUTH_FILE", key);
     }
-    let why = match e.runner.call(&cmd.arg(format!("ostree-unverified-image:{source}"))) {
+    let why = match call(e, &cmd.arg(format!("ostree-unverified-image:{source}")), until) {
         Ok(_) => return Ok(()),
         Err(RunError::Cancelled) => return Err(Stop::Cancelled),
         Err(why) => why.to_string(),
     };
     match Trouble::of(&why) {
         clear @ (Trouble::Unsigned | Trouble::Connection) => Err(e.fail(clear.text(), &why)),
+        other if until.is_some() => Err(e.fail(other.text(), &why)),
         _ => {
             e.log.line(&format!("the rule for signatures could not be asked: {why}"));
             Ok(())

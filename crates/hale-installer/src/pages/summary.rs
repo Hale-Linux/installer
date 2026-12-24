@@ -4,14 +4,16 @@ use hale_ui::prelude::*;
 
 use super::disk::Mode;
 use super::{Page, blank, hint, question, quiet};
-use crate::app::{Installer, Msg};
+use crate::app::{Installer, Msg, Newer};
 use crate::words::{list, size};
+use crate::world::Newest;
 
 /// How long the action is held, in milliseconds.
 pub const HOLD: f32 = 2000.0;
 
 struct Row {
-    page: Page,
+    /// Where it can be changed.
+    page: Option<Page>,
     label: Words,
     value: Words,
     detail: Words,
@@ -19,7 +21,13 @@ struct Row {
 }
 
 fn rows(app: &Installer) -> Vec<Row> {
-    let row = |page, label, value, detail| Row { page, label, value, detail, ink: Ink::Text2 };
+    let row = |page, label, value, detail| Row {
+        page: Some(page),
+        label,
+        value,
+        detail,
+        ink: Ink::Text2,
+    };
     let mut rows = Vec::new();
     if let (Some(machine), Some(disk)) = (app.machine(), app.chosen_disk()) {
         let there = disk.contents();
@@ -105,8 +113,54 @@ fn rows(app: &Installer) -> Vec<Row> {
         (false, false) => t(format!("{} iner", down.tr), format!("{} to download", down.en)),
     };
     rows.push(row(Page::Apps, t("Uygulamalar", "Applications"), apps, when));
-    rows.push(row(Page::Memo, "Memo".into(), app.memo.told(), Words::default()));
+    rows.push(row(Page::Memo, "Memo".into(), app.memo.told(), app.memo.later()));
+    rows.push(system(app));
     rows
+}
+
+/// Which system comes onto the disk, and from where.
+fn system(app: &Installer) -> Row {
+    let medium = || t("Kurulum belleğindeki sürüm", "The version on this medium");
+    let (value, detail) = if !app.image.is_here() {
+        (
+            t("En yeni sürüm", "The newest version"),
+            t("İnternetten iner", "Downloaded from the internet"),
+        )
+    } else {
+        match &app.newer {
+            Newer::Answered(Newest::Newer { bytes, .. }) => {
+                let down = size(*bytes);
+                (
+                    t("İnternetteki daha yeni sürüm", "The newer version from the internet"),
+                    t(
+                        format!("{} iner; inmezse kurulum belleğindeki kurulur", down.tr),
+                        format!(
+                            "{} to download; if that fails, the one on this medium is installed",
+                            down.en
+                        ),
+                    ),
+                )
+            }
+            Newer::Answered(Newest::Same) => {
+                (medium(), t("İnternette daha yenisi yok", "The internet has no newer one"))
+            }
+            Newer::Asking => (
+                medium(),
+                t(
+                    "İnternette daha yenisi var mı diye bakılıyor",
+                    "Checking whether the internet has a newer one",
+                ),
+            ),
+            _ => (
+                medium(),
+                t(
+                    "Daha yenisi varsa ilk güncellemeyle gelir",
+                    "A newer one, if there is any, comes with the first update",
+                ),
+            ),
+        }
+    };
+    Row { page: None, label: t("Sistem", "System"), value, detail, ink: Ink::Text2 }
 }
 
 #[must_use]
@@ -122,12 +176,14 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
         if !r.detail.is_empty() {
             words.push(text(r.detail).size(env.pick(14.0, 15.0)).ink(r.ink).into());
         }
-        let page = r.page;
+        let change = r.page.map(|page| {
+            Node::from(link(t("Değiştir", "Change"), Msg::Change(page)).id(id_of(page)).size(15.0))
+        });
         lines.push(
             row![
                 text(r.label).size(15.0).ink(Ink::Text2).width(label),
                 column(words).gap(2.0).width(FILL),
-                link(t("Değiştir", "Change"), Msg::Change(page)).id(id_of(page)).size(15.0),
+                change.unwrap_or_else(space),
             ]
             .gap(20.0)
             .items(Align::Baseline)

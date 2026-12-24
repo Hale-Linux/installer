@@ -12,7 +12,7 @@ use crate::pages::{
 };
 use crate::plan;
 use crate::splash::Splash;
-use crate::world::{Image, Leave, World};
+use crate::world::{Image, Leave, Newest, World};
 
 /// Everything that can happen.
 #[derive(Clone)]
@@ -30,6 +30,8 @@ pub enum Msg {
     /// Look at the computer again.
     Look,
     Machine(Result<Arc<Machine>, String>),
+    /// Whether the internet has a newer system than the medium.
+    Newest(Newest),
     /// The plan of an installation nobody watches, and its language.
     Plan(Result<(Secret, Lang), String>),
     Place(place::Msg),
@@ -57,6 +59,18 @@ pub enum Seen {
     Failed,
 }
 
+/// A medium that carries the system asks whether the internet has a newer one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Newer {
+    /// Nobody asked yet, or there was no internet.
+    Unasked,
+    Asking,
+    Answered(Newest),
+}
+
+/// How often to ask when nobody can tell: the network may only just have come up.
+const QUESTIONS: u8 = 3;
+
 pub struct Installer {
     world: Arc<dyn World>,
     /// Where the checks look for names that are taken.
@@ -64,6 +78,7 @@ pub struct Installer {
     pub page: Page,
     pub seen: Seen,
     pub image: Image,
+    pub newer: Newer,
     pub place: place::State,
     pub net: network::State,
     pub disk: disk::State,
@@ -84,6 +99,8 @@ pub struct Installer {
     changing: bool,
     /// Where to go once the computer was looked at again.
     after_look: Option<Page>,
+    /// How often the internet was asked for a newer system.
+    asked: u8,
     /// Nobody sits here: where the plan lies, and what comes at the end.
     auto: Option<Auto>,
 }
@@ -93,6 +110,7 @@ impl Installer {
     pub fn new(world: Arc<dyn World>, files: Files, lang: Lang) -> Self {
         Self {
             image: world.image(),
+            newer: Newer::Unasked,
             world,
             files,
             page: Page::Place,
@@ -112,6 +130,7 @@ impl Installer {
             splash: Splash::default(),
             changing: false,
             after_look: None,
+            asked: 0,
             auto: None,
         }
     }
@@ -152,6 +171,27 @@ impl Installer {
         self.machine()?.disks.get(self.disk.at)
     }
 
+    /// The system that is installed: the one of the medium, unless there is a newer one.
+    #[must_use]
+    pub fn chosen_image(&self) -> &Image {
+        match &self.newer {
+            Newer::Answered(Newest::Newer { image, .. }) => image,
+            _ => &self.image,
+        }
+    }
+
+    /// Asks for a newer system as soon as there is internet; nobody waits for the answer.
+    fn seek_newer(&mut self, cx: &Cx<Msg>) {
+        let open = matches!(self.newer, Newer::Unasked | Newer::Answered(Newest::Unknown));
+        if !open || !self.image.is_here() || !self.net.is_online() || self.asked == QUESTIONS {
+            return;
+        }
+        self.asked += 1;
+        self.newer = Newer::Asking;
+        let image = self.image.clone();
+        self.ask(cx, Msg::Newest(Newest::Unknown), move |world| Msg::Newest(world.newest(&image)));
+    }
+
     /// The pages in their order, as far as they are needed here.
     fn way(&self) -> Vec<Page> {
         let mut way =
@@ -182,6 +222,7 @@ impl Installer {
         eprintln!("page: {}", format!("{page:?}").to_lowercase());
         self.page = page;
         self.visit += 1;
+        self.seek_newer(cx);
         cx.unfocus();
         match page {
             Page::Place => self.place.opened(cx),
@@ -264,6 +305,7 @@ impl Installer {
                 self.memo.found(&machine);
                 self.lock.found(&machine);
                 self.seen = Seen::Machine(machine);
+                self.seek_newer(cx);
                 match self.page {
                     Page::Look => match self.after_look.take() {
                         Some(page) => self.go(page, cx),
@@ -311,7 +353,15 @@ impl Installer {
         self.ask(cx, lost, move |world| {
             // The engine only takes a disk that was shown before.
             Msg::Plan(world.probe().and_then(|machine| {
-                auto::complete(&world.fetch(&address)?, &world.image(), &machine)
+                let plan = world.fetch(&address)?;
+                let mut image = world.image();
+                if image.is_here()
+                    && machine.network.online
+                    && let Newest::Newer { image: newer, .. } = world.newest(&image)
+                {
+                    image = newer;
+                }
+                auto::complete(&plan, &image, &machine)
             }))
         });
         self.go(Page::Look, cx);
@@ -338,7 +388,7 @@ impl Installer {
 
     /// Hands the plan to the engine.
     fn start_work(&mut self, plan: Secret, cx: &mut Cx<Msg>) {
-        self.work = work::State::new(cx.now(), self.image.is_here());
+        self.work = work::State::new(cx.now(), self.chosen_image().is_here());
         self.go(Page::Work, cx);
         let sender = cx.sender();
         self.world
@@ -391,6 +441,7 @@ impl App for Installer {
         match msg {
             Msg::Next => self.next(cx),
             Msg::Back => self.back(cx),
+            Msg::Newest(answer) => self.newer = Newer::Answered(answer),
             Msg::Change(page) => {
                 self.changing = true;
                 self.go(page, cx);

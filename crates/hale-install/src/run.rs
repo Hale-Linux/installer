@@ -85,7 +85,7 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     let problems = check::choices(plan, &e.live);
     refuse(e, &problems)?;
     let password_hash = configure::password_hash(e, plan)?;
-    let found = image::find(e, &plan.image)?;
+    let found = image::choose(e, &plan.image)?;
     let apps_size = Catalogue::built_in().download_size(&plan.apps);
     e.report.set_shares(Shares::new(found.size, found.here, apps_size, plan.apps.len()));
 
@@ -147,7 +147,7 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     // The loader for old computers needs a partition of its own and sectors of 512 bytes; next to
     // another system it would also write to the start of the disk.
     let loader = if layout.erase && layout.sector == 512 { Loader::Both } else { Loader::Later };
-    system::install(e, plan, &found, &devices, loader)?;
+    let found = system::install(e, plan, found, &devices, loader)?;
     let deployment = configure::deployment(e)?;
     if loader == Loader::Later {
         e.go_on()?;
@@ -307,6 +307,9 @@ fn clean_up(e: &mut Engine<'_>, trace: &Trace) -> Text {
 #[cfg(test)]
 #[path = "run_failure_tests.rs"]
 mod failure_tests;
+#[cfg(test)]
+#[path = "spare_tests.rs"]
+mod spare_tests;
 #[cfg(test)]
 #[path = "run_tests.rs"]
 mod tests;

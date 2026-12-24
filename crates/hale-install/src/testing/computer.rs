@@ -430,6 +430,8 @@ impl Computer {
             "lsblk" => Some(self.blocks()),
             "sfdisk" => Some(self.table(&last)),
             "skopeo" => Some(Reply::Text(MANIFEST.into())),
+            // The rule for signatures has nothing against the image.
+            "ostree" => Some(Reply::Text(String::new())),
             "df" => Some(Reply::Text(format!("    Avail\n{}\n", self.esp_room))),
             "mount" => {
                 let device = &cmd.args[cmd.args.len() - 2];

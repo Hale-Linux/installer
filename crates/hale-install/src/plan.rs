@@ -116,12 +116,31 @@ pub struct Memo {
     pub model: String,
 }
 
-#[derive(Clone, Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Image {
     pub source: String,
     pub target: String,
     pub insecure: bool,
+    /// What is installed when `source` cannot be had: the image on the medium.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spare: Option<Spare>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Spare {
+    pub source: String,
+    pub insecure: bool,
+}
+
+impl Image {
+    /// The spare as an image of its own. What the installed system follows stays the same.
+    #[must_use]
+    pub fn spare(&self) -> Option<Self> {
+        let Spare { source, insecure } = self.spare.clone()?;
+        Some(Self { source, insecure, target: self.target.clone(), spare: None })
+    }
 }
 
 impl Plan {

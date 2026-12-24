@@ -24,6 +24,10 @@ pub trait World: Send + Sync + 'static {
     /// Which system is installed, and from where.
     fn image(&self) -> Image;
 
+    /// Whether the internet has a newer system than the medium, which carries `image`. Ends after a
+    /// while without an answer.
+    fn newest(&self, image: &Image) -> Newest;
+
     /// The networks around, and whether the internet can be reached already.
     fn around(&self) -> Around;
 
@@ -53,12 +57,35 @@ pub struct Image {
     pub target: String,
     #[serde(default)]
     pub insecure: bool,
+    /// The system on the medium, for when `source` cannot be had.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spare: Option<Spare>,
+}
+
+pub use hale_install::plan::Spare;
+
+/// What the question for a newer system came to.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(tag = "state", rename_all = "lowercase")]
+pub enum Newest {
+    /// This one, with so many bytes to download.
+    Newer { image: Image, bytes: u64 },
+    /// The medium has the newest.
+    Same,
+    /// Nobody could tell.
+    #[default]
+    Unknown,
 }
 
 impl Default for Image {
     fn default() -> Self {
         const PUBLISHED: &str = "ghcr.io/hale-linux/hale:45";
-        Self { source: format!("docker://{PUBLISHED}"), target: PUBLISHED.into(), insecure: false }
+        Self {
+            source: format!("docker://{PUBLISHED}"),
+            target: PUBLISHED.into(),
+            insecure: false,
+            spare: None,
+        }
     }
 }
 

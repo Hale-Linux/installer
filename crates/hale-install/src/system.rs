@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use crate::boot;
 use crate::engine::{Done, Engine, Stop};
 use crate::files::Files;
-use crate::image::{Found, Trouble, registries};
+use crate::image::{self, Found, Trouble, registries};
 use crate::messages as say;
 use crate::plan::Plan;
 use crate::probe::online;
@@ -21,6 +21,8 @@ const ATTEMPTS: u32 = 6;
 const QUESTIONS: u32 = 180;
 /// A download is dead when for so long nothing arrives and nothing is written.
 const STALLED: Duration = Duration::from_secs(300);
+/// The same when the medium carries a system that can be installed instead.
+const STALLED_WITH_SPARE: Duration = Duration::from_secs(60);
 /// How often to count what has arrived. It means to look at every process.
 const COUNT: Duration = Duration::from_secs(1);
 
@@ -36,16 +38,19 @@ pub enum Loader {
 pub fn install(
     e: &mut Engine<'_>,
     plan: &Plan,
-    found: &Found,
+    mut found: Found,
     devices: &Devices,
     loader: Loader,
-) -> Done {
+) -> Done<Found> {
     prepare(e)?;
+    let mut spare = plan.image.spare().filter(|_| !found.here);
+    let mut again = false;
     let mut attempt = 1;
     loop {
-        let cmd = command(e, plan, found, devices, loader, attempt > 1);
-        let why = match pull(e, &cmd, found, &devices.disk) {
-            Ok(()) => return Ok(()),
+        let cmd = command(e, plan, &found, devices, loader, again);
+        let patience = if spare.is_some() { STALLED_WITH_SPARE } else { STALLED };
+        let why = match pull(e, &cmd, &found, &devices.disk, patience) {
+            Ok(()) => return Ok(found),
             Err(RunError::Cancelled) => return Err(Stop::Cancelled),
             Err(why) => why,
         };
@@ -53,6 +58,17 @@ pub fn install(
             RunError::Stopped => Trouble::Connection,
             why => Trouble::of(&why.to_string()),
         };
+        again = true;
+        // What the medium carries is there at once; the newer one comes with the first update.
+        if trouble != Trouble::Full
+            && let Some(spare) = spare.take()
+        {
+            e.log.line(&format!("bootc: {why}"));
+            e.log.line("the newer system did not arrive; the one on the medium is installed");
+            found = image::find(e, &spare, None)?;
+            e.report.say(&arriving(&found));
+            continue;
+        }
         if trouble != Trouble::Connection || attempt == ATTEMPTS {
             return Err(e.fail(trouble.text(), &format!("bootc: {why}")));
         }
@@ -112,7 +128,7 @@ fn command(
         // The layers that arrived before the connection was lost stay and are not loaded again.
         cmd = cmd.args(["--replace", "alongside"]);
     }
-    if plan.image.insecure {
+    if found.insecure {
         cmd = cmd.env("CONTAINERS_REGISTRIES_CONF", registries());
     }
     // Our settings are still to be written, so the file system is closed later, by us.
@@ -125,7 +141,13 @@ pub fn arriving(found: &Found) -> Text {
     if found.here { say::writing() } else { say::downloading() }
 }
 
-fn pull(e: &mut Engine<'_>, cmd: &Cmd, found: &Found, disk: &str) -> Result<(), RunError> {
+fn pull(
+    e: &mut Engine<'_>,
+    cmd: &Cmd,
+    found: &Found,
+    disk: &str,
+    patience: Duration,
+) -> Result<(), RunError> {
     let (total, arriving) = (found.size, arriving(found));
     let live = e.live.clone();
     let counters = format!("/sys/class/block/{}/stat", disk.trim_start_matches("/dev/"));
@@ -156,7 +178,7 @@ fn pull(e: &mut Engine<'_>, cmd: &Cmd, found: &Found, disk: &str) -> Result<(), 
                     let disk = live.read(&counters).unwrap_or_default();
                     if bytes >= total {
                         stage = (Piece::Deploy, Instant::now());
-                    } else if pulse.is_gone(Instant::now(), bytes, disk) {
+                    } else if pulse.is_gone(Instant::now(), bytes, disk, patience) {
                         return Flow::Stop;
                     }
                 }
@@ -188,12 +210,12 @@ impl Pulse {
         Self { seen: (0, String::new()), since: now }
     }
 
-    fn is_gone(&mut self, now: Instant, bytes: u64, disk: String) -> bool {
+    fn is_gone(&mut self, now: Instant, bytes: u64, disk: String, patience: Duration) -> bool {
         let seen = (bytes, disk);
         if seen != self.seen {
             *self = Self { seen, since: now };
         }
-        now.duration_since(self.since) > STALLED
+        now.duration_since(self.since) > patience
     }
 }
 

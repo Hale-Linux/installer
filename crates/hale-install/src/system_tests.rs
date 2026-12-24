@@ -59,7 +59,13 @@ fn reads_how_much_is_missing() {
 
 #[test]
 fn a_medium_that_brings_the_system_downloads_nothing() {
-    let found = |here: bool| Found { source: String::new(), size: 1, door: String::new(), here };
+    let found = |here: bool| Found {
+        source: String::new(),
+        size: 1,
+        door: String::new(),
+        here,
+        insecure: here,
+    };
     assert_eq!(arriving(&found(true)), say::writing());
     assert_eq!(arriving(&found(false)), say::downloading());
 }
@@ -69,11 +75,11 @@ fn a_download_is_dead_only_when_the_disk_rests_too() {
     let begin = Instant::now();
     let at = |seconds: u64| begin + Duration::from_secs(seconds);
     let mut pulse = Pulse::new(begin);
-    assert!(!pulse.is_gone(at(0), 5, "1 2 3".into()));
+    assert!(!pulse.is_gone(at(0), 5, "1 2 3".into(), STALLED));
     // Everything has arrived, but the disk is still busy with it.
-    assert!(!pulse.is_gone(at(200), 5, "1 2 4".into()));
-    assert!(!pulse.is_gone(at(499), 5, "1 2 4".into()));
-    assert!(pulse.is_gone(at(501), 5, "1 2 4".into()));
+    assert!(!pulse.is_gone(at(200), 5, "1 2 4".into(), STALLED));
+    assert!(!pulse.is_gone(at(499), 5, "1 2 4".into(), STALLED));
+    assert!(pulse.is_gone(at(501), 5, "1 2 4".into(), STALLED));
     // Bytes alone are enough, too.
-    assert!(!pulse.is_gone(at(502), 6, "1 2 4".into()));
+    assert!(!pulse.is_gone(at(502), 6, "1 2 4".into(), STALLED));
 }

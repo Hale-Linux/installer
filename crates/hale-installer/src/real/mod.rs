@@ -13,7 +13,7 @@ use hale_install::runner::{Answer, Cmd, Runner, System};
 use hale_ui::Secret;
 
 use crate::machine::Machine;
-use crate::world::{Access, Around, Image, Leave, Refusal, Tell, World};
+use crate::world::{Access, Around, Image, Leave, Newest, Refusal, Tell, World};
 
 /// Where the address of the system can stand, first one first.
 const IMAGE: [&str; 2] = ["/run/hale/image.json", "/etc/hale/image.json"];
@@ -60,6 +60,19 @@ impl World for Real {
             image.ok()
         });
         found.unwrap_or_default()
+    }
+
+    fn newest(&self, image: &Image) -> Newest {
+        let ask = || -> Result<Newest, String> {
+            let question = serde_json::to_string(image).map_err(|e| e.to_string())?;
+            let cmd = Cmd::look(&self.engine.to_string_lossy()).arg("newest").script(question);
+            let answer = runner().call(&cmd).map_err(|e| e.to_string())?;
+            serde_json::from_str(&answer.text).map_err(|e| e.to_string())
+        };
+        ask().unwrap_or_else(|why| {
+            eprintln!("the question for a newer system: {why}");
+            Newest::Unknown
+        })
     }
 
     fn around(&self) -> Around {

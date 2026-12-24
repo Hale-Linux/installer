@@ -9,7 +9,7 @@ use hale_installer::auto::Auto;
 use hale_installer::machine::{Disk, Gpu, Machine, Network, Part, Region};
 use hale_installer::pages::work;
 use hale_installer::world::{
-    Access, Around, Guard, Image, Job, Leave, Line, Net, News, Refusal, Tell, World,
+    Access, Around, Guard, Image, Job, Leave, Line, Net, Newest, News, Refusal, Spare, Tell, World,
 };
 use hale_ui::headless::Stage;
 use hale_ui::{Code, Lang, Options, Secret, Words, t};
@@ -21,6 +21,7 @@ pub struct Play {
     pub around: Mutex<Around>,
     pub join: Mutex<Result<bool, Refusal>>,
     pub image: Image,
+    pub newest: Mutex<Newest>,
     pub log: Mutex<Result<String, Refusal>>,
     pub plan: Mutex<Result<String, String>>,
     pub joined: Mutex<Vec<(String, Guard, String, bool)>>,
@@ -41,6 +42,10 @@ impl World for Play {
 
     fn image(&self) -> Image {
         self.image.clone()
+    }
+
+    fn newest(&self, _: &Image) -> Newest {
+        self.newest.lock().unwrap().clone()
     }
 
     fn around(&self) -> Around {
@@ -198,6 +203,7 @@ impl Play {
             machine: Mutex::new(Ok(machine)),
             join: Mutex::new(Ok(true)),
             image: Image::default(),
+            newest: Mutex::default(),
             log: Mutex::new(Ok("DISKIM".into())),
             plan: Mutex::new(Err("none".into())),
             joined: Mutex::default(),
@@ -213,8 +219,24 @@ impl Play {
             source: "docker://127.0.0.1:5000/hale-linux/hale:45".into(),
             target: "ghcr.io/hale-linux/hale:45".into(),
             insecure: true,
+            spare: None,
         };
         self
+    }
+
+    /// The large medium, and the internet has a newer system.
+    pub fn with_newer(self) -> Self {
+        let play = self.with_image();
+        *play.newest.lock().unwrap() = Newest::Newer {
+            image: Image {
+                source: format!("docker://ghcr.io/hale-linux/hale@sha256:{}", "ab".repeat(32)),
+                insecure: false,
+                spare: Some(Spare { source: play.image.source.clone(), insecure: true }),
+                ..play.image.clone()
+            },
+            bytes: 1_450_000_000,
+        };
+        play
     }
 
     pub fn offline(self) -> Self {

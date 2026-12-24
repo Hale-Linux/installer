@@ -171,6 +171,24 @@ fn applications_memo_and_image() {
     assert_eq!(key("openai", "a b"), ["memo.api_key"]);
     assert_eq!(wrong(|p| p["memo"]["mode"] = "x".into()), ["memo.mode"]);
     assert_eq!(wrong(|p| p["memo"]["model"] = "a b".into()), ["memo.model"]);
+    let service = |id: &str| {
+        let id = id.to_owned();
+        wrong(move |p| p["memo"] = json!({"mode": "subscription", "service": id}))
+    };
+    assert_eq!(service("codex"), [""; 0]);
+    assert_eq!(service(""), ["memo.service"]);
+    assert_eq!(service("nobody"), ["memo.service"]);
+    let agents = |ids: Value| wrong(move |p| p["memo"]["agents"] = ids);
+    assert_eq!(agents(json!([])), [""; 0]);
+    assert_eq!(agents(json!(["claude-code", "opencode"])), [""; 0]);
+    assert_eq!(agents(json!(["claude-code", "--all"])), ["memo.agents"]);
+    assert_eq!(agents(json!(["opencode", "opencode"])), ["memo.agents"]);
+    let spare = |source: &str| {
+        let source = source.to_owned();
+        wrong(move |p| p["image"]["spare"] = json!({"source": source, "insecure": true}))
+    };
+    assert_eq!(spare("docker://127.0.0.1:5000/hale-linux/hale:45"), [""; 0]);
+    assert_eq!(spare("docker://registry.example.net/hale:45"), ["image.spare"]);
     assert_eq!(wrong(|p| p["image"]["source"] = "oci:/x".into()), ["image.source"]);
     assert_eq!(wrong(|p| p["image"]["target"] = "x y".into()), ["image.target"]);
     // Without encryption only from the medium itself or from a computer in the same house.

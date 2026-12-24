@@ -15,6 +15,7 @@ pub mod lock;
 pub mod log;
 pub mod menu;
 pub mod messages;
+pub mod newest;
 pub mod out;
 pub mod plan;
 pub mod podman;

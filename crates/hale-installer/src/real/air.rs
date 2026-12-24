@@ -303,6 +303,7 @@ mod tests {
             source: source.into(),
             target: String::new(),
             insecure,
+            spare: None,
         };
         assert_eq!(
             door(&image("docker://10.0.2.2:5000/hale:45", true)),
