@@ -42,6 +42,6 @@ impl Installer {
     /// The installation failed. Whatever stopped the newer system would stop it again and again, so
     /// the next try takes the one of the medium; the summary offers the newer one all the same.
     pub(super) fn try_the_medium_next(&mut self) {
-        self.medium |= self.image.is_here() && !self.chosen_image().is_here();
+        self.medium |= self.image.is_here() && !self.work.here;
     }
 }

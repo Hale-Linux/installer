@@ -296,12 +296,18 @@ fn after_a_failure_the_next_try_takes_the_medium() {
     assert_eq!(s.plan()["image"]["spare"]["insecure"], true);
 }
 
-/// It was the medium that failed. The cable was plugged in only then.
+/// It was the medium that failed. The cable was plugged in only then, or the answer came late.
 #[test]
 fn after_a_failure_of_the_medium_the_newer_one_is_still_wanted() {
     let mut s = Scene::small(new_computer().with_newer().offline());
     s.to(Page::Network).click("without").start().ended(Some(1));
     s.world.machine.lock().unwrap().as_mut().unwrap().network.online = true;
+    s.click("action").shows("İnternetteki daha yeni sürüm");
+
+    let world = new_computer().with_newer();
+    let newer = std::mem::take(&mut *world.newest.lock().unwrap());
+    let mut s = Scene::small(world);
+    s.start().send(Msg::Newest(newer)).ended(Some(1));
     s.click("action").shows("İnternetteki daha yeni sürüm");
 }
 

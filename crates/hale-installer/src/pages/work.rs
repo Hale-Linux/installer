@@ -26,7 +26,7 @@ pub struct State {
     pace: Pace,
     begin: f64,
     /// The medium carries the system: nothing is downloaded for it.
-    here: bool,
+    pub here: bool,
     /// Something was written to the disk already, as far as anybody can tell.
     pub touched: bool,
     /// What the engine said last about how it ended.
