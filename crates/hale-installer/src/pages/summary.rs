@@ -1,0 +1,185 @@
+//! Everything once more, and the one moment that counts.
+
+use hale_ui::prelude::*;
+
+use super::disk::Mode;
+use super::{Page, question, quiet};
+use crate::app::{Installer, Msg};
+use crate::words::{list, size};
+
+/// How long the action is held, in milliseconds.
+pub const HOLD: f32 = 2000.0;
+
+struct Row {
+    page: Page,
+    label: Words,
+    value: Words,
+    detail: Words,
+    ink: Ink,
+}
+
+fn rows(app: &Installer) -> Vec<Row> {
+    let row = |page, label, value, detail| Row { page, label, value, detail, ink: Ink::Text2 };
+    let mut rows = Vec::new();
+    if let Some(disk) = app.chosen_disk() {
+        let there = disk.contents();
+        let whole = size(disk.size);
+        let locked = |words: Words| {
+            if app.lock.on {
+                t(format!("{}, şifreli", words.tr), format!("{}, encrypted", words.en))
+            } else {
+                words
+            }
+        };
+        let name =
+            t(format!("{}, {}", disk.name(), whole.tr), format!("{}, {}", disk.name(), whole.en));
+        let mut first = row(Page::Disk, t("Disk", "Disk"), locked(name), Words::default());
+        match (app.disk.mode(Some(disk)), disk.space()) {
+            (Mode::Alongside, Some(space)) => {
+                let free = size(space.size);
+                first.detail = t(
+                    format!("{} boş yere kurulur, {} olduğu gibi kalır.", free.tr, there.tr),
+                    format!("Goes into {} of free space, {} stays as it is.", free.en, there.en),
+                );
+            }
+            _ if there.is_empty() => {
+                first.detail =
+                    t("Diskin tamamı silinir ve kullanılır.", "The whole disk is erased and used.");
+                first.ink = Ink::Orange;
+            }
+            _ => {
+                first.detail = t(
+                    format!("Tümü silinir: {}.", there.tr),
+                    format!("All of it is erased: {}.", there.en),
+                );
+                first.ink = Ink::Red;
+            }
+        }
+        rows.push(first);
+    }
+    let (language, keyboard, zone) =
+        (app.place.language(), app.place.keyboard().name(), app.place.zone());
+    rows.push(row(
+        Page::Place,
+        t("Dil", "Language"),
+        t(
+            format!("{}, {} klavye", language.name, keyboard.tr),
+            format!("{}, {} keyboard", language.name, keyboard.en),
+        ),
+        t(format!("Saat {} saatine göre", zone.city.tr), format!("Clock set to {}", zone.city.en)),
+    ));
+    let person = &app.person;
+    let login = if person.autologin {
+        t("açılışta şifre sorulmaz", "no password at the start")
+    } else {
+        t("açılışta şifre sorulur", "asks for the password at the start")
+    };
+    rows.push(row(
+        Page::Person,
+        t("Hesap", "Account"),
+        format!("{} ({})", person.full_name.trim(), person.account).into(),
+        t(
+            format!("Bilgisayarın adı {}, {}", person.computer, login.tr),
+            format!("The computer is called {}, {}", person.computer, login.en),
+        ),
+    ));
+    let names = app.apps.names();
+    let apps = match names.len() {
+        0 => t("Hiçbiri", "None"),
+        1..=4 => list(&names.iter().map(|n| (*n).into()).collect::<Vec<_>>()),
+        n => {
+            let first = names[..3].join(", ");
+            t(format!("{first} ve {} uygulama daha", n - 3), format!("{first} and {} more", n - 3))
+        }
+    };
+    let (download, _) = app.apps.sizes();
+    let down = size(download);
+    let when = match (names.is_empty(), app.image.is_here() && !app.net.is_online()) {
+        (true, _) => Words::default(),
+        (false, true) => {
+            t("İlk internet bağlantısında kurulur", "Installed with the first internet connection")
+        }
+        (false, false) => t(format!("{} iner", down.tr), format!("{} to download", down.en)),
+    };
+    rows.push(row(Page::Apps, t("Uygulamalar", "Applications"), apps, when));
+    rows.push(row(Page::Memo, "Memo".into(), app.memo.told(), Words::default()));
+    rows
+}
+
+#[must_use]
+pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
+    let label = env.pick(130.0, 190.0);
+    let mut lines: Vec<Node<Msg>> = Vec::new();
+    for (n, r) in rows(app).into_iter().enumerate() {
+        if n > 0 {
+            lines.push(rule());
+        }
+        let mut words: Vec<Node<Msg>> =
+            vec![text(r.value).size(env.pick(16.0, 18.0)).medium().lines(1).into()];
+        if !r.detail.is_empty() {
+            words.push(text(r.detail).size(env.pick(14.0, 15.0)).ink(r.ink).into());
+        }
+        let page = r.page;
+        lines.push(
+            row![
+                text(r.label).size(15.0).ink(Ink::Text2).width(label),
+                column(words).gap(2.0).width(FILL),
+                link(t("Değiştir", "Change"), Msg::Change(page)).id(id_of(page)).size(15.0),
+            ]
+            .gap(20.0)
+            .items(Align::Baseline)
+            .width(FILL)
+            .pad_xy(0.0, env.pick(9.0, 14.0)),
+        );
+    }
+    let body = col![
+        question(
+            env,
+            t("Kurmaya hazır", "Ready to install"),
+            t(
+                "Şu ana kadar diske hiçbir şey yazılmadı.",
+                "Nothing has been written to the disk so far."
+            ),
+        ),
+        column(lines).width(FILL).max_width(1100.0),
+    ]
+    .gap(env.pick(18.0, 32.0));
+    let held = env.held("action");
+    let (state, words) = if held > 0.0 {
+        (
+            RingState::Closing(held),
+            t("Tut, halka kapanınca başlar", "Keep holding, it starts when the ring closes"),
+        )
+    } else {
+        (RingState::Waiting, t("Enter’ı iki saniye basılı tut", "Hold Enter for two seconds"))
+    };
+    page(body)
+        .title(t("Hale kurulumu", "Installing Hale"))
+        .top(
+            row![key_cap("Esc"), text(t("geri", "back")).size(14.0).ink(Ink::Text2)]
+                .gap(8.0)
+                .items(Align::Center),
+        )
+        .horizon(
+            horizon(state)
+                .word(words)
+                .ring_size(env.pick(48.0, 64.0))
+                .right(quiet(link(t("Geri", "Back"), Msg::Back).id("back")))
+                .right(
+                    action(t("Basılı tut ve kur", "Hold to install"), Msg::Start)
+                        .hold(HOLD)
+                        .icon(Icon::Return),
+                ),
+        )
+        .into()
+}
+
+fn id_of(page: Page) -> &'static str {
+    match page {
+        Page::Disk => "change-disk",
+        Page::Place => "change-place",
+        Page::Person => "change-person",
+        Page::Apps => "change-apps",
+        _ => "change-memo",
+    }
+}

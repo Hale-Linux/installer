@@ -1,0 +1,424 @@
+//! The way through the pages, played with keys as a person would.
+
+mod common;
+
+use common::*;
+use hale_installer::pages::Page;
+use hale_installer::world::{Around, Guard, Leave, Line, Refusal};
+use hale_ui::{Code, t};
+
+fn new_computer() -> Play {
+    Play::new(laptop(vec![empty_disk()]))
+}
+
+fn beside_windows() -> Play {
+    Play::new(laptop(vec![stick(), windows_disk()]))
+}
+
+fn page(scene: &Scene) -> Page {
+    scene.stage.app().page
+}
+
+#[test]
+fn enter_leads_through_every_page() {
+    let mut s = Scene::small(new_computer());
+    s.shows("Hangi dili konuşuyorsun?");
+    s.enter().shows("Hale nereye kurulsun?");
+    s.enter().shows("Disk şifrelensin mi?");
+    s.enter().shows("Seni tanıyalım");
+    s.person().shows("Hangi uygulamalar gelsin?");
+    s.enter().shows("Memo ile tanış");
+    s.enter().shows("Kurmaya hazır");
+    assert!(s.world.plans.lock().unwrap().is_empty(), "nothing may start before the last question");
+    s.hold(2100.0).shows("Hale kuruluyor");
+    let plan = s.plan();
+    assert_eq!(plan["version"], 1);
+    assert_eq!(plan["language"], "tr");
+    assert_eq!(plan["locale"], "tr_TR.UTF-8");
+    assert_eq!(plan["timezone"], "Europe/Istanbul");
+    assert_eq!(plan["keyboard"]["layout"], "tr");
+    assert_eq!(
+        (&plan["disk"]["mode"], &plan["disk"]["path"]),
+        (&"erase".into(), &"/dev/nvme0n1".into())
+    );
+    assert_eq!(plan["disk"]["encrypt"], false);
+    assert_eq!(plan["user"]["name"], "isil");
+    assert_eq!(plan["user"]["full_name"], "Işıl Güneş");
+    assert_eq!(plan["user"]["password"], "mavi kapı");
+    assert_eq!(plan["user"]["autologin"], false);
+    assert_eq!(plan["hostname"], "hale");
+    assert_eq!(plan["apps"], serde_json::json!(["org.mozilla.firefox"]));
+    assert_eq!(plan["memo"]["mode"], "free");
+    assert_eq!(plan["image"]["source"], "docker://ghcr.io/hale-linux/hale:45");
+    // The engine reads every plan the pages can write.
+    let read = hale_install::plan::Plan::read(plan.to_string().as_bytes());
+    assert!(read.is_ok());
+}
+
+#[test]
+fn a_short_press_starts_nothing() {
+    let mut s = Scene::small(new_computer());
+    s.to_summary().shows("Enter’ı iki saniye basılı tut");
+    s.enter().enter();
+    s.hold(1500.0).shows("Tut, halka kapanınca başlar");
+    s.stage.release(Code::Enter);
+    s.stage.advance(1000.0);
+    assert_eq!(page(&s), Page::Summary);
+    assert!(s.world.plans.lock().unwrap().is_empty());
+}
+
+/// The Enter that finished the page before is still down when the summary appears.
+#[test]
+fn a_key_that_stays_down_does_not_count() {
+    let mut s = Scene::small(new_computer());
+    s.enter().enter().enter().person().enter();
+    s.stage.hold(Code::Enter);
+    s.stage.advance(4000.0);
+    assert_eq!(page(&s), Page::Summary);
+    assert!(s.world.plans.lock().unwrap().is_empty());
+}
+
+#[test]
+fn answers_stay_when_somebody_goes_back() {
+    let mut s = Scene::small(new_computer());
+    s.to_summary();
+    s.times(Code::Escape, 3).shows("Işıl Güneş").shows("isil");
+    s.times(Code::Escape, 3).shows("Hangi dili konuşuyorsun?");
+    s.enter().enter().enter();
+    s.click("action")
+        .click("action")
+        .click("action")
+        .shows("Kurmaya hazır")
+        .shows("Işıl Güneş (isil)");
+}
+
+#[test]
+fn one_answer_can_be_changed_from_the_summary() {
+    let mut s = Scene::small(new_computer());
+    s.to_summary();
+    s.click("change-memo")
+        .shows("Memo ile tanış")
+        .press(Code::End)
+        .enter()
+        .shows("Kurmaya hazır")
+        .shows("Sonra karar ver");
+    // The disk page is followed by its encryption.
+    s.click("change-disk")
+        .enter()
+        .shows("Disk şifrelensin mi?")
+        .press(Code::Escape)
+        .shows("Hale nereye kurulsun?");
+    s.enter()
+        .press(Code::Down)
+        .press(Code::Tab)
+        .write("elma armut")
+        .enter()
+        .write("elma armut")
+        .enter();
+    s.shows("Kurmaya hazır").shows("şifreli");
+    s.click("change-apps").press(Code::Escape).shows("Kurmaya hazır");
+    s.hold(2100.0);
+    let plan = s.plan();
+    assert_eq!(
+        (&plan["disk"]["encrypt"], &plan["disk"]["passphrase"]),
+        (&true.into(), &"elma armut".into())
+    );
+    assert_eq!(plan["memo"]["mode"], "later");
+}
+
+#[test]
+fn windows_stays_unless_somebody_says_otherwise() {
+    let mut s = Scene::small(beside_windows());
+    s.enter().shows("Hiçbir şey silinmez.").shows("Windows 11");
+    s.enter().enter().person().enter().enter().shows("olduğu gibi kalır").hold(2100.0);
+    let disk = s.plan()["disk"].clone();
+    assert_eq!(disk["mode"], "alongside");
+    assert_eq!(
+        (disk["start"].as_u64(), disk["size"].as_u64()),
+        (Some(621_000_000_000), Some(378_000_000_000))
+    );
+
+    let mut s = Scene::small(beside_windows());
+    s.enter()
+        .press(Code::Tab)
+        .press(Code::Down)
+        .shows("Silinecek: Windows 11, Belgeler ve 3 bölüm daha.");
+    s.enter()
+        .enter()
+        .person()
+        .enter()
+        .enter()
+        .shows("Tümü silinir: Windows 11, Belgeler ve 3 bölüm daha.")
+        .hold(2100.0);
+    let disk = s.plan()["disk"].clone();
+    assert_eq!((&disk["mode"], disk["start"].as_u64()), (&"erase".into(), Some(0)));
+}
+
+#[test]
+fn a_disk_with_data_but_no_partitions_does_not_look_empty() {
+    let mut s = Scene::small(Play::new(laptop(vec![archive()])));
+    s.enter()
+        .shows("Üzerinde: Arşiv")
+        .shows("Silinecek: Arşiv.")
+        .hides("Üzerinde bir şey görünmüyor");
+}
+
+#[test]
+fn without_a_disk_nobody_gets_on() {
+    let mut s = Scene::small(Play::new(laptop(vec![stick()])));
+    s.enter().shows("Kurulum bu diskten çalışıyor.").enter();
+    assert_eq!(page(&s), Page::Disk);
+    // Somebody plugs one in.
+    *s.world.machine.lock().unwrap() = Ok(laptop(vec![stick(), empty_disk()]));
+    s.click("again").enter().shows("Disk şifrelensin mi?");
+}
+
+#[test]
+fn wireless_with_a_password() {
+    let mut s = Scene::small(new_computer().offline());
+    s.enter().shows("İnternete bağlan").shows("8 adımın 2’ncisi");
+    // Enter in the list asks for the password first.
+    s.enter().write("modem şifresi");
+    *s.world.join.lock().unwrap() = Err(Refusal::WrongPassword);
+    s.enter().shows("Şifre kabul edilmedi.");
+    *s.world.join.lock().unwrap() = Ok(true);
+    s.write("!").enter().shows("Hale nereye kurulsun?");
+    let joined = s.world.joined.lock().unwrap().clone();
+    let last = joined.last().unwrap();
+    assert_eq!(
+        (last.0.as_str(), last.1, last.2.as_str(), last.3),
+        ("Işıl’ın evi", Guard::Password, "modem şifresi!", false)
+    );
+    s.press(Code::Escape)
+        .shows("“Işıl’ın evi” ağına bağlısın.")
+        .enter()
+        .shows("Hale nereye kurulsun?");
+}
+
+#[test]
+fn an_open_or_a_hidden_network() {
+    let mut s = Scene::small(new_computer().offline());
+    *s.world.join.lock().unwrap() = Ok(false);
+    s.enter().times(Code::Down, 2).enter().shows("internete ulaşılamıyor");
+    assert_eq!(page(&s), Page::Network);
+    *s.world.join.lock().unwrap() = Ok(true);
+    s.press(Code::End)
+        .press(Code::Tab)
+        .write("Gizli ağ")
+        .press(Code::Tab)
+        .write("sekiz harf")
+        .enter();
+    s.shows("Hale nereye kurulsun?");
+    let joined = s.world.joined.lock().unwrap().clone();
+    assert_eq!((joined[0].0.as_str(), joined[0].1), ("Kafe Çınar", Guard::Open));
+    assert_eq!(
+        (joined[1].0.as_str(), joined[1].1, joined[1].3),
+        ("Gizli ağ", Guard::Password, true)
+    );
+}
+
+#[test]
+fn a_cable_is_noticed() {
+    let mut s = Scene::small(new_computer().offline());
+    s.enter().shows("İnternete bağlan");
+    *s.world.around.lock().unwrap() = Around { online: true, cable: true, ..Around::default() };
+    s.stage.advance(9000.0);
+    s.shows("Kablo ile bağlısın.").enter().shows("Hale nereye kurulsun?");
+}
+
+#[test]
+fn the_large_medium_needs_no_internet() {
+    let mut s = Scene::small(new_computer().with_image().offline());
+    s.enter()
+        .shows("kurmak için internet gerekmez")
+        .click("without")
+        .shows("Hale nereye kurulsun?");
+    s.enter()
+        .enter()
+        .person()
+        .enter()
+        .enter()
+        .shows("İlk internet bağlantısında kurulur")
+        .hold(2100.0);
+    assert_eq!(s.plan()["image"]["insecure"], true);
+    s.line(Line {
+        step: "system".into(),
+        state: "progress".into(),
+        overall: 0.3,
+        bytes: 1,
+        total: 5,
+        text: t("Sistem indiriliyor", "Downloading the system"),
+        ..Line::default()
+    });
+    s.shows("Sistem diske yazılıyor").hides("indiriliyor");
+
+    // And without any network card Enter is enough.
+    let mut s = Scene::small(new_computer().with_image().offline());
+    *s.world.around.lock().unwrap() = Around::default();
+    s.enter().shows("İnternetsiz devam et").enter().shows("Hale nereye kurulsun?");
+}
+
+#[test]
+fn the_person_is_asked_until_it_fits() {
+    let mut s = Scene::small(new_computer());
+    s.enter().enter().enter();
+    s.enter().shows("Adını yaz");
+    s.write("Çağrı Şen").shows("cagri").enter();
+    s.write("abc").enter();
+    assert_eq!(page(&s), Page::Person, "too short");
+    s.write("def1234").enter().write("başka").enter().shows("İkisi aynı değil.");
+    s.times(Code::Backspace, 5).write("abcdef1234").enter().shows("Hangi uygulamalar gelsin?");
+}
+
+#[test]
+fn applications_are_counted_together() {
+    let mut s = Scene::small(new_computer());
+    s.enter().enter().enter().person().shows("1 uygulama");
+    s.press(Code::Right).press(Code::Down).press(Code::Space).shows("2 uygulama");
+    s.press(Code::Left).press(Code::Down).press(Code::Right).press(Code::Space).shows("3 uygulama");
+    s.enter().enter().hold(2100.0);
+    assert_eq!(s.plan()["apps"].as_array().unwrap().len(), 3);
+}
+
+#[test]
+fn a_key_for_memo() {
+    let mut s = Scene::small(new_computer());
+    s.enter()
+        .enter()
+        .enter()
+        .person()
+        .enter()
+        .press(Code::Down)
+        .enter()
+        .shows("Hangi anahtarı kullanacaksın?");
+    s.enter().shows("Anahtar boş.");
+    s.write("sk-ant-0123456789")
+        .enter()
+        .shows("Kurmaya hazır")
+        .hides("sk-ant-0123456789")
+        .hold(2100.0);
+    let memo = s.plan()["memo"].clone();
+    assert_eq!((&memo["mode"], &memo["api_key"]), (&"key".into(), &"sk-ant-0123456789".into()));
+    assert!(!memo["provider"].as_str().unwrap().is_empty());
+}
+
+#[test]
+fn other_languages_bring_their_keyboard() {
+    let mut s = Scene::small(new_computer());
+    s.times(Code::Down, 2).shows("Which language do you speak?").shows("German").shows("Berlin");
+    // A keyboard of one's own stays, whatever the language.
+    s.click("keyboard")
+        .write("dvor")
+        .enter()
+        .shows("English (Dvorak)")
+        .press(Code::Escape)
+        .press(Code::Escape);
+    s.click("language").times(Code::Home, 1).shows("Türkçe").shows("İngilizce (Dvorak)");
+    s.to_summary().hold(2100.0);
+    assert_eq!(s.plan()["keyboard"], serde_json::json!({ "layout": "us", "variant": "dvorak" }));
+}
+
+#[test]
+fn a_list_can_be_left_without_a_choice() {
+    let mut s = Scene::small(new_computer());
+    s.click("zone").write("tokyo").shows("Japonya").press(Code::Escape).shows("İstanbul, Türkiye");
+    s.click("zone").write("tokyo").enter().shows("Tokyo, Japonya");
+}
+
+#[test]
+fn escape_on_the_first_page_asks_before_the_computer_goes_off() {
+    let mut s = Scene::small(new_computer());
+    s.press(Code::Escape)
+        .shows("Bilgisayar kapansın mı?")
+        .press(Code::Escape)
+        .shows("Hangi dili konuşuyorsun?");
+    s.press(Code::Escape).enter();
+    assert_eq!(*s.world.left.lock().unwrap(), [Leave::PowerOff]);
+}
+
+#[test]
+fn progress_never_goes_back() {
+    let mut s = Scene::small(new_computer());
+    s.start().shows("Başlıyor");
+    let at = |overall, text: &str| Line {
+        step: "system".into(),
+        state: "progress".into(),
+        overall,
+        text: t(text.to_owned(), ""),
+        ..Line::default()
+    };
+    s.line(at(0.4, "Sistem indiriliyor")).shows("40").shows("Sistem indiriliyor");
+    s.line(at(0.2, "")).shows("40").shows("Sistem indiriliyor");
+    // The keys that led here do nothing any more.
+    s.press(Code::Escape).enter().press(Code::Space);
+    assert_eq!(page(&s), Page::Work);
+    s.news("finish", "done", 1.0, t("Hale kuruldu.", "Hale is installed.")).ended(Some(0));
+    s.shows("Hale kuruldu").enter();
+    assert_eq!(*s.world.left.lock().unwrap(), [Leave::Restart]);
+}
+
+#[test]
+fn a_failure_is_explained_and_can_be_tried_again() {
+    let mut s = Scene::small(new_computer());
+    s.start().news("system", "failed", 0.3, t("Bağlantı koptu. Disk değişti.", "")).ended(Some(1));
+    s.shows("Kurulum tamamlanmadı").shows("Bağlantı koptu. Disk değişti.");
+    s.click("save").shows("DISKIM üzerinde");
+    *s.world.log.lock().unwrap() = Err(Refusal::NoStick);
+    s.click("save").shows("Yazılabilecek bir USB bellek bulunamadı.");
+    // The disk looks different now, so it is looked at again.
+    *s.world.machine.lock().unwrap() = Ok(laptop(vec![archive()]));
+    s.click("action")
+        .shows("Kurmaya hazır")
+        .shows("Tümü silinir: Arşiv.")
+        .shows("Işıl Güneş (isil)");
+    s.hold(2100.0).shows("Hale kuruluyor");
+    assert_eq!(s.world.plans.lock().unwrap().len(), 2);
+}
+
+#[test]
+fn an_engine_that_dies_leaves_a_sentence() {
+    let mut s = Scene::small(new_computer());
+    s.start().ended(None).shows("Diske hiçbir şey yazılmadı.");
+    let mut s = Scene::small(new_computer());
+    s.start()
+        .news("system", "progress", 0.3, t("Sistem indiriliyor", ""))
+        .ended(None)
+        .shows("yarıda durdu");
+}
+
+#[test]
+fn a_computer_that_cannot_be_read() {
+    let play = new_computer();
+    *play.machine.lock().unwrap() = Err("lsblk is gone".into());
+    let mut s = Scene::small(play);
+    s.enter().shows("Bilgisayara bakılamadı");
+    *s.world.machine.lock().unwrap() = Ok(laptop(vec![empty_disk()]));
+    s.enter().shows("Hale nereye kurulsun?");
+}
+
+#[test]
+fn nobody_has_to_sit_there() {
+    let play = new_computer();
+    *play.plan.lock().unwrap() =
+        Ok(r#"{"version":1,"language":"en","disk":{"path":"/dev/vda"}}"#.into());
+    let mut s = Scene::unattended(play, "quiet hale.auto=/run/plan.json hale.auto.end=restart");
+    s.shows("Installing Hale");
+    assert_eq!(
+        (&s.plan()["disk"]["path"], &s.plan()["image"]["target"]),
+        (&"/dev/vda".into(), &"ghcr.io/hale-linux/hale:45".into())
+    );
+    s.news("system", "failed", 0.1, t("", "It broke.")).ended(Some(1)).shows("It broke.");
+    // Trying again means the same plan.
+    s.enter().shows("Installing Hale");
+    assert_eq!(s.world.plans.lock().unwrap().len(), 2);
+    s.ended(Some(0)).shows("Hale is installed");
+    s.stage.advance(3500.0);
+    assert_eq!(*s.world.left.lock().unwrap(), [Leave::Restart]);
+}
+
+#[test]
+fn a_plan_that_never_comes_leaves_the_pages() {
+    let mut s = Scene::unattended(new_computer(), "hale.auto=http://10.0.2.2/plan.json");
+    s.shows("Hangi dili konuşuyorsun?");
+    s.to_summary().shows("Kurmaya hazır");
+}

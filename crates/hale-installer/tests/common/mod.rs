@@ -1,0 +1,340 @@
+//! A computer that does not exist, for playing the pages through.
+#![allow(dead_code)]
+
+use std::sync::{Arc, Mutex};
+
+use hale_install::files::Files;
+use hale_installer::app::{Installer, Msg};
+use hale_installer::auto::Auto;
+use hale_installer::machine::{Disk, Gpu, Machine, Network, Part, Region};
+use hale_installer::pages::work;
+use hale_installer::world::{
+    Access, Around, Guard, Image, Job, Leave, Line, Net, News, Refusal, Tell, World,
+};
+use hale_ui::headless::Stage;
+use hale_ui::{Code, Lang, Options, Secret, Words, t};
+use serde_json::Value;
+
+/// What the pretend computer answers, and what it was asked to do.
+pub struct Play {
+    pub machine: Mutex<Result<Machine, String>>,
+    pub around: Mutex<Around>,
+    pub join: Mutex<Result<bool, Refusal>>,
+    pub image: Image,
+    pub log: Mutex<Result<String, Refusal>>,
+    pub plan: Mutex<Result<String, String>>,
+    pub joined: Mutex<Vec<(String, Guard, String, bool)>>,
+    pub plans: Mutex<Vec<String>>,
+    pub left: Mutex<Vec<Leave>>,
+    tell: Mutex<Option<Tell>>,
+}
+
+impl World for Play {
+    /// At once, so that nothing depends on the speed of the computer that runs the test.
+    fn spawn(&self, job: Job) {
+        job();
+    }
+
+    fn probe(&self) -> Result<Machine, String> {
+        self.machine.lock().unwrap().clone()
+    }
+
+    fn image(&self) -> Image {
+        self.image.clone()
+    }
+
+    fn around(&self) -> Around {
+        self.around.lock().unwrap().clone()
+    }
+
+    fn join(&self, to: &Access) -> Result<bool, Refusal> {
+        self.joined.lock().unwrap().push((
+            to.name.clone(),
+            to.guard,
+            to.password.reveal().into(),
+            to.hidden,
+        ));
+        let answer = *self.join.lock().unwrap();
+        let mut around = self.around.lock().unwrap();
+        around.online = answer == Ok(true);
+        around.joined = answer.is_ok().then(|| to.name.clone());
+        answer
+    }
+
+    fn clock(&self, zone: &str) -> Option<String> {
+        Some(if zone == "Europe/Istanbul" { "05:31" } else { "03:31" }.into())
+    }
+
+    fn install(&self, plan: Secret, tell: Tell) {
+        self.plans.lock().unwrap().push(plan.reveal().into());
+        *self.tell.lock().unwrap() = Some(tell);
+    }
+
+    fn save_log(&self) -> Result<String, Refusal> {
+        self.log.lock().unwrap().clone()
+    }
+
+    fn fetch(&self, _: &str) -> Result<Secret, String> {
+        self.plan.lock().unwrap().clone().map(Secret::new)
+    }
+
+    fn leave(&self, how: Leave) {
+        self.left.lock().unwrap().push(how);
+    }
+}
+
+fn part(path: &str, size: u64, fs: &str, label: &str, os: &str) -> Part {
+    Part { path: path.into(), size, fs: fs.into(), label: label.into(), os: os.into() }
+}
+
+const GB: u64 = 1_000_000_000;
+
+/// An empty disk in a new laptop that is connected already.
+pub fn empty_disk() -> Disk {
+    Disk {
+        path: "/dev/nvme0n1".into(),
+        model: "Samsung SSD 980 PRO 1TB".into(),
+        size: 1000 * GB,
+        usable: true,
+        ..Disk::default()
+    }
+}
+
+/// Windows with room beside it.
+pub fn windows_disk() -> Disk {
+    Disk {
+        path: "/dev/nvme0n1".into(),
+        model: "WD_BLACK SN850X 1000GB".into(),
+        size: 1000 * GB,
+        usable: true,
+        parts: vec![
+            part("/dev/nvme0n1p1", GB / 5, "vfat", "SYSTEM", ""),
+            part("/dev/nvme0n1p2", GB / 60, "", "", ""),
+            part("/dev/nvme0n1p3", 420 * GB, "ntfs", "", "Windows 11"),
+            part("/dev/nvme0n1p4", 200 * GB, "ntfs", "Belgeler", ""),
+            part("/dev/nvme0n1p5", GB, "ntfs", "", ""),
+        ],
+        free: vec![Region { start: 621 * GB, size: 378 * GB }],
+        ..Disk::default()
+    }
+}
+
+/// The stick the medium is on.
+pub fn stick() -> Disk {
+    Disk {
+        path: "/dev/sda".into(),
+        model: "SanDisk Ultra".into(),
+        size: 32 * GB,
+        removable: true,
+        why_not: Some(t("Kurulum bu diskten çalışıyor.", "The installation runs from this disk.")),
+        ..Disk::default()
+    }
+}
+
+/// Somebody's archive, without partitions.
+pub fn archive() -> Disk {
+    Disk {
+        path: "/dev/sdb".into(),
+        model: "Seagate Barracuda ST4000DM004".into(),
+        size: 4000 * GB,
+        usable: true,
+        parts: vec![part("/dev/sdb", 4000 * GB, "ext4", "Arşiv", "")],
+        ..Disk::default()
+    }
+}
+
+pub fn laptop(disks: Vec<Disk>) -> Machine {
+    Machine {
+        firmware: "uefi".into(),
+        secure_boot: true,
+        memory_mb: 15_700,
+        cpu: "AMD Ryzen 7 7840U".into(),
+        gpus: vec![Gpu { vendor: "AMD".into(), name: "Radeon 780M Graphics".into() }],
+        battery: true,
+        network: Network { online: true, wired: false, wifi: true },
+        disks,
+    }
+}
+
+pub fn air() -> Around {
+    let net = |name: &str, strength, guard| Net { name: name.into(), strength, guard };
+    Around {
+        wifi: true,
+        networks: vec![
+            net("Işıl’ın evi", 92, Guard::Password),
+            net("TurkTelekom_T5G4K", 71, Guard::Password),
+            net("Kafe Çınar", 55, Guard::Open),
+            net("eduroam", 48, Guard::Account),
+            net("SUPERONLINE_WiFi_2481", 22, Guard::Newest),
+        ],
+        ..Around::default()
+    }
+}
+
+impl Play {
+    pub fn new(machine: Machine) -> Self {
+        Self {
+            around: Mutex::new(Around { online: machine.network.online, ..air() }),
+            machine: Mutex::new(Ok(machine)),
+            join: Mutex::new(Ok(true)),
+            image: Image::default(),
+            log: Mutex::new(Ok("DISKIM".into())),
+            plan: Mutex::new(Err("none".into())),
+            joined: Mutex::default(),
+            plans: Mutex::default(),
+            left: Mutex::default(),
+            tell: Mutex::default(),
+        }
+    }
+
+    /// The large medium carries the system.
+    pub fn with_image(mut self) -> Self {
+        self.image = Image {
+            source: "docker://127.0.0.1:5000/hale-linux/hale:45".into(),
+            target: "ghcr.io/hale-linux/hale:45".into(),
+            insecure: true,
+        };
+        self
+    }
+
+    pub fn offline(self) -> Self {
+        self.machine.lock().unwrap().as_mut().unwrap().network.online = false;
+        self.around.lock().unwrap().online = false;
+        self
+    }
+}
+
+/// The installer on a screen in memory.
+pub struct Scene {
+    pub world: Arc<Play>,
+    pub stage: Stage<Installer>,
+}
+
+impl Scene {
+    pub fn new(world: Play, lang: Lang, size: (u32, u32, f32)) -> Self {
+        Self::with(world, lang, size, |app| app)
+    }
+
+    /// Nobody sits here: the plan and the end come with the kernel arguments.
+    pub fn unattended(world: Play, arguments: &str) -> Self {
+        let auto = Auto::from_kernel(arguments).unwrap();
+        Self::with(world, Lang::Tr, (1024, 768, 1.0), |app| app.unattended(auto))
+    }
+
+    fn with(
+        world: Play,
+        lang: Lang,
+        (width, height, scale): (u32, u32, f32),
+        change: impl FnOnce(Installer) -> Installer,
+    ) -> Self {
+        let world = Arc::new(world);
+        let app = change(Installer::new(world.clone(), nowhere(), lang));
+        let mut stage = Stage::new(
+            app,
+            width,
+            height,
+            scale,
+            Options { lang, still: true, ..Options::default() },
+        );
+        stage.advance(600.0);
+        Self { world, stage }
+    }
+
+    pub fn small(world: Play) -> Self {
+        Self::new(world, Lang::Tr, (1024, 768, 1.0))
+    }
+
+    pub fn press(&mut self, code: Code) -> &mut Self {
+        self.stage.press(code);
+        self.stage.advance(500.0);
+        self
+    }
+
+    pub fn times(&mut self, code: Code, times: usize) -> &mut Self {
+        for _ in 0..times {
+            self.press(code);
+        }
+        self
+    }
+
+    pub fn write(&mut self, text: &str) -> &mut Self {
+        self.stage.write(text);
+        self.stage.advance(300.0);
+        self
+    }
+
+    pub fn click(&mut self, id: &str) -> &mut Self {
+        assert!(self.stage.click(id), "{id} is not on the page: {:?}", self.stage.words());
+        self.stage.advance(500.0);
+        self
+    }
+
+    pub fn send(&mut self, msg: Msg) -> &mut Self {
+        self.stage.engine().send(msg);
+        self.stage.advance(500.0);
+        self
+    }
+
+    pub fn enter(&mut self) -> &mut Self {
+        self.press(Code::Enter)
+    }
+
+    /// Fills in the page about the person.
+    pub fn person(&mut self) -> &mut Self {
+        self.write("Işıl Güneş").enter().write("mavi kapı").enter().write("mavi kapı").enter()
+    }
+
+    /// From the first page to the summary with the default answers.
+    pub fn to_summary(&mut self) -> &mut Self {
+        self.enter().enter().enter().person().enter().enter()
+    }
+
+    pub fn hold(&mut self, ms: f64) -> &mut Self {
+        self.stage.hold(Code::Enter);
+        self.stage.advance(ms);
+        self
+    }
+
+    pub fn start(&mut self) -> &mut Self {
+        self.to_summary().hold(2100.0);
+        self.stage.release(Code::Enter);
+        self.stage.advance(500.0);
+        self
+    }
+
+    /// A line of the engine.
+    pub fn news(&mut self, step: &str, state: &str, overall: f32, text: Words) -> &mut Self {
+        self.line(Line { step: step.into(), state: state.into(), overall, text, ..Line::default() })
+    }
+
+    pub fn line(&mut self, line: Line) -> &mut Self {
+        self.send(Msg::Work(work::Msg::News(News::Line(line))))
+    }
+
+    pub fn ended(&mut self, code: Option<i32>) -> &mut Self {
+        self.send(Msg::Work(work::Msg::News(News::Ended(code))))
+    }
+
+    /// The plan the engine got.
+    pub fn plan(&self) -> Value {
+        let plans = self.world.plans.lock().unwrap();
+        serde_json::from_str(plans.last().expect("the engine was not started")).unwrap()
+    }
+
+    #[track_caller]
+    pub fn shows(&mut self, text: &str) -> &mut Self {
+        assert!(self.stage.shows(text), "“{text}” is not on the page: {:?}", self.stage.words());
+        self
+    }
+
+    #[track_caller]
+    pub fn hides(&mut self, text: &str) -> &mut Self {
+        assert!(!self.stage.shows(text), "“{text}” is on the page");
+        self
+    }
+}
+
+/// A folder with nothing in it: the checks find no names that are taken.
+fn nowhere() -> Files {
+    Files::new("/nonexistent")
+}

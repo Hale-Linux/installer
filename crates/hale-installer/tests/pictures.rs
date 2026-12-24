@@ -1,0 +1,271 @@
+//! Every page as a picture, in both languages.
+//!
+//! `HALE_UI_OUT=folder cargo test -p hale-installer --test pictures` writes all of them for looking
+//! at, `HALE_UI_ACCEPT=1` keeps them as the new truth.
+
+mod common;
+
+use std::path::{Path, PathBuf};
+
+use common::*;
+use hale_installer::app::Msg;
+use hale_installer::pages::Page;
+use hale_installer::world::{Around, Line, Refusal};
+use hale_ui::{Code, Event, Lang, t};
+
+type State = (&'static str, fn() -> Play, fn(&mut Scene));
+
+fn connected() -> Play {
+    Play::new(laptop(vec![empty_disk()]))
+}
+
+fn offline() -> Play {
+    connected().offline()
+}
+
+fn with_windows() -> Play {
+    Play::new(laptop(vec![windows_disk(), stick()]))
+}
+
+fn full_of_disks() -> Play {
+    let mut machine = laptop(vec![empty_disk(), archive(), windows_disk(), stick()]);
+    machine.disks[2].free.clear();
+    machine.disks[2].path = "/dev/nvme1n1".into();
+    Play::new(machine)
+}
+
+fn downloading() -> Line {
+    Line {
+        step: "system".into(),
+        state: "progress".into(),
+        overall: 0.42,
+        bytes: 1_260_000_000,
+        total: 2_980_000_000,
+        rate: 24_300_000,
+        eta: 170,
+        text: t("Sistem indiriliyor", "Downloading the system"),
+    }
+}
+
+const STATES: &[State] = &[
+    ("01-place", connected, |_| {}),
+    ("02-place-german", connected, |s| {
+        s.times(Code::Down, 2);
+    }),
+    ("03-keyboards", connected, |s| {
+        s.click("keyboard").write("ing");
+    }),
+    ("04-zones", connected, |s| {
+        s.click("zone").write("alma");
+    }),
+    ("05-network", offline, |s| {
+        s.enter();
+    }),
+    ("06-network-wrong", offline, |s| {
+        *s.world.join.lock().unwrap() = Err(Refusal::WrongPassword);
+        s.enter().enter().write("yanlış şifre").enter();
+    }),
+    ("07-network-hidden", offline, |s| {
+        s.enter().press(Code::End).press(Code::Tab).write("Gizli ağ");
+    }),
+    (
+        "08-network-none",
+        || Play::new(laptop(vec![empty_disk()])).with_image().offline(),
+        |s| {
+            *s.world.around.lock().unwrap() = Around::default();
+            s.enter();
+        },
+    ),
+    ("09-disk-empty", connected, |s| {
+        s.enter();
+    }),
+    ("10-disk-windows", with_windows, |s| {
+        s.enter();
+    }),
+    ("11-disk-erase", with_windows, |s| {
+        s.enter().press(Code::Tab).press(Code::Down);
+    }),
+    ("12-disks", full_of_disks, |s| {
+        s.enter().press(Code::Down);
+    }),
+    (
+        "13-disk-none",
+        || Play::new(laptop(Vec::new())),
+        |s| {
+            s.enter();
+        },
+    ),
+    ("14-lock", connected, |s| {
+        s.enter().enter();
+    }),
+    ("15-lock-on", connected, |s| {
+        s.enter()
+            .enter()
+            .press(Code::Down)
+            .press(Code::Tab)
+            .write("elma-armut-ayva")
+            .enter()
+            .write("elma")
+            .enter();
+    }),
+    ("16-person", connected, |s| {
+        s.enter().enter().enter();
+    }),
+    ("17-person-filled", connected, |s| {
+        s.enter().enter().enter().write("Işıl Güneş").enter().write("mavi kapı");
+        s.stage.event(Event::Layout("TR".into()));
+    }),
+    ("18-person-wrong", connected, |s| {
+        s.enter().enter().enter().write("Kök").press(Code::Tab);
+        s.times(Code::Backspace, 3)
+            .write("root")
+            .enter()
+            .press(Code::Tab)
+            .press(Code::Tab)
+            .write("abc")
+            .enter();
+    }),
+    ("19-apps", connected, |s| {
+        s.enter().enter().enter().person();
+    }),
+    ("20-apps-more", connected, |s| {
+        s.enter()
+            .enter()
+            .enter()
+            .person()
+            .times(Code::Down, 2)
+            .press(Code::Right)
+            .press(Code::Space);
+        s.press(Code::Down).press(Code::Down).press(Code::Space);
+    }),
+    ("21-memo", connected, |s| {
+        s.enter().enter().enter().person().enter();
+    }),
+    ("22-memo-local", connected, |s| {
+        s.enter().enter().enter().person().enter().times(Code::Down, 2);
+    }),
+    ("23-memo-key", connected, |s| {
+        s.enter().enter().enter().person().enter().press(Code::Down).enter().enter();
+    }),
+    ("24-memo-model", connected, |s| {
+        s.enter().enter().enter().person().enter().times(Code::Down, 2).enter();
+    }),
+    ("25-summary", with_windows, |s| {
+        s.to_summary();
+    }),
+    ("26-summary-hold", with_windows, |s| {
+        s.enter()
+            .press(Code::Tab)
+            .press(Code::Down)
+            .enter()
+            .enter()
+            .person()
+            .enter()
+            .enter()
+            .hold(1300.0);
+    }),
+    ("27-work-start", connected, |s| {
+        s.start();
+    }),
+    ("28-work", connected, |s| {
+        s.start().line(downloading());
+        s.stage.advance(13_500.0);
+        s.line(Line { overall: 0.47, bytes: 1_500_000_000, eta: 150, ..downloading() });
+        s.stage.advance(4_000.0);
+    }),
+    ("29-done", connected, |s| {
+        s.start()
+            .line(downloading())
+            .news("finish", "done", 1.0, t("Hale kuruldu.", "Hale is installed."))
+            .ended(Some(0));
+    }),
+    ("30-failed", connected, |s| {
+        s.start().line(downloading());
+        let text = t(
+            "Bağlantı koptu ve geri gelmedi. Diskin eski içeriği silindi, kurulum yarım kaldı.",
+            "The connection was lost and did not come back. The old content of the disk was erased and the installation is not complete.",
+        );
+        s.news("system", "failed", 0.42, text).ended(Some(1));
+    }),
+    ("31-failed-saved", connected, |s| {
+        s.start().line(downloading()).ended(None).click("save");
+    }),
+    ("32-leaving", connected, |s| {
+        s.press(Code::Escape);
+    }),
+    ("33-look-failed", connected, |s| {
+        s.send(Msg::Machine(Err("lsblk".into()))).enter();
+    }),
+];
+
+const SIZES: [(&str, (u32, u32, f32)); 4] = [
+    ("1024", (1024, 768, 1.0)),
+    ("1366", (1366, 768, 1.0)),
+    ("1920", (1920, 1080, 1.0)),
+    ("3840", (3840, 2160, 2.0)),
+];
+
+fn draw(state: &State, lang: Lang, size: (u32, u32, f32)) -> Scene {
+    let mut scene = Scene::new(state.1(), lang, size);
+    state.2(&mut scene);
+    scene.stage.advance(1000.0);
+    assert!(scene.stage.is_consistent(), "{} leaves something behind", state.0);
+    scene
+}
+
+fn check(lang: Lang) {
+    let wrong: Vec<String> = std::thread::scope(|scope| {
+        let parts: Vec<_> =
+            STATES.chunks(9).map(|part| scope.spawn(move || compare(part, lang))).collect();
+        parts.into_iter().flat_map(|part| part.join().unwrap()).collect()
+    });
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+fn compare(states: &[State], lang: Lang) -> Vec<String> {
+    let out = std::env::var_os("HALE_UI_OUT").map(PathBuf::from);
+    let mut wrong = Vec::new();
+    // Drawing is slow; the large sizes are for somebody who looks at them.
+    let sizes = if out.is_some() { &SIZES[..] } else { &SIZES[..1] };
+    for state in states {
+        for (name, size) in sizes.iter().copied() {
+            let scene = draw(state, lang, size);
+            let file = format!("{}-{}-{name}.png", state.0, lang.code());
+            if let Some(out) = &out {
+                std::fs::create_dir_all(out).unwrap();
+                scene.stage.save(out.join(&file)).unwrap();
+            }
+            // The other sizes show the same words with more air around them.
+            if name == "1024" {
+                let kept = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/pictures").join(&file);
+                wrong.extend(scene.stage.compare(kept).err());
+            }
+        }
+    }
+    wrong
+}
+
+#[test]
+fn turkish_pages() {
+    check(Lang::Tr);
+}
+
+#[test]
+fn english_pages() {
+    check(Lang::En);
+}
+
+#[test]
+fn no_page_is_forgotten() {
+    // A new page needs a picture: this match stops compiling, and the list above grows.
+    let _ = |page: Page| match page {
+        Page::Place
+        | Page::Look
+        | Page::Network
+        | Page::Disk
+        | Page::Lock
+        | Page::Person
+        | Page::Apps => (),
+        Page::Memo | Page::Details | Page::Summary | Page::Work | Page::Done | Page::Failed => (),
+    };
+}

@@ -1,0 +1,28 @@
+[package]
+name = "hale-installer"
+description = "The screens of the installer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hale_installer"
+
+[[bin]]
+name = "hale-installer"
+path = "src/main.rs"
+
+[dependencies]
+hale-install = { path = "../hale-install" }
+hale-ui = { workspace = true, features = ["kms", "pointer"] }
+serde.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+hale-ui = { workspace = true, features = ["headless"] }
+
+[lints]
+workspace = true
