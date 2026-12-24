@@ -92,8 +92,8 @@
       "name": "Claude",
       "agent": "claude-code",
       "text": {
-        "tr": "Anthropic, aboneliğin yalnızca kendi programlarında kullanılmasına izin verir. Bu yüzden ilk girişten sonra Claude Code iner ve hesabına onun içinden girersin; Memo onunla çalışır.",
-        "en": "Anthropic allows the subscription in its own programs only. So Claude Code is downloaded after the first login and you sign in inside it; Memo works through it."
+        "tr": "Anthropic'in kendi programı Claude Code üzerinden çalışır. Memo onu sana sormadan kurmaz; sen yine Memo ile konuşursun.",
+        "en": "Works through Claude Code, Anthropic's own program. Memo does not install it without asking you, and you still talk to Memo."
       }
     }
   ],
@@ -102,8 +102,8 @@
       "id": "claude-code",
       "name": "Claude Code",
       "text": {
-        "tr": "Anthropic'in terminalde çalışan aracı. Claude aboneliği ya da Anthropic anahtarı ister.",
-        "en": "Anthropic's agent for the terminal. Needs a Claude subscription or an Anthropic key."
+        "tr": "Anthropic'in yardımcısı. Claude aboneliği ya da Anthropic anahtarı ister.",
+        "en": "Anthropic's own assistant. Needs a Claude subscription or an Anthropic key."
       },
       "source": "https://claude.ai/install.sh",
       "command": "claude"
@@ -112,8 +112,8 @@
       "id": "opencode",
       "name": "OpenCode",
       "text": {
-        "tr": "Açık kaynaklı, terminalde çalışan araç. Birçok sağlayıcının modelleriyle kullanılır.",
-        "en": "An open-source agent for the terminal. Works with the models of many providers."
+        "tr": "Açık kaynaklı yardımcı. Birçok şirketin modelleriyle kullanılır.",
+        "en": "An open-source assistant. Works with the models of many companies."
       },
       "source": "https://opencode.ai/v2/install",
       "command": "opencode"
@@ -122,8 +122,8 @@
       "id": "codex",
       "name": "Codex",
       "text": {
-        "tr": "OpenAI'ın terminalde çalışan aracı. ChatGPT hesabı ya da OpenAI anahtarı ister.",
-        "en": "OpenAI's agent for the terminal. Needs a ChatGPT account or an OpenAI key."
+        "tr": "OpenAI'ın yardımcısı. ChatGPT hesabı ya da OpenAI anahtarı ister.",
+        "en": "OpenAI's own assistant. Needs a ChatGPT account or an OpenAI key."
       },
       "source": "https://chatgpt.com/codex/install.sh",
       "command": "codex"
