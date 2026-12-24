@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# Plays the part of Memo that signs in: gives out an address and a code, and is content after a while.
+echo "$*" >>/run/setup
+[ "$1 $2 $4" = "login --service --state" ] || exit 2
+trap 'echo gone >>/run/setup; exit 1' TERM
+echo '{"event":"open","url":"https://auth.example.org/device","code":"7KQD-M4XRP","paste":false,"expires":"2099-01-01T00:00:00Z"}'
+until [ -e /run/phone ]; do sleep 0.3; done
+umask 077
+echo '{"files":["geheimes-zeichen"]}' >"$5/sign-in.json"
+echo '{"event":"done","account":"isil@example.org"}'

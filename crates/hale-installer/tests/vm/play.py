@@ -61,11 +61,14 @@ class Stage:
         pack.base()
         pack.systemd()
         pack.add(*(f"usr/bin/{tool}" for tool in ("date", "touch", "cp", "tee", "lsblk", "umount")), "usr/share/zoneinfo")
+        # Without it nobody learns the serial number of a disk, or what a stick is formatted with.
+        pack.add("usr/lib/udev/rules.d/60-persistent-storage.rules")
         pack.folder(args.dest)
         pack.outside(HERE / "world/engine", "usr/libexec/hale/hale-install")
         pack.outside(HERE / "world" / "probe.json", "world/probe.json", 0o644)
         for tool in ("nmcli", "curl"):
             pack.outside(HERE / "world" / tool, f"usr/bin/{tool}")
+        pack.outside(HERE / "world/setup", "usr/lib/memo/setup")
         pack.text("plan.json", json.dumps(PLAN))
         pack.link(f"{UNIT}/multi-user.target.wants/hale-installer.service", "../hale-installer.service")
         pack.module("usb_storage", "uas", "xhci_pci", "vfat", "nls_cp437", "nls_ascii", "nls_iso8859_1")
@@ -187,6 +190,25 @@ def fill_in_the_person(s):
     s.write("mav' kapi")
 
 
+def sign_in(s):
+    """To the third choice of Memo, and through its pages to the summary."""
+    s.keys("down")
+    s.keys("down")
+    s.keys("ret")
+    s.page("details")
+    s.keys("ret")
+    s.until("grep -q codex /run/setup", "the sign-in begins")
+    s.page("signin")
+    check(f"{s.name}: only root can look into its folder", s.vm.run("stat -c %a /run/hale/memo-sign-in-0") == "700")
+    s.vm.run("touch /run/phone")
+    s.until("! ls -d /run/hale/memo-sign-in-*", "nothing of the sign-in is left behind")
+    s.shot("signed-in")
+    said = s.vm.run("journalctl -b -o cat --no-pager | grep -c geheimes", check=False)
+    check(f"{s.name}: the journal does not know it", said.strip().endswith("0"))
+    s.keys("ret")
+    s.page("summary")
+
+
 def keys(args):
     """Every page with its default answer, first without a network."""
     with Stage(args, "keys") as s:
@@ -208,9 +230,12 @@ def keys(args):
             s.keys("ret")
             s.page(page)
         fill_in_the_person(s)
-        for page in ("apps", "memo", "summary"):
+        for page in ("apps", "memo"):
             s.keys("ret")
             s.page(page)
+        s.keys("f2")
+        s.shot("light")
+        sign_in(s)
         s.keys("ret")
         time.sleep(1.0)
         check("keys: a short press starts nothing", "no" == s.vm.run("test -e /run/plan.json && echo yes || echo no"))
@@ -222,6 +247,7 @@ def keys(args):
         plan = json.loads(s.read("/run/plan.json"))
         check("keys: the plan has the answers", plan["user"]["full_name"] == "Işıl Güneş" and plan["user"]["name"] == "isil")
         check("keys: the password came through", plan["user"]["password"] == "mavi kapı")
+        check("keys: the sign-in goes with the plan", plan["memo"]["state"] == {"files": ["geheimes-zeichen"]})
         check("keys: Windows stays", plan["disk"]["mode"] == "alongside" and plan["disk"]["size"] > 0)
         time.sleep(4)
         s.shot("work")
@@ -251,7 +277,8 @@ def again(args):
         time.sleep(2)
         s.shot("work")
         first, engine = s.vm.run("pidof hale-installer"), s.read("/run/engines")
-        s.vm.run(f"kill -SEGV {first}")
+        # Not SEGV: Rust looks at the first one itself and goes on when no memory was touched.
+        s.vm.run(f"kill -ABRT {first}")
         s.until(f"pidof hale-installer | grep -v -w {first}", "the pages come back")
         s.shot("after-the-crash")
         gone = s.vm.run(f"test -d /proc/{engine} && echo no || echo yes")
@@ -282,7 +309,8 @@ def broken(args):
     with Stage(args, "broken", append="hale.auto=/plan.json test.fail", extra=extra) as s:
         s.until("grep -q failed /run/said", "the engine gives up")
         s.shot("failed")
-        # The main action first, then the two links beside it.
+        # The main action first, then the switch at the top and the two links beside the action.
+        s.keys("tab")
         s.keys("tab")
         s.keys("tab")
         s.shot("save-focused")
@@ -325,9 +353,14 @@ def three_disks(args):
 
 def disks(args):
     """The real engine looks at real disks and says which one a plan may mean."""
-    with Disks(args, "disks", append="test.online", extra=three_disks(args)) as s:
+    with Disks(args, "disks", extra=three_disks(args)) as s:
         s.running()
         s.page("place")
+        s.keys("ret")
+        # The real engine sees that this machine has no network; only the pretended NetworkManager has one.
+        s.page("network")
+        s.keys("ret")
+        s.write("dogru parola")
         s.keys("ret")
         s.page("disk")
         the_right_disk(s)

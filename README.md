@@ -12,6 +12,7 @@ hale-install probe                      what this computer has
 hale-install check < plan.json          is the plan complete and possible?
 hale-install run < plan.json            install; one JSON object per line
 hale-install run --dry-run < plan.json  only print the commands
+hale-install newest < image.json        does the registry have a newer system than the medium?
 ```
 
 `run` needs root and a live system with the programs and files listed at the top of
@@ -21,6 +22,14 @@ stopped with SIGTERM.
 
 A rule for signatures on the live system (`policy.json` of containers) is obeyed: an image without the
 right signature is refused before anything is written.
+
+A medium that carries the system asks the registry for a newer one (`newest`, at most 20 seconds, beside
+the pages). A newer one goes into the plan as `image.source`, fixed to its digest, and the one on the
+medium as `image.spare`: when the first cannot be had, or its signature is refused, the spare is
+installed without an error. The summary says which one it is.
+
+After the settings are written the new system fetches the newest Memo (`hale-memo-update`, step `memo`).
+Without a network, a key or a newer one the Memo of the system stays, which is no error.
 
 `check` and `run` only accept a disk that `probe` has shown since the computer was started, and the
 plan has to repeat the `mark` of that disk (`disk.mark`): a hash of what the disk says about itself and
@@ -35,7 +44,13 @@ about the network; while an installation is running it shows no disks.
 One question per page: language and keyboard, internet (only without a connection), disk,
 encryption, person, applications, Memo, summary. Nothing is written before the summary, and there
 only after Enter or the pointer was held for two seconds. Then the ring closes with the progress of
-the engine. Enter goes on with what is chosen, Esc goes back, Tab moves on inside a page.
+the engine. Enter goes on with what is chosen, Esc goes back, Tab moves on inside a page. F2, or the
+words beside it at the top, changes between the dark and the light look; the installed system does not
+learn of it.
+
+For Memo the person chooses how it thinks and, if wanted, assistants of others. To a subscription they
+sign in with a phone, through `/usr/lib/memo/setup login`, or leave it for after the first login. What
+that leaves is kept in memory and goes to the engine as `memo.state`; no log and no debug output has it.
 
 `hale-installer.service` shows them on the first terminal of the medium, in place of a login screen
 (`Alias=display-manager.service`, which makes the boot screen hand over its picture). Should the
@@ -60,7 +75,7 @@ Rust 1.90 or newer.
 ```
 make build                      build/hale-install and build/hale-installer
 make check                      format, lints and all tests, without root or network
-make pictures                   every page in both languages and four sizes: build/pictures
+make pictures                   every page in both languages, both looks and four sizes: build/pictures
 make install DESTDIR=… PREFIX=/usr
 cargo test -- --ignored flathub compare data/apps.json with Flathub
 ```
@@ -78,16 +93,16 @@ restart, with an engine that only pretends; its scene `medium` does it on the re
 | `…/probe/`, `check.rs` | looking at the computer, checking the plan |
 | `…/seen.rs`, `lock.rs` | which disk a name means, and whose turn it is with the disks |
 | `…/layout.rs`, `storage.rs` | partitions, encryption, file systems |
-| `…/image.rs`, `system.rs` | the image in the registry and its signature, `bootc install` and its progress |
+| `…/newest.rs`, `image.rs`, `system.rs` | whether there is a newer system, the image in the registry and its signature, `bootc install` and its progress |
 | `…/boot.rs`, `menu.rs` | boot loader, firmware entry, other systems in the menu |
-| `…/configure.rs`, `apps.rs` | settings for the first start, applications from Flathub |
+| `…/configure.rs`, `memo_update.rs`, `apps.rs` | settings for the first start, the newest Memo, applications from Flathub |
 | `…/messages.rs` | every sentence a person can read, in Turkish and in English |
 | `…/testing/` | a computer that exists only in memory, for the tests |
-| `data/apps.json` | the applications the installer offers |
+| `data/apps.json`, `memo.json` | the applications the installer offers; Memo’s choices, a copy of `data/setup.json` in `memo-package` |
 | `crates/hale-installer/src/app.rs`, `pages/` | the state of the screens and the way through them, one file for each page |
 | `…/plan.rs` | the answers, written down for the engine |
-| `…/world.rs`, `real/` | what is outside: the engine, NetworkManager, a USB stick |
-| `…/data/zones.txt`, `memo.json` | places with their time zone; Memo’s choices, a copy of `data/setup.json` in `memo-package` |
+| `…/world.rs`, `real/` | what is outside: the engine, NetworkManager, the sign-in of Memo, a USB stick |
+| `…/data/zones.txt` | places with their time zone |
 
 `data/apps.json`: `download` and `installed` are the bytes of the application itself. `needs` names
 parts in `shared` that several applications use and that are loaded once; for the size of a
