@@ -365,7 +365,7 @@ fn subscription(app: &Installer, env: &Env) -> Node<All> {
             "Bir sonraki sayfada telefonunla girersin. İstersen sonraya bırakabilirsin.",
             "You sign in with your phone on the next page. You can also leave it for later.",
         )
-    } else if service.during_install {
+    } else if app.sign.is_possible(service) {
         t(
             "Şu an internet yok. Bu yüzden hesabına masaüstüne ilk girişinden sonra girersin.",
             "There is no internet right now, so you sign in after your first login to the desktop.",

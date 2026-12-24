@@ -79,6 +79,10 @@ impl World for Real {
         })
     }
 
+    fn can_sign_in(&self) -> bool {
+        signin::works(signin::PROGRAM.as_ref())
+    }
+
     fn sign_in(&self, service: &str, tell: TellSignIn) -> Box<dyn Signing> {
         Box::new(signin::start(signin::PROGRAM.as_ref(), signin::PLACE.as_ref(), service, tell))
     }

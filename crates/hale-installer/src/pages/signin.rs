@@ -15,6 +15,8 @@ use crate::world::{Door, SignIn, SignInNews, Signing};
 
 #[derive(Clone)]
 pub enum Msg {
+    /// Whether the medium can do it.
+    Possible(bool),
     /// From the sign-in with this number; an earlier one has nothing to say any more.
     News(u32, SignInNews),
     Typed(Secret),
@@ -40,6 +42,8 @@ enum Stage {
 
 #[derive(Default)]
 pub struct State {
+    /// The medium can do it. Until that is known nothing is promised.
+    possible: bool,
     stage: Stage,
     /// The id of the service all of this is about.
     service: String,
@@ -50,6 +54,12 @@ pub struct State {
 }
 
 impl State {
+    /// Whether somebody can sign in to this service here, once there is internet.
+    #[must_use]
+    pub fn is_possible(&self, service: &Service) -> bool {
+        self.possible && service.during_install
+    }
+
     /// The account and what Memo needs, once somebody signed in to this service.
     #[must_use]
     pub fn done(&self, service: &str) -> Option<(&str, &SignIn)> {
@@ -118,6 +128,7 @@ fn start(app: &mut Installer, service: &str, cx: &Cx<All>) {
 pub fn update(app: &mut Installer, msg: Msg, cx: &mut Cx<All>) {
     let state = &mut app.sign;
     match msg {
+        Msg::Possible(possible) => state.possible = possible,
         Msg::News(turn, news) => {
             if turn == state.turn && state.running.is_some() {
                 state.heard(news);
@@ -233,20 +244,20 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         }
         Stage::Failed(why) => {
             beside = again(t("Yeniden dene", "Try again"));
-            let why = if why.is_empty() {
-                t("Bağlantı kurulamadı.", "There was no connection.")
-            } else {
-                why.clone()
-            };
-            col![
-                heading(t("Giriş olmadı", "The sign-in did not work")).size(26.0),
-                text(why).size(16.0).max_width(env.pick(640.0, 800.0)),
+            let mut told: Vec<Node<All>> =
+                vec![heading(t("Giriş olmadı", "The sign-in did not work")).size(26.0).into()];
+            if !why.is_empty() {
+                let most = env.pick(640.0, 800.0);
+                told.push(text(why.clone()).size(16.0).max_width(most));
+            }
+            told.push(
                 quiet_text(t(
                     "Yeniden deneyebilir ya da sonraya bırakabilirsin; Memo ilk girişinden sonra yeniden sorar.",
                     "Try again or leave it for later; Memo asks again after your first login.",
-                )),
-            ]
-            .gap(10.0)
+                ))
+                .into(),
+            );
+            column(told).gap(10.0)
         }
     };
     let mut foot = Foot::new(app, go);

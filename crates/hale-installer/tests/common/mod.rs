@@ -23,6 +23,8 @@ pub struct Play {
     pub join: Mutex<Result<bool, Refusal>>,
     pub image: Image,
     pub newest: Mutex<Newest>,
+    /// The medium has the program for signing in.
+    pub signs_in: bool,
     /// Tells the screens how signing in goes.
     pub sign_in: Mutex<Option<TellSignIn>>,
     /// Which service was asked, what was typed, and `gone` when nobody wanted it any more.
@@ -70,6 +72,10 @@ impl World for Play {
 
     fn newest(&self, _: &Image) -> Newest {
         self.newest.lock().unwrap().clone()
+    }
+
+    fn can_sign_in(&self) -> bool {
+        self.signs_in
     }
 
     fn sign_in(&self, service: &str, tell: TellSignIn) -> Box<dyn Signing> {
@@ -262,6 +268,7 @@ impl Play {
             join: Mutex::new(Ok(true)),
             image: Image::default(),
             newest: Mutex::default(),
+            signs_in: true,
             sign_in: Mutex::default(),
             signing: Arc::default(),
             log: Mutex::new(Ok("DISKIM".into())),
@@ -299,6 +306,11 @@ impl Play {
             bytes: 1_450_000_000,
         };
         play
+    }
+
+    /// A medium that was made without the program for signing in.
+    pub fn without_sign_in(self) -> Self {
+        Self { signs_in: false, ..self }
     }
 
     pub fn offline(self) -> Self {

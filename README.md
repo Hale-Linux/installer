@@ -65,8 +65,9 @@ The pictures come from `/usr/share/hale/avatars` (`index.json` and PNG files, re
 them the page is left out.
 
 For Memo the person chooses how it thinks and, if wanted, assistants of others. To a subscription they
-sign in with a phone, through `/usr/lib/memo/setup login`, or leave it for after the first login. What
-that leaves is kept in memory and goes to the engine as `memo.state`; no log and no debug output has it.
+sign in with a phone, through `/usr/lib/memo/setup login`, or leave it for after the first login. A medium
+without that program (part `memo-package-medium`), or one that cannot run it, only offers the latter. What the
+sign-in leaves is kept in memory and goes to the engine as `memo.state`; no log and no debug output has it.
 
 `hale-installer.service` shows them on the first terminal of the medium, in place of a login screen
 (`Alias=display-manager.service`, which makes the boot screen hand over its picture). Should the

@@ -85,7 +85,9 @@ fn signing_in_can_always_wait() {
 #[test]
 fn signing_in_can_be_tried_again() {
     let mut s = at_sign_in();
-    s.hears(SignInNews::Failed(Words::default())).shows("Bağlantı kurulamadı").click("again");
+    // Nobody knows why, so nobody says that it was the connection.
+    s.hears(SignInNews::Failed(Words::default())).shows("Giriş olmadı").hides("Bağlantı");
+    s.click("again");
     s.shows("Giriş adresi alınıyor").door().signed_in().shows("Giriş yapıldı").click("again");
     // The first account is forgotten as soon as another one is wanted.
     s.enter().shows("ilk girişten sonra girersin");
@@ -122,6 +124,23 @@ fn without_internet_signing_in_comes_later() {
     s.times(Code::Down, 2).enter().shows("internet yok").enter();
     s.shows("Kurmaya hazır").shows("ilk girişten sonra girersin");
     assert!(asked(&s).is_empty());
+}
+
+#[test]
+fn a_medium_that_cannot_sign_in_does_not_promise_it() {
+    for world in [new_computer(), new_computer().with_image().offline()] {
+        let mut s = Scene::small(world.without_sign_in());
+        if !s.world.around.lock().unwrap().online {
+            s.to(Page::Network).click("without");
+        }
+        s.to(Page::Memo).times(Code::Down, 2).enter().shows("ChatGPT");
+        // The internet has nothing to do with it.
+        s.shows("masaüstüne ilk girişinden sonra")
+            .hides("Bir sonraki sayfada")
+            .hides("internet yok");
+        s.enter().shows("Kurmaya hazır").shows("ilk girişten sonra girersin");
+        assert!(asked(&s).is_empty());
+    }
 }
 
 #[test]

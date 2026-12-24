@@ -62,6 +62,21 @@ impl Drop for Login {
     }
 }
 
+/// Whether the program is on this medium and runs there. Without a question it only says how it is used.
+pub fn works(program: &Path) -> bool {
+    let quiet = Stdio::null;
+    let end = Command::new(program).stdin(quiet()).stdout(quiet()).stderr(quiet()).status();
+    // From 126 on it is not the program that speaks: something it needs is missing.
+    let works = matches!(&end, Ok(end) if end.code().is_some_and(|code| code < 126));
+    if !works {
+        eprintln!(
+            "signing in for Memo comes after the first login: {}: {end:?}",
+            program.display()
+        );
+    }
+    works
+}
+
 /// Starts the program and returns at once.
 pub fn start(program: &Path, place: &Path, service: &str, tell: TellSignIn) -> Login {
     static COUNT: AtomicU32 = AtomicU32::new(0);
@@ -244,6 +259,23 @@ echo '{"event":"done","account":null}'"#,
         drop(std::mem::replace(&mut played.login, gone));
         assert_eq!(played.next(), SignInNews::Failed(Words::default()));
         assert_eq!(played.left(), 0);
+    }
+
+    #[test]
+    fn a_medium_that_cannot_do_it_is_noticed() {
+        // As the real one does without a question: it runs, and ends with an error.
+        assert!(works("/bin/false".as_ref()));
+        assert!(!works("/nowhere/setup".as_ref()));
+        let place = std::env::temp_dir().join(format!("hale-signin-{}-works", std::process::id()));
+        std::fs::create_dir_all(&place).unwrap();
+        let program = place.join("setup");
+        // The first is what the loader says when the medium lacks a library.
+        for text in ["#!/bin/sh\nexit 127\n", "#!/nowhere/loader\n", "#!/bin/sh\nkill -9 $$\n"] {
+            std::fs::write(&program, text).unwrap();
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+            assert!(!works(&program), "{text}");
+        }
+        std::fs::remove_dir_all(&place).unwrap();
     }
 
     #[test]

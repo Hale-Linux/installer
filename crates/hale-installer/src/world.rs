@@ -31,6 +31,9 @@ pub trait World: Send + Sync + 'static {
     /// while without an answer.
     fn newest(&self, image: &Image) -> Newest;
 
+    /// Whether the medium has the program for signing in, and can run it.
+    fn can_sign_in(&self) -> bool;
+
     /// Signs in to a subscription with a second device. `tell` gets the news until
     /// [`SignInNews::Done`] or [`SignInNews::Failed`]; dropping what comes back gives up.
     fn sign_in(&self, service: &str, tell: TellSignIn) -> Box<dyn Signing>;

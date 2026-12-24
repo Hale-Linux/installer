@@ -203,7 +203,7 @@ impl Installer {
     /// Whether the person can sign in to the chosen subscription right now, with a second device.
     #[must_use]
     pub fn signs_in_here(&self) -> bool {
-        self.net.is_online() && self.memo.service().is_some_and(|s| s.during_install)
+        self.net.is_online() && self.memo.service().is_some_and(|s| self.sign.is_possible(s))
     }
 
     /// Asks for a newer system as soon as there is internet; nobody waits for the answer.
@@ -372,6 +372,8 @@ impl App for Installer {
         let keyboard = self.place.keyboard();
         cx.set_keyboard(keyboard.layout, keyboard.variant);
         self.ask(cx, Msg::Portraits(Vec::new()), |world| Msg::Portraits(world.pictures()));
+        let possible = |yes| Msg::Sign(signin::Msg::Possible(yes));
+        self.ask(cx, possible(false), move |world| possible(world.can_sign_in()));
         self.look(cx);
         self.go(self.page, cx);
     }
