@@ -7,9 +7,8 @@ use super::tests::{
     install, look, plan, position,
 };
 use super::*;
-use crate::boot::ESP;
 use crate::storage::MAPPING;
-use crate::testing::{Computer, Reply, STRAY, Trap, bare, is_bootc};
+use crate::testing::{Computer, Reply, Trap, bare, is_bootc};
 
 /// Runs an installation again and again and lets each command go wrong once. Answers how often
 /// the installation came to a good end all the same.

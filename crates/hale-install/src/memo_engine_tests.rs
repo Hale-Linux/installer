@@ -78,7 +78,8 @@ fn nobody_else_waits_for_it() {
 
 #[test]
 fn whatever_goes_wrong_it_comes_later() {
-    let replies: [(fn() -> Reply, &str); 3] = [
+    type Way = (fn() -> Reply, &'static str);
+    let replies: [Way; 3] = [
         (|| lines(&[HALF, r#"{"event":"failed","code":"offline"}"#]), "offline"),
         (|| Reply::Fail("usage: setup login".into()), "usage"),
         (|| lines(&["not json"]), "later"),
