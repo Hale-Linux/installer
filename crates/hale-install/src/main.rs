@@ -19,7 +19,7 @@ use hale_install::report::{LOG, Report};
 use hale_install::run::{self, End};
 use hale_install::runner::{Runner, System};
 use hale_install::text::Text;
-use hale_install::{lock, messages, newest, podman, storage, target};
+use hale_install::{lock, memo_engine, messages, newest, podman, storage, target};
 
 const USAGE: &str = "\
 Puts Hale on a disk. Made for the installer's screens, see CONTRACTS.md, chapter 5.
@@ -29,6 +29,7 @@ Puts Hale on a disk. Made for the installer's screens, see CONTRACTS.md, chapter
   hale-install newest < image.json        is there a newer system than the one on the medium?
   hale-install run < plan.json            install; one JSON object per line
   hale-install run --dry-run < plan.json  only print the commands
+  hale-install skip                       leave the step `engine`; Memo fetches it later by itself
 ";
 
 fn main() {
@@ -43,6 +44,13 @@ fn main() {
         ["probe"] => probe(),
         ["check"] => check(),
         ["newest"] => newest(),
+        ["skip"] => match memo_engine::skip(&Files::new("/")) {
+            Ok(()) => 0,
+            Err(why) => {
+                eprintln!("{why}");
+                1
+            }
+        },
         ["run"] => install(false),
         ["run", "--dry-run"] => install(true),
         [target::COMMAND, ..] => {

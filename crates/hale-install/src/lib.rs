@@ -14,6 +14,7 @@ pub mod layout;
 pub mod lock;
 pub mod log;
 pub mod memo;
+pub mod memo_engine;
 pub mod memo_update;
 pub mod menu;
 pub mod messages;

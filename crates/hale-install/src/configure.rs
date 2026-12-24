@@ -27,6 +27,8 @@ struct FirstBoot<'a> {
     timezone: &'a str,
     keyboard: &'a Keyboard,
     user: User<'a>,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    look: &'a str,
     hostname: &'a str,
     apps: &'a [String],
     memo: Memo<'a>,
@@ -38,6 +40,8 @@ struct User<'a> {
     full_name: &'a str,
     password_hash: &'a str,
     autologin: bool,
+    #[serde(skip_serializing_if = "str::is_empty")]
+    picture: &'a str,
 }
 
 #[derive(Serialize)]
@@ -101,7 +105,9 @@ pub fn write_firstboot(
             full_name: plan.user.full_name.trim(),
             password_hash,
             autologin: plan.user.autologin,
+            picture: &plan.user.picture,
         },
+        look: &plan.look,
         hostname: &plan.hostname,
         apps,
         memo: Memo {

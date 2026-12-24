@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::{frame, question, quiet};
+use super::stage::{Foot, on_sheet};
 use crate::app::{Installer, Msg as All};
 use crate::machine::{Disk, Kind, Machine};
 use crate::words::{list, size};
@@ -68,6 +68,15 @@ impl State {
     }
 }
 
+/// Nobody has to be asked: there is one disk inside the computer and nothing to be seen on it. The last
+/// page says what happens to it, and there it can still be changed.
+#[must_use]
+pub fn is_clear(disks: &[Disk]) -> bool {
+    let mut usable = disks.iter().filter(|d| d.usable);
+    let (one, more) = (usable.next(), usable.next());
+    one.is_some_and(|d| !d.removable && d.contents().is_empty()) && more.is_none()
+}
+
 pub fn refuse(app: &mut Installer) -> Option<&'static str> {
     app.chosen_disk().is_none_or(|d| !d.usable).then_some("disks")
 }
@@ -78,10 +87,9 @@ const ROW: f32 = 68.0;
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let title = t("Hale nereye kurulsun?", "Where should Hale go?");
-    let again = quiet(link(t("Yeniden bak", "Look again"), All::Look).id("again"));
+    let again = || link(t("Yeniden bak", "Look again"), All::Look).id("again").size(16.0);
     let Some(disk) = app.chosen_disk() else {
-        let body = col![
-            question(env, title, Words::default()),
+        let body = Node::from(
             note(
                 Tone::Care,
                 t("Bu bilgisayarda disk görünmüyor.", "No disk can be seen in this computer."),
@@ -90,15 +98,9 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
                     "If the disk is new, check its cables. On some laptops a setting in the BIOS called “RAID” or “VMD” hides the disk; with “AHCI” it can be seen.",
                 ),
             ),
-        ]
-        .gap(env.pick(22.0, 36.0));
-        return frame(
-            app,
-            env,
-            body,
-            vec![again],
-            action(t("Devam", "Continue"), All::Next).enabled(false).into(),
         );
+        let main = action(t("Devam", "Continue"), All::Next).enabled(false);
+        return on_sheet(app, env, Foot::new(app, main).link(again()), title, false, body);
     };
     let rows: Vec<_> = app.machine().map(rows).unwrap_or_default();
     let count = rows.len() as f32;
@@ -107,13 +109,14 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     // The list never pushes the consequences off the page.
     let most = env.pick(3.0, 5.0) + if disk.usable && disk.space().is_some() { 0.0 } else { 1.0 };
     let picker = if count > most { picker.height(ROW * most) } else { picker };
-    let mut body = vec![question(env, title, Words::default()), picker];
+    let mut body = vec![picker];
     if disk.usable {
         body.push(bar(disk));
         body.push(consequences(app, disk, app.disk.mode(Some(disk))));
     }
     let main = action(t("Devam", "Continue"), All::Next).enabled(disk.usable);
-    frame(app, env, column(body).gap(env.pick(20.0, 32.0)), vec![again], main.into())
+    let foot = Foot::new(app, main).link(again());
+    on_sheet(app, env, foot, title, false, column(body).gap(env.pick(16.0, 28.0)))
 }
 
 fn rows(machine: &Machine) -> Vec<hale_ui::Item> {

@@ -3,7 +3,7 @@
 use hale_install::check;
 use hale_ui::prelude::*;
 
-use super::{frame, question};
+use super::stage::on_sheet;
 use crate::app::{Installer, Msg as All};
 use crate::machine::Machine;
 use crate::plan;
@@ -96,7 +96,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         )),
     ];
     let mut body = vec![
-        question(env, t("Disk şifrelensin mi?", "Should the disk be encrypted?"), advice),
+        text(advice).size(env.pick(15.0, 18.0)).ink(Ink::Text2).into(),
         choice("lock", answers, Some(usize::from(state.on)), |row| All::Lock(Msg::Answer(row)))
             .autofocus(),
     ];
@@ -111,13 +111,8 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             ),
         ));
     }
-    frame(
-        app,
-        env,
-        column(body).gap(env.pick(20.0, 32.0)),
-        Vec::new(),
-        action(t("Devam", "Continue"), All::Next).into(),
-    )
+    let head = t("Disk şifrelensin mi?", "Should the disk be encrypted?");
+    on_sheet(app, env, super::next(app), head, false, column(body).gap(env.pick(18.0, 28.0)))
 }
 
 fn fields(app: &Installer, env: &Env) -> Node<All> {

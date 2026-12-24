@@ -40,7 +40,11 @@ pub struct Newest {
 
 /// `image` is the one of the medium; its `target` says where newer ones come from.
 pub fn look(e: &mut Engine<'_>, image: &Image) -> Newest {
-    let (state, newer) = match ask(e, image) {
+    look_until(e, image, Instant::now() + LIMIT)
+}
+
+fn look_until(e: &mut Engine<'_>, image: &Image, until: Instant) -> Newest {
+    let (state, newer) = match ask(e, image, Some(until)) {
         Ok(Some(newer)) => (State::Newer, Some(newer)),
         Ok(None) => (State::Same, None),
         Err(_) => (State::Unknown, None),
@@ -49,13 +53,12 @@ pub fn look(e: &mut Engine<'_>, image: &Image) -> Newest {
     Newest { state, image, bytes }
 }
 
-fn ask(e: &mut Engine<'_>, here: &Image) -> Done<Option<(Image, u64)>> {
+fn ask(e: &mut Engine<'_>, here: &Image, until: Option<Instant>) -> Done<Option<(Image, u64)>> {
     if !e.live.is_file(KEY) {
         return Err(
             e.fail(say::image_missing(), "no key on the medium to check a newer system with")
         );
     }
-    let until = Some(Instant::now() + LIMIT);
     let source = format!("docker://{}", here.target);
     let addresses = (Reference::parse(&here.source), Reference::parse(&source));
     let (Some(own), Some(_)) = addresses else {

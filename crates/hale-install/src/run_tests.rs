@@ -416,3 +416,16 @@ fn a_dry_run_prints_the_commands_and_changes_nothing() {
         runner.real.assert_closed();
     }
 }
+
+#[test]
+fn picture_and_look_wait_for_the_first_start() {
+    let mut computer = Computer::new();
+    let plan = plan(|p| {
+        p["user"]["picture"] = "kuzey-isigi".into();
+        p["look"] = "auto".into();
+    });
+    assert_eq!(go(&mut computer, &plan).0, End::Done);
+    let settings = firstboot(&computer);
+    assert_eq!(settings["user"]["picture"], "kuzey-isigi");
+    assert_eq!(settings["look"], "auto");
+}

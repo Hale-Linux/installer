@@ -71,6 +71,12 @@ pub fn choices(plan: &Plan, live: &Files) -> Vec<Problem> {
     if let Some(text) = password(plan.user.password.reveal()) {
         problem("user.password", text);
     }
+    if !is_picture(&plan.user.picture) {
+        problem("user.picture", say::picture());
+    }
+    if !["", "auto", "night", "day"].contains(&plan.look.as_str()) {
+        problem("look", say::look());
+    }
     if !is_hostname(&plan.hostname) {
         problem("hostname", say::hostname());
     }
@@ -155,6 +161,13 @@ pub fn disk(plan: &Plan, machine: &Machine) -> Vec<Problem> {
         return one("apps", say::apps_too_big());
     }
     Vec::new()
+}
+
+/// It becomes part of a path. Whether the new system has the picture shows at its first start, and one
+/// that is not there is no error.
+fn is_picture(name: &str) -> bool {
+    let fits = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_';
+    name.len() <= 64 && name.bytes().all(fits)
 }
 
 fn is_locale(locale: &str) -> bool {

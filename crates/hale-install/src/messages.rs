@@ -26,6 +26,9 @@ sentences! {
     configuring: "Ayarların yeni sisteme yazılıyor", "Writing your settings to the new system";
     memo_fetching: "Memo’nun en yenisi aranıyor ve indiriliyor", "Looking for the newest Memo and downloading it";
     memo_kept: "Memo hazır", "Memo is ready";
+    engine_fetching: "Memo’nun bu bilgisayarda düşünen parçası indiriliyor", "Downloading the part of Memo that thinks on this computer";
+    engine_done: "Memo bu bilgisayarda düşünmeye hazır", "Memo is ready to think on this computer";
+    engine_later: "Memo eksik parçasını ilk açılıştan sonra kendisi indirir", "Memo downloads its missing part by itself after the first start";
     apps_prepare: "Uygulamalar hazırlanıyor", "Preparing the applications";
     apps_done: "Uygulamalar kuruldu", "The applications are installed";
     apps_later: "Bazı uygulamalar kurulamadı; ilk açılıştan sonra yeniden denenecek", "Some applications could not be installed; they will be tried again after the first start";
@@ -68,6 +71,8 @@ sentences! {
     password_short: "Parola en az 6 karakter olmalı.", "The password needs at least 6 characters.";
     password_long: "Parola en çok 256 karakter olabilir.", "The password can have at most 256 characters.";
     password_control: "Parolada satır sonu ya da görünmeyen karakter olamaz.", "The password cannot have line ends or invisible characters.";
+    picture: "Seçilen profil resmi tanınmıyor.", "The chosen profile picture is not known.";
+    look: "Seçilen görünüm tanınmıyor.", "The chosen look is not known.";
     hostname: "Bilgisayarın adı bir harf ya da rakamla başlar ve biter, yalnız a-z, 0-9 ve - içerir, en çok 63 karakterdir.", "The name of the computer starts and ends with a letter or digit, only has a-z, 0-9 and -, and is at most 63 characters long.";
     memo_mode: "Memo’nun nasıl çalışacağı seçilmedi.", "How Memo should work is not chosen.";
     memo_provider: "Anahtarın hangi hizmete ait olduğu seçilmedi.", "The service that the key belongs to is not chosen.";

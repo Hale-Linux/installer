@@ -13,7 +13,7 @@ use crate::runner::Cmd;
 use crate::storage::{self, TARGET, WORK};
 use crate::system::{self, Loader};
 use crate::text::Text;
-use crate::{boot, configure, memo_update, menu, seen};
+use crate::{boot, configure, memo_engine, memo_update, menu, seen};
 
 /// How an installation ended, for the exit code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,7 +87,12 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     let password_hash = configure::password_hash(e, plan)?;
     let found = image::choose(e, &plan.image)?;
     let apps_size = Catalogue::built_in().download_size(&plan.apps);
-    e.report.set_shares(Shares::new(found.size, found.here, apps_size, plan.apps.len()));
+    let shares = Shares::new(found.size, found.here, apps_size, plan.apps.len());
+    e.report.set_shares(if memo_engine::is_wanted(e, plan) {
+        shares.with_engine()
+    } else {
+        shares
+    });
 
     e.go_on()?;
     boot::close_points(e);
@@ -188,6 +193,8 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     })?;
     let apps = if missing.is_empty() { say::apps_done() } else { say::apps_later() };
     e.report.done(&apps);
+
+    memo_engine::run(e, plan, &deployment);
 
     e.report.start(Step::Finish, &say::closing());
     configure::label(e, &deployment);

@@ -14,7 +14,11 @@ pub struct Language {
     /// Position in [`KEYBOARDS`] and the time zone that usually go with it.
     keyboard: (&'static str, &'static str),
     pub zone: &'static str,
-    /// Said in the language itself when these pages do not speak it.
+    /// How one says hello.
+    pub greeting: &'static str,
+    /// The language of these pages where it is neither Turkish nor English: a file of `data/lang`.
+    pub tongue: Option<&'static str>,
+    /// Said in the language itself when Hale's own programs do not speak it yet.
     pub note: &'static str,
 }
 
@@ -25,6 +29,8 @@ pub const LANGUAGES: [Language; 6] = [
         locale: "tr_TR.UTF-8",
         keyboard: ("tr", ""),
         zone: "Europe/Istanbul",
+        greeting: "Merhaba",
+        tongue: None,
         note: "",
     },
     Language {
@@ -33,6 +39,8 @@ pub const LANGUAGES: [Language; 6] = [
         locale: "en_US.UTF-8",
         keyboard: ("us", ""),
         zone: "America/New_York",
+        greeting: "Hello",
+        tongue: None,
         note: "",
     },
     Language {
@@ -41,7 +49,9 @@ pub const LANGUAGES: [Language; 6] = [
         locale: "de_DE.UTF-8",
         keyboard: ("de", ""),
         zone: "Europe/Berlin",
-        note: "Die Programme sprechen Deutsch, die Installation und Hales eigene Teile noch Englisch.",
+        greeting: "Hallo",
+        tongue: Some("de"),
+        note: "Deine Programme sprechen später Deutsch, Hales eigene noch Englisch.",
     },
     Language {
         name: "Français",
@@ -49,7 +59,9 @@ pub const LANGUAGES: [Language; 6] = [
         locale: "fr_FR.UTF-8",
         keyboard: ("fr", ""),
         zone: "Europe/Paris",
-        note: "Les applications parlent français, l’installation et les outils de Hale encore anglais.",
+        greeting: "Bonjour",
+        tongue: Some("fr"),
+        note: "Plus tard, tes applications parleront français, celles de Hale encore anglais.",
     },
     Language {
         name: "Español",
@@ -57,7 +69,9 @@ pub const LANGUAGES: [Language; 6] = [
         locale: "es_ES.UTF-8",
         keyboard: ("es", ""),
         zone: "Europe/Madrid",
-        note: "Las aplicaciones hablan español; la instalación y las partes propias de Hale, todavía inglés.",
+        greeting: "Hola",
+        tongue: Some("es"),
+        note: "Después, tus aplicaciones hablarán español; las propias de Hale, todavía inglés.",
     },
     Language {
         name: "Azərbaycanca",
@@ -65,7 +79,9 @@ pub const LANGUAGES: [Language; 6] = [
         locale: "az_AZ.UTF-8",
         keyboard: ("az", ""),
         zone: "Asia/Baku",
-        note: "Proqramlar azərbaycanca, quraşdırma və Hale-nin öz hissələri hələlik ingiliscədir.",
+        greeting: "Salam",
+        tongue: Some("az"),
+        note: "Sonra proqramların azərbaycanca, Hale-nin öz proqramları hələlik ingiliscə danışacaq.",
     },
 ];
 

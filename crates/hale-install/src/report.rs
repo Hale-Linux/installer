@@ -22,6 +22,8 @@ pub enum Step {
     Configure,
     Memo,
     Apps,
+    /// What Memo needs to think on this computer; only when that was chosen.
+    Engine,
     Finish,
 }
 
@@ -58,6 +60,7 @@ pub enum Piece {
     Configure,
     Memo,
     Apps,
+    Engine,
     Finish,
 }
 
@@ -72,6 +75,7 @@ impl Step {
             Self::Configure => one(Piece::Configure),
             Self::Memo => one(Piece::Memo),
             Self::Apps => one(Piece::Apps),
+            Self::Engine => one(Piece::Engine),
             Self::Finish => one(Piece::Finish),
         }
     }
@@ -81,7 +85,7 @@ impl Step {
 /// numbers are from whole installations; how fast a download really is shows on the way.
 #[derive(Clone, Copy, Debug)]
 pub struct Shares {
-    seconds: [f64; 9],
+    seconds: [f64; 10],
     /// The system comes from the medium, so its speed says nothing about the connection.
     here: bool,
 }
@@ -99,9 +103,18 @@ impl Shares {
         let download = system / if here { MEDIUM } else { CONNECTION };
         let apps = if count == 0 { 0.5 } else { apps as f64 / CONNECTION + 4.0 * count as f64 };
         Self {
-            seconds: [3.0, 5.0, download, system / DEPLOYING, 10.0, 5.0, MEMO, apps, 15.0],
+            seconds: [3.0, 5.0, download, system / DEPLOYING, 10.0, 5.0, MEMO, apps, 0.0, 15.0],
             here,
         }
+    }
+
+    /// The part of Memo that thinks on this computer is fetched as well.
+    #[must_use]
+    pub fn with_engine(mut self) -> Self {
+        /// About 400 MB.
+        const ENGINE: f64 = 35.0;
+        self.seconds[Piece::Engine as usize] = ENGINE;
+        self
     }
 
     fn of(&self, piece: Piece) -> f64 {

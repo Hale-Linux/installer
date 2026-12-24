@@ -5,7 +5,7 @@ use std::rc::Rc;
 use hale_ui::prelude::*;
 
 use super::finder::Finder;
-use super::{frame, question, quiet, setting};
+use super::stage::{Foot, on_sheet, open as open_page};
 use crate::app::{Installer, Msg as All};
 use crate::places::{KEYBOARDS, Keyboard, LANGUAGES, Language, Zone, zones};
 
@@ -241,50 +241,50 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     if let Some(open) = &state.open {
         return list(app, env, open);
     }
-    let languages: Vec<_> = LANGUAGES.iter().map(|l| item(l.name)).collect();
-    let left = col![
-        choice("language", languages, Some(state.language), |row| All::Place(Msg::Language(row)))
-            .autofocus(),
-        text(state.language().note).size(14.0).ink(Ink::Text2).pad_each(20.0, 12.0, 0.0, 0.0),
-    ]
-    .width(FILL);
-    let change = |id: &'static str, what| {
-        link(t("Değiştir", "Change"), All::Place(Msg::Open(what))).id(id).into()
+    let language = state.language();
+    let rows: Vec<_> = LANGUAGES.iter().map(|l| item(l.name)).collect();
+    let list =
+        choice("language", rows, Some(state.language), |row| All::Place(Msg::Language(row)))
+            .row_height(env.pick(42.0, 52.0))
+            .autofocus();
+    // Follows the language by itself; who needs another one finds it here.
+    let own = |id: &'static str, what: What, label: Words, value: Words| {
+        row![
+            text(label).size(15.0).ink(Ink::Text2),
+            spring(),
+            link(value, All::Place(Msg::Open(what))).id(id).size(15.0),
+        ]
+        .gap(12.0)
+        .items(Align::Baseline)
+        .width(FILL)
     };
-    let right = col![
-        setting(
-            t("Klavye", "Keyboard"),
-            state.keyboard().name(),
-            change("keyboard", What::Keyboard)
-        ),
-        trial(state),
-        setting(t("Saat dilimi", "Time zone"), zone_words(state), change("zone", What::Zone)),
-        appearance(env),
-    ]
-    .gap(env.pick(22.0, 32.0))
-    .width(env.pick(400.0, 520.0));
     let body = col![
-        question(
-            env,
-            t("Hangi dili konuşuyorsun?", "Which language do you speak?"),
-            Words::default()
-        ),
-        row![left, right].gap(env.pick(56.0, 120.0)).items(Align::Start).width(FILL),
+        col![
+            heading(language.greeting).size(env.pick(62.0, 92.0)).center().width(FILL),
+            text(t("Hangi dili konuşuyorsun?", "Which language do you speak?"))
+                .size(env.pick(16.0, 18.0))
+                .ink(Ink::Text2)
+                .center()
+                .width(FILL),
+        ]
+        .gap(env.pick(2.0, 8.0))
+        .width(FILL),
+        list.width(FILL),
+        col![
+            own("keyboard", What::Keyboard, t("Klavye", "Keyboard"), state.keyboard().name()),
+            own("zone", What::Zone, t("Saat", "Clock"), zone_words(state)),
+            text(language.note).size(14.0).ink(Ink::Text2),
+        ]
+        .gap(8.0)
+        .width(FILL)
+        .pad_xy(20.0, 0.0),
     ]
-    .gap(env.pick(24.0, 44.0));
-    frame(app, env, body, Vec::new(), action(t("Devam", "Continue"), All::Next).into())
+    .gap(env.pick(22.0, 36.0));
+    let off = link(t("Bilgisayarı kapat", "Shut down"), All::Leave(true)).id("off").size(16.0);
+    open_page(app, env, super::next(app).left(off), body)
 }
 
-/// Light or dark, also here in the middle of the first page, where nobody can miss it.
-fn appearance(env: &Env) -> Node<All> {
-    let (now, other) = if env.mood == Mood::Day {
-        (t("Açık", "Light"), t("Koyuya geç", "Switch to dark"))
-    } else {
-        (t("Koyu", "Dark"), t("Açığa geç", "Switch to light"))
-    };
-    setting(t("Görünüm", "Appearance"), now, link(other, All::Mood).id("appearance").into())
-}
-
+/// Shows that the chosen keyboard writes what is on its keys.
 fn trial(state: &State) -> Node<All> {
     field("try", t("Burada dene", "Try it here"), &*state.tried, |text| All::Place(Msg::Try(text)))
         .placeholder(t("ı i ş ğ ü ö ç @ ? /", "a z y @ # ? / -"))
@@ -293,16 +293,13 @@ fn trial(state: &State) -> Node<All> {
         .into()
 }
 
-/// `İstanbul, Türkiye, saat 05:31`.
+/// `İstanbul, 05:31`.
 fn zone_words(state: &State) -> Words {
     let zone = state.zone();
-    let place = |city: &str, country: &str| {
-        if city == country { city.to_owned() } else { format!("{city}, {country}") }
-    };
-    let (tr, en) = (place(&zone.city.tr, &zone.country.tr), place(&zone.city.en, &zone.country.en));
+    let (tr, en) = (&*zone.city.tr, &*zone.city.en);
     match &state.clock {
-        Some(time) => t(format!("{tr}, saat {time}"), format!("{en}, {time}")),
-        None => t(tr, en),
+        Some(time) => t(format!("{tr}, {time}"), format!("{en}, {time}")),
+        None => zone.city.clone(),
     }
 }
 
@@ -330,23 +327,25 @@ fn list(app: &Installer, env: &Env, open: &Open) -> Node<All> {
             t("Neredesin?", "Where are you?"),
             open.finder.view(t("Ara", "Search"), t("Şehir ya da ülke", "City or country"), search, pick),
             col![
-                heading(state.clock.clone().unwrap_or_default()).size(env.pick(62.0, 92.0)),
+                heading(state.clock.clone().unwrap_or_default()).size(62.0),
                 text(&state.zone().city).size(18.0).medium(),
                 text(t("Saat orada şu an bu olmalı.", "It should be this time there now.")).size(14.0).ink(Ink::Text2),
             ]
             .gap(8.0),
         ),
     };
-    let body = col![
-        question(env, title, Words::default()),
-        row![left, right.width(env.pick(360.0, 480.0))]
-            .gap(env.pick(56.0, 120.0))
-            .items(Align::Start)
-            .fill(),
+    let body = row![left, right.width(env.pick(300.0, 440.0))]
+        .gap(env.pick(40.0, 80.0))
+        .items(Align::Start)
+        .fill();
+    let close = row![
+        key_cap("Esc"),
+        link(t("Vazgeç", "Cancel"), All::Place(Msg::Close)).id("close").size(16.0)
     ]
-    .gap(env.pick(16.0, 28.0));
-    let close = quiet(link(t("Vazgeç", "Cancel"), All::Place(Msg::Close)).id("close"));
+    .gap(10.0)
+    .items(Align::Center);
     let take =
         action(t("Seç", "Choose"), All::Place(Msg::Take)).enabled(open.finder.chosen().is_some());
-    frame(app, env, body, vec![close], take.into())
+    let foot = Foot::new(app, take).left(close);
+    on_sheet(app, env, foot, title, true, body)
 }

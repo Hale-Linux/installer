@@ -342,3 +342,19 @@ fn applications_must_fit() {
     let found = wrong_disk(&machine, |p| p["apps"] = json!(all));
     assert_eq!(found, [Problem::new("apps", say::apps_too_big())]);
 }
+
+#[test]
+fn a_picture_and_a_look() {
+    for good in ["", "tutulma", "kuzey-isigi", "a_1"] {
+        assert_eq!(wrong(|p| p["user"]["picture"] = good.into()), [""; 0], "{good}");
+    }
+    for bad in ["../../etc/shadow", "a/b", "a.png", "ışık", "A", &"a".repeat(65)] {
+        assert_eq!(wrong(|p| p["user"]["picture"] = bad.into()), ["user.picture"], "{bad}");
+    }
+    for good in ["", "auto", "night", "day"] {
+        assert_eq!(wrong(|p| p["look"] = good.into()), [""; 0], "{good}");
+    }
+    for bad in ["dark", "Night", " "] {
+        assert_eq!(wrong(|p| p["look"] = bad.into()), ["look"], "{bad}");
+    }
+}

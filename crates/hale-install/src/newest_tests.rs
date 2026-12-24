@@ -116,3 +116,22 @@ fn without_a_key_on_the_medium_nobody_is_asked() {
     drop(e);
     assert!(seen.borrow().is_empty());
 }
+
+/// Whoever sits at the summary does not wait for a slow line: the time is over, and the medium counts.
+#[test]
+fn a_slow_line_is_not_waited_for() {
+    for slow in ["skopeo inspect --raw docker://ghcr.io", "ostree container info"] {
+        let mut fake = Fake::default();
+        fake.on("skopeo inspect --raw", |_| Reply::Text(MANIFEST.into()));
+        // It is still talking when the time is over.
+        fake.on(slow, |_| Reply::Lines(vec!["still at it".into()]));
+        let seen = fake.seen.clone();
+        let place = with_key();
+        let (mut e, ..) = engine(&place, &mut fake, Cancel::default());
+        let answer = look_until(&mut e, &medium(), Instant::now());
+        drop(e);
+        assert_eq!(answer, Newest { state: State::Unknown, image: medium(), bytes: 0 }, "{slow}");
+        // It was the last question.
+        assert!(seen.borrow().last().unwrap().starts_with(slow), "{seen:?}");
+    }
+}

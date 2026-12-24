@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::{blank, question, quiet};
+use super::stage::{Foot, back, open, title};
 use crate::app::{Installer, Msg, Seen};
 
 #[must_use]
@@ -33,10 +33,15 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
             ),
         )
     };
-    let back = quiet(link(t("Geri", "Back"), Msg::Back).id("back"));
-    let mut line = horizon(if failed { RingState::Failed } else { RingState::Working }).right(back);
-    if failed {
-        line = line.right(action(t("Yeniden dene", "Try again"), Msg::Look));
+    let mut parts = Vec::new();
+    if !failed {
+        parts.push(ring(RingState::Working).size(44.0).align(Align::Center));
     }
-    blank(env, Vec::new(), question(env, asked, under)).horizon(line).into()
+    parts.push(title(env, asked, under));
+    let mut foot =
+        Foot::plain(if failed { RingState::Failed } else { RingState::Idle }).left(back());
+    if failed {
+        foot = foot.right(action(t("Yeniden dene", "Try again"), Msg::Look));
+    }
+    open(app, env, foot, column(parts).gap(28.0))
 }

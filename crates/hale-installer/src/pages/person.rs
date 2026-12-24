@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::{frame, question};
+use super::stage::{on_sheet, open, title};
 use crate::app::{Installer, Msg as All};
 use crate::people::{account, computer, strength};
 use crate::plan;
@@ -16,6 +16,8 @@ pub enum Msg {
     Computer(String),
     Reveal,
     Autologin,
+    /// Shows user name, computer and login as well.
+    More,
     /// Enter in a field: to the next one that is not filled in.
     Onward(&'static str),
 }
@@ -30,6 +32,8 @@ pub struct State {
     shown: bool,
     pub computer: String,
     pub autologin: bool,
+    /// The fields behind the link are open.
+    more: bool,
     /// The fields whose content was judged, with what is wrong.
     wrong: Vec<(&'static str, Words)>,
 }
@@ -45,6 +49,7 @@ impl Default for State {
             shown: false,
             computer: "hale".into(),
             autologin: false,
+            more: false,
             wrong: Vec::new(),
         }
     }
@@ -53,6 +58,13 @@ impl Default for State {
 impl State {
     fn wrong(&self, field: &str) -> Words {
         self.wrong.iter().find(|w| w.0 == field).map(|w| w.1.clone()).unwrap_or_default()
+    }
+
+    /// The first field to look at. One of those behind the link comes out for it.
+    fn show_what_is_wrong(&mut self) -> Option<&'static str> {
+        let first = self.wrong.first()?.0;
+        self.more |= matches!(first, "account" | "computer");
+        Some(first)
     }
 
     /// Weak, but that is the person's decision: `None` for an empty one.
@@ -97,7 +109,7 @@ fn trouble(app: &Installer) -> Vec<(&'static str, Words)> {
 
 pub fn refuse(app: &mut Installer) -> Option<&'static str> {
     app.person.wrong = trouble(app).into_iter().filter(|(_, words)| !words.is_empty()).collect();
-    app.person.wrong.first().map(|w| w.0)
+    app.person.show_what_is_wrong()
 }
 
 pub fn update(app: &mut Installer, msg: Msg, cx: &mut Cx<All>) {
@@ -138,6 +150,10 @@ pub fn update(app: &mut Installer, msg: Msg, cx: &mut Cx<All>) {
             state.autologin = !state.autologin;
             return;
         }
+        Msg::More => {
+            state.more = true;
+            return cx.focus("account");
+        }
         Msg::Onward(field) => return onward(app, field, cx),
     };
     state.wrong.retain(|w| w.0 != touched);
@@ -153,6 +169,12 @@ fn onward(app: &mut Installer, field: &'static str, cx: &mut Cx<All>) {
         return cx.focus(field);
     }
     match found.iter().find(|(name, _)| open(name)) {
+        // Something behind the link: it has to be seen to be put right.
+        Some((next @ ("account" | "computer"), words)) => {
+            app.person.wrong = vec![(*next, words.clone())];
+            app.person.show_what_is_wrong();
+            cx.focus(*next);
+        }
         Some((next, _)) => cx.focus(*next),
         // The password was typed once and is fine: now the second time.
         None if field == "password" && app.person.again.is_empty() => cx.focus("again"),
@@ -160,46 +182,51 @@ fn onward(app: &mut Installer, field: &'static str, cx: &mut Cx<All>) {
     }
 }
 
+/// Name and password are enough; the rest has good answers and waits behind a link.
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let state = &app.person;
+    let head = t("Seni tanıyalım", "Who are you?");
+    if state.more {
+        let gap = env.pick(16.0, 26.0);
+        let body = row![
+            column(who(app)).gap(gap).width(FILL),
+            column(rest(app)).gap(gap).width(FILL),
+        ]
+        .gap(env.pick(48.0, 80.0))
+        .items(Align::Start)
+        .width(FILL);
+        return on_sheet(app, env, super::next(app), head, false, body);
+    }
+    let mut parts = vec![title(
+        env,
+        head,
+        t("Giriş ekranında seni bu adla karşılar.", "The login screen greets you by this name."),
+    )];
+    parts.extend(who(app));
+    let more = t(
+        format!("Kullanıcı adı {}, bilgisayar {}", shown(&state.account), state.computer),
+        format!("User name {}, computer {}", shown(&state.account), state.computer),
+    );
+    parts.push(
+        row![
+            text(more).size(14.0).ink(Ink::Text2).lines(1),
+            link(t("Değiştir", "Change"), All::Person(Msg::More)).id("more").size(14.0),
+        ]
+        .gap(12.0)
+        .items(Align::Baseline)
+        .align(Align::Center),
+    );
+    open(app, env, super::next(app), column(parts).gap(env.pick(16.0, 28.0)))
+}
+
+fn shown(account: &str) -> &str {
+    if account.is_empty() { "…" } else { account }
+}
+
+fn who(app: &Installer) -> Vec<Node<All>> {
+    let state = &app.person;
     let to = |msg| All::Person(msg);
-    let left = col![
-        field("full_name", t("Adın", "Your name"), &*state.full_name, move |s| to(Msg::FullName(
-            s
-        )))
-        .placeholder(t("Örneğin Elif Yılmaz", "For example Ada Byron"))
-        .hint(t("Giriş ekranında görünür.", "Shown on the login screen."))
-        .error(state.wrong("full_name"))
-        .on_submit(to(Msg::Onward("full_name")))
-        .limit(100)
-        .autofocus(),
-        field("account", t("Kullanıcı adı", "User name"), &*state.account, move |s| to(
-            Msg::Account(s)
-        ))
-        .hint(t(
-            "Klasörünün adı da bu olur; sonradan değişmez.",
-            "Your folder has this name too; it cannot be changed later."
-        ))
-        .error(state.wrong("account"))
-        .on_submit(to(Msg::Onward("account")))
-        .limit(31),
-        field(
-            "computer",
-            t("Bilgisayarın adı", "Name of the computer"),
-            &*state.computer,
-            move |s| to(Msg::Computer(s))
-        )
-        .hint(t(
-            "Aynı ağdaki aygıtlar bu adı görür.",
-            "Other devices on the network see this name."
-        ))
-        .error(state.wrong("computer"))
-        .on_submit(to(Msg::Onward("computer")))
-        .limit(63),
-    ]
-    .gap(env.pick(20.0, 28.0))
-    .width(FILL);
     let hint = match state.strength() {
         Some(strength) => strength.words(),
         None => t(
@@ -207,6 +234,31 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             "At least 6 characters. A sentence is fine too.",
         ),
     };
+    vec![
+        field("full_name", t("Adın", "Your name"), &*state.full_name, move |s| to(Msg::FullName(s)))
+            .placeholder(t("Örneğin Elif Yılmaz", "For example Ada Byron"))
+            .error(state.wrong("full_name"))
+            .on_submit(to(Msg::Onward("full_name")))
+            .limit(100)
+            .autofocus(),
+        password("password", t("Parola", "Password"), &state.password, move |s| to(Msg::Password(s)))
+            .hint(hint)
+            .error(state.wrong("password"))
+            .reveal(state.shown, to(Msg::Reveal))
+            .on_submit(to(Msg::Onward("password")))
+            .into(),
+        password("again", t("Parola, bir kez daha", "Password, once more"), &state.again, move |s| {
+            to(Msg::Again(s))
+        })
+        .error(state.wrong("again"))
+        .on_submit(to(Msg::Onward("again")))
+        .into(),
+    ]
+}
+
+fn rest(app: &Installer) -> Vec<Node<All>> {
+    let state = &app.person;
+    let to = |msg| All::Person(msg);
     let autologin = if app.lock.on {
         t(
             "Disk parolası zaten soruluyor; ikinci kez sorulmasın istersen aç.",
@@ -218,40 +270,33 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             "Fine if only you use it and it stays at home. Your password is still asked for important things.",
         )
     };
-    let right = col![
-        password("password", t("Parola", "Password"), &state.password, move |s| to(Msg::Password(
-            s
-        )))
-        .hint(hint)
-        .error(state.wrong("password"))
-        .reveal(state.shown, to(Msg::Reveal))
-        .on_submit(to(Msg::Onward("password"))),
-        password(
-            "again",
-            t("Parola, bir kez daha", "Password, once more"),
-            &state.again,
-            move |s| to(Msg::Again(s))
-        )
-        .error(state.wrong("again"))
-        .on_submit(to(Msg::Onward("again"))),
+    vec![
+        field("account", t("Kullanıcı adı", "User name"), &*state.account, move |s| {
+            to(Msg::Account(s))
+        })
+        .hint(t(
+            "Klasörünün adı da bu olur; sonradan değişmez.",
+            "Your folder has this name too; it cannot be changed later.",
+        ))
+        .error(state.wrong("account"))
+        .on_submit(to(Msg::Onward("account")))
+        .limit(31)
+        .into(),
+        field("computer", t("Bilgisayarın adı", "Name of the computer"), &*state.computer, move |s| {
+            to(Msg::Computer(s))
+        })
+        .hint(t("Aynı ağdaki aygıtlar bu adı görür.", "Other devices on the network see this name."))
+        .error(state.wrong("computer"))
+        .on_submit(to(Msg::Onward("computer")))
+        .limit(63)
+        .into(),
         toggle(
             "autologin",
             t("Açılışta parola sorma", "Log in without a password"),
             state.autologin,
-            to(Msg::Autologin)
+            to(Msg::Autologin),
         )
-        .detail(autologin),
+        .detail(autologin)
+        .into(),
     ]
-    .gap(env.pick(20.0, 28.0))
-    .width(FILL);
-    let body = col![
-        question(env, t("Seni tanıyalım", "Who are you?"), Words::default()),
-        row![left, right]
-            .gap(env.pick(56.0, 96.0))
-            .items(Align::Start)
-            .width(FILL)
-            .max_width(1320.0),
-    ]
-    .gap(env.pick(24.0, 44.0));
-    frame(app, env, body, Vec::new(), action(t("Devam", "Continue"), All::Next).into())
 }
