@@ -156,8 +156,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
     } else {
         (RingState::Waiting, t("Enter’ı iki saniye basılı tut", "Hold Enter for two seconds"))
     };
-    blank(body)
-        .top(hint("Esc", t("geri", "back")))
+    blank(env, vec![hint("Esc", t("geri", "back"))], body)
         .horizon(
             horizon(state)
                 .word(words)

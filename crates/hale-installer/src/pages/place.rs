@@ -259,6 +259,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
         ),
         trial(state),
         setting(t("Saat dilimi", "Time zone"), zone_words(state), change("zone", What::Zone)),
+        appearance(env),
     ]
     .gap(env.pick(22.0, 32.0))
     .width(env.pick(400.0, 520.0));
@@ -272,6 +273,16 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     ]
     .gap(env.pick(24.0, 44.0));
     frame(app, env, body, Vec::new(), action(t("Devam", "Continue"), All::Next).into())
+}
+
+/// Light or dark, also here in the middle of the first page, where nobody can miss it.
+fn appearance(env: &Env) -> Node<All> {
+    let (now, other) = if env.mood == Mood::Day {
+        (t("Açık", "Light"), t("Koyuya geç", "Switch to dark"))
+    } else {
+        (t("Koyu", "Dark"), t("Açığa geç", "Switch to light"))
+    };
+    setting(t("Görünüm", "Appearance"), now, link(other, All::Mood).id("appearance").into())
 }
 
 fn trial(state: &State) -> Node<All> {

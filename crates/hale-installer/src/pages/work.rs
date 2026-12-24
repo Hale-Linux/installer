@@ -172,7 +172,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     ]
     .gap(env.pick(26.0, 44.0));
     let ring = env.pick(200.0, 320.0);
-    let whole = blank(body).horizon(
+    let whole = blank(env, Vec::new(), body).horizon(
         horizon(RingState::Progress(part))
             .word(t("Kuruyor", "Working"))
             .detail(t("Bilgisayar açık kalsın", "Keep the computer on"))

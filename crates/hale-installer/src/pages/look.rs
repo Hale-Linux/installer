@@ -38,5 +38,5 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
     if failed {
         line = line.right(action(t("Yeniden dene", "Try again"), Msg::Look));
     }
-    blank(question(env, asked, under)).horizon(line).into()
+    blank(env, Vec::new(), question(env, asked, under)).horizon(line).into()
 }

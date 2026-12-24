@@ -250,7 +250,7 @@ dependencies = [
 [[package]]
 name = "hale-ui"
 version = "0.1.0"
-source = "git+https://github.com/Hale-Linux/ui#ce75ac300a87cedc3f098f265b5aa5fc612303b7"
+source = "git+https://github.com/Hale-Linux/ui#fafb1c95a8bca112c5a09f0620e248ff5319a556"
 dependencies = [
  "drm",
  "input",

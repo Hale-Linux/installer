@@ -25,6 +25,8 @@ pub enum Msg {
     Leave(bool),
     Off,
     Restart,
+    /// To the other look, light or dark; pressed on the page.
+    Mood,
     /// Look at the computer again.
     Look,
     Machine(Result<Arc<Machine>, String>),
@@ -72,6 +74,8 @@ pub struct Installer {
     pub work: work::State,
     pub end: end::State,
     pub leaving: bool,
+    /// The look of the pages. The plan has no place for it, so it ends with them.
+    mood: Mood,
     /// Counts the pages shown, so that each one can appear softly.
     pub visit: u32,
     /// What was on the screen before.
@@ -103,6 +107,7 @@ impl Installer {
             work: work::State::default(),
             end: end::State::default(),
             leaving: false,
+            mood: Mood::Night,
             visit: 0,
             splash: Splash::default(),
             changing: false,
@@ -282,6 +287,11 @@ impl Installer {
         self.go(Page::Look, cx);
     }
 
+    fn change_mood(&mut self, cx: &mut Cx<Msg>) {
+        self.mood = if self.mood == Mood::Day { Mood::Night } else { Mood::Day };
+        cx.set_mood(self.mood);
+    }
+
     fn leave(&self, cx: &Cx<Msg>, how: Leave) {
         self.ask(cx, Msg::Leave(false), move |world| {
             world.leave(how);
@@ -391,6 +401,11 @@ impl App for Installer {
             }
             Msg::Off => self.leave(cx, Leave::PowerOff),
             Msg::Restart => self.leave(cx, Leave::Restart),
+            Msg::Mood => {
+                self.change_mood(cx);
+                // The pointer took the focus with it; Enter has to mean the page again.
+                cx.unfocus();
+            }
             Msg::Look => self.look(cx),
             Msg::Machine(answer) => self.found(answer, cx),
             Msg::Plan(plan) => self.take_plan(plan, cx),
@@ -430,6 +445,9 @@ impl App for Installer {
             return;
         }
         match (key.code, self.page) {
+            (Code::F(pages::MOOD_KEY), _) if !(key.mods.ctrl || key.mods.alt || key.mods.logo) => {
+                self.change_mood(cx);
+            }
             (Code::Escape, _) if self.leaving => self.update(Msg::Leave(false), cx),
             (Code::Escape, Page::Place) if self.place.open.is_some() => {
                 self.update(Msg::Place(place::Msg::Close), cx);

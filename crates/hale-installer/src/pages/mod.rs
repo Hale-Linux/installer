@@ -62,14 +62,34 @@ impl Page {
     }
 }
 
-/// The height of a key cap.
-const KEY: f32 = 32.0;
+/// The key that changes the look. It types nothing, so it works inside a text field as well.
+pub const MOOD_KEY: u8 = 2;
 
 /// What all pages begin with: the name of the program. Beside it is room for the keys, also where
 /// none are shown, so that the name does not move from page to page.
 #[must_use]
-pub fn blank(body: Node<Msg>) -> hale_ui::Page<Msg> {
-    page(body).title(t("Hale kurulumu", "Hale installer")).top(space().height(KEY))
+pub fn blank(env: &Env, keys: Vec<Node<Msg>>, body: Node<Msg>) -> hale_ui::Page<Msg> {
+    let mut page = page(body).title(t("Hale kurulumu", "Hale installer"));
+    for key in keys {
+        page = page.top(key);
+    }
+    let other = if env.mood == Mood::Day {
+        t("koyu görünüm", "dark look")
+    } else {
+        t("açık görünüm", "light look")
+    };
+    let switch = link(other, Msg::Mood).id("mood").size(14.0);
+    page.top(row![key_cap(format!("F{MOOD_KEY}")), switch].gap(8.0).items(Align::Center))
+}
+
+/// What is wrong with a password. Where something is wrong the field no longer says that Caps Lock
+/// is on, and just then it is worth knowing.
+#[must_use]
+pub fn wrong(env: &Env, words: Words) -> Words {
+    if words.is_empty() || !env.caps {
+        return words;
+    }
+    t(format!("{} Caps Lock açık.", words.tr), format!("{} Caps Lock is on.", words.en))
 }
 
 /// A key and what it does.
@@ -117,11 +137,7 @@ pub fn frame(
     }
     let up = env.ease(Id::new(&format!("visit {}", app.visit)), 0.0, 1.0, MOTION_SLOW);
     let body = body.fill().opacity(up).shift(0.0, (1.0 - up) * 12.0);
-    let mut whole = blank(body).horizon(line.right(action));
-    for hint in hints(app) {
-        whole = whole.top(hint);
-    }
-    whole.into()
+    blank(env, hints(app), body).horizon(line.right(action)).into()
 }
 
 /// A link on the horizon line, as high as the words in the action beside it.
@@ -156,7 +172,7 @@ pub fn leaving(env: &Env) -> Node<Msg> {
             "Nothing was written to the disk. You can start again whenever you want.",
         ),
     );
-    blank(body)
+    blank(env, Vec::new(), body)
         .horizon(
             horizon(RingState::Waiting)
                 .right(quiet(

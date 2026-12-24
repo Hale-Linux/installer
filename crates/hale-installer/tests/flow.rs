@@ -5,7 +5,7 @@ mod common;
 use common::*;
 use hale_installer::pages::Page;
 use hale_installer::world::{Around, Guard, Leave, Line, Refusal};
-use hale_ui::{Code, t};
+use hale_ui::{Code, Event, Mods, Mood, t};
 
 fn new_computer() -> Play {
     Play::new(laptop(vec![empty_disk()]))
@@ -438,4 +438,50 @@ fn a_plan_that_never_comes_leaves_the_pages() {
     let mut s = Scene::unattended(new_computer(), "hale.auto=http://10.0.2.2/plan.json");
     s.shows("Hangi dili konuşuyorsun?");
     s.up_to_the_summary().shows("Kurmaya hazır");
+}
+
+fn is_light(s: &Scene) -> bool {
+    let [_, r, g, b] = s.stage.pixels()[0].to_be_bytes();
+    let sky = Mood::Day.palette().sky;
+    (r, g, b) == (sky.r, sky.g, sky.b)
+}
+
+#[test]
+fn the_look_changes_on_every_page_and_disturbs_nothing() {
+    let mut s = Scene::small(new_computer());
+    assert!(!is_light(&s));
+    s.shows("Koyu").click("appearance").shows("Açık").shows("koyu görünüm");
+    assert!(is_light(&s) && page(&s) == Page::Place);
+    // Enter still means the page, not the link that was clicked.
+    s.enter().shows("Hale nereye kurulsun?");
+    assert!(is_light(&s), "it stays from page to page");
+    s.enter().enter().write("Işıl").press(Code::F(2)).write(" Güneş").shows("Işıl Güneş");
+    assert!(!is_light(&s) && page(&s) == Page::Person);
+    s.click("mood").shows("Işıl Güneş");
+    assert!(is_light(&s));
+    // With Ctrl and Alt the key belongs to the terminals.
+    s.stage.press_with(Code::F(2), Mods { ctrl: true, alt: true, ..Mods::default() });
+    s.stage.advance(500.0);
+    assert!(is_light(&s));
+}
+
+/// Nobody finds out alone why a password is wrong that looks like dots.
+#[test]
+fn caps_lock_is_told_at_every_password() {
+    let mut s = Scene::small(new_computer().offline());
+    s.stage.event(Event::Caps(true));
+    s.enter().enter().shows("kilidi açık");
+    *s.world.join.lock().unwrap() = Err(Refusal::WrongPassword);
+    s.write("MODEM").enter().shows("Parola kabul edilmedi.").shows("Caps Lock açık.");
+    *s.world.join.lock().unwrap() = Ok(true);
+    s.write("x").enter();
+    s.enter().press(Code::Down).press(Code::Tab).shows("kilidi açık");
+    s.write("ELMA ARMUT").enter().shows("kilidi açık");
+    s.write("elma").enter().shows("İkisi aynı değil. Caps Lock açık.");
+    s.stage.event(Event::Caps(false));
+    s.stage.advance(300.0);
+    s.shows("İkisi aynı değil.").hides("Caps Lock");
+    s.click("lock").press(Code::Home).enter().write("Ada").enter();
+    s.stage.event(Event::Caps(true));
+    s.write("ABC").enter().shows("Caps Lock açık.");
 }

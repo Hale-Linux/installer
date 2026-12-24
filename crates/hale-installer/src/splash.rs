@@ -68,12 +68,14 @@ impl Splash {
         let mut kept = self.0.borrow_mut();
         let fits = |p: &Rc<Picture>| (p.width(), p.height()) == (width as u32, height as u32);
         if !kept.as_ref().is_some_and(fits) {
-            let ink = env.palette().text;
+            let ink = Mood::Night.palette().text;
             let ink = [ink.r, ink.g, ink.b].map(f32::from);
             *kept = paint(width as usize, height as usize, &place, ink).map(Rc::new);
         }
         let at = |v: f32| v / env.scale;
-        let ring = ring(RingState::Idle).size(at(place.size)).stroke(at(place.weight));
+        // The start screen is always dark, whatever the pages below it look like.
+        let ink = Ink::Raw(Mood::Night.palette().ring);
+        let ring = ring(RingState::Idle).size(at(place.size)).stroke(at(place.weight)).ink(ink);
         let ring =
             stack([ring.into()]).pad_each(at(place.left), at(place.ground - place.size), 0.0, 0.0);
         Some(stack([picture(kept.as_ref()?), ring]).fill().opacity(1.0 - gone))

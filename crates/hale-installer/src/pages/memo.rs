@@ -221,7 +221,7 @@ fn key(app: &Installer, env: &Env) -> Node<All> {
         text(&provider.text).size(16.0),
         password("key", t("Anahtar", "Key"), &state.key, |key| All::Memo(Msg::Key(key)))
             .hint(hint)
-            .error(error)
+            .error(wrong(env, error))
             .reveal(state.shown, All::Memo(Msg::Reveal))
             .limit(1024)
             .autofocus(),

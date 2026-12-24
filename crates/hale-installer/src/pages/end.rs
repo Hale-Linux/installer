@@ -82,9 +82,8 @@ pub fn done(app: &Installer, env: &Env) -> Node<All> {
         )
     };
     let ring = env.pick(120.0, 200.0);
-    blank(column(body).gap(env.pick(26.0, 40.0)).pad_each(0.0, env.pick(40.0, 80.0), 0.0, 0.0))
-        .horizon(line.ring_size(ring))
-        .into()
+    let body = column(body).gap(env.pick(26.0, 40.0)).pad_each(0.0, env.pick(40.0, 80.0), 0.0, 0.0);
+    blank(env, Vec::new(), body).horizon(line.ring_size(ring)).into()
 }
 
 #[must_use]
@@ -137,7 +136,7 @@ pub fn failed(app: &Installer, env: &Env) -> Node<All> {
     } else {
         t("Kaydı USB belleğe yaz", "Save the log to a USB stick")
     };
-    blank(column(body).gap(env.pick(22.0, 32.0)))
+    blank(env, Vec::new(), column(body).gap(env.pick(22.0, 32.0)))
         .horizon(
             horizon(RingState::Failed)
                 .ring_size(env.pick(48.0, 64.0))

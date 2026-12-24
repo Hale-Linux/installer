@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::{Page, frame, question, quiet};
+use super::{Page, frame, question, quiet, wrong};
 use crate::app::{Installer, Msg as All};
 use crate::machine;
 use crate::world::{Access, Around, Guard, Net, Refusal};
@@ -293,7 +293,7 @@ fn wireless(state: &State, env: &Env) -> Node<All> {
     };
     let list =
         choice("networks", rows, at, |row| All::Net(Msg::Pick(row))).height(FILL).autofocus();
-    row![list, side(state).width(env.pick(400.0, 520.0))]
+    row![list, side(state, env).width(env.pick(400.0, 520.0))]
         .gap(env.pick(48.0, 96.0))
         .items(Align::Start)
         .fill()
@@ -319,7 +319,7 @@ fn row_of(net: &Net) -> hale_ui::Item {
 }
 
 /// What the chosen network needs.
-fn side(state: &State) -> Node<All> {
+fn side(state: &State, env: &Env) -> Node<All> {
     let mut parts: Vec<Node<All>> = Vec::new();
     let secret = |label: Words, hint: Words| {
         password("password", label, &state.password, |p| All::Net(Msg::Password(p)))
@@ -327,7 +327,7 @@ fn side(state: &State) -> Node<All> {
             .hint(hint)
             .limit(64)
             .error(match state.trouble {
-                Some(why) => words_for(why),
+                Some(why) => wrong(env, words_for(why)),
                 None => Words::default(),
             })
     };
