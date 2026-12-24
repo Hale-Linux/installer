@@ -28,13 +28,13 @@ sentences! {
     closing: "Disk kapatılıyor", "Closing the disk";
     disk_ready: "Disk hazır", "The disk is ready";
     configured: "Ayarların yazıldı", "Your settings are written";
-    windows_locked: "Windows'un diski şifreli olduğu için Hale'nin açılış menüsüne eklenmedi. Windows'u bilgisayarın kendi açılış menüsünden başlat.", "Windows was not added to Hale's boot menu because its disk is encrypted. Start Windows from the computer's own boot menu.";
+    windows_locked: "Windows’un diski şifreli olduğu için Hale’nin açılış menüsüne eklenmedi. Windows’u bilgisayarın kendi açılış menüsünden başlat.", "Windows was not added to Hale’s boot menu because its disk is encrypted. Start Windows from the computer’s own boot menu.";
     finished: "Hale kuruldu. Kurulum belleğini çıkar ve bilgisayarı yeniden başlat.", "Hale is installed. Remove the installation medium and restart the computer.";
 
     // Why a disk cannot be used.
     disk_is_live: "Kurulum bu diskten çalışıyor.", "The installer is running from this disk.";
     disk_read_only: "Bu disk yazmaya karşı korumalı.", "This disk is write-protected.";
-    disk_needs_uefi: "Bu bilgisayar şu anki ayarlarıyla bu diskten açılamaz. Bilgisayarın ayarlarında UEFI'yi aç ya da başka bir disk seç.", "With its current settings this computer cannot start from this disk. Turn on UEFI in the computer's settings or choose another disk.";
+    disk_needs_uefi: "Bu bilgisayar şu anki ayarlarıyla bu diskten açılamaz. Bilgisayarın ayarlarında UEFI’yi aç ya da başka bir disk seç.", "With its current settings this computer cannot start from this disk. Turn on UEFI in the computer’s settings or choose another disk.";
     disk_busy: "Bu disk şu anda kullanılıyor.", "This disk is in use right now.";
 
     // What is wrong with the plan.
@@ -64,7 +64,7 @@ sentences! {
     password_long: "Parola en çok 256 karakter olabilir.", "The password can have at most 256 characters.";
     password_control: "Parolada satır sonu ya da görünmeyen karakter olamaz.", "The password cannot have line ends or invisible characters.";
     hostname: "Bilgisayarın adı bir harf ya da rakamla başlar ve biter, yalnız a-z, 0-9 ve - içerir, en çok 63 karakterdir.", "The name of the computer starts and ends with a letter or digit, only has a-z, 0-9 and -, and is at most 63 characters long.";
-    memo_mode: "Asistanın nasıl çalışacağı seçilmedi.", "How the assistant should work is not chosen.";
+    memo_mode: "Memo’nun nasıl çalışacağı seçilmedi.", "How Memo should work is not chosen.";
     memo_provider: "Anahtarın hangi hizmete ait olduğu seçilmedi.", "The service that the key belongs to is not chosen.";
     memo_key: "API anahtarı boş ya da içinde boşluk var. Anahtarı yeniden yapıştır.", "The API key is empty or has spaces in it. Paste it again.";
     memo_model: "Model adı tanınmıyor.", "The name of the model is not valid.";
@@ -186,7 +186,7 @@ mod tests {
         for text in all {
             for (language, sentence) in [("tr", &text.tr), ("en", &text.en)] {
                 assert!(!sentence.is_empty(), "{text:?}");
-                assert!(!sentence.contains('!'), "{sentence}");
+                assert!(!sentence.contains(['!', '\'']), "{sentence}");
                 assert!(!sentence.contains("  "), "{sentence}");
                 assert_eq!(sentence.trim(), sentence, "{sentence}");
                 let lower = sentence.to_lowercase();

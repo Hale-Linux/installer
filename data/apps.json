@@ -39,8 +39,8 @@
     {
       "id": "org.mozilla.firefox", "group": "web", "name": "Firefox",
       "line": {
-        "tr": "Mozilla'nın açık kaynaklı tarayıcısı. Bilinen izleyicileri baştan engeller.",
-        "en": "Mozilla's open-source browser. Blocks known trackers from the start."
+        "tr": "Mozilla’nın açık kaynaklı tarayıcısı. Bilinen izleyicileri baştan engeller.",
+        "en": "Mozilla’s open-source browser. Blocks known trackers from the start."
       },
       "download": 132554538, "installed": 352113664,
       "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
@@ -49,8 +49,8 @@
     {
       "id": "com.google.Chrome", "group": "web", "name": "Google Chrome",
       "line": {
-        "tr": "Google'ın tarayıcısı. Google hesabınla eşitlenir; kaynak kodu kapalıdır.",
-        "en": "Google's browser. Syncs with your Google account; its source code is closed."
+        "tr": "Google’ın tarayıcısı. Google hesabınla eşitlenir; kaynak kodu kapalıdır.",
+        "en": "Google’s browser. Syncs with your Google account; its source code is closed."
       },
       "download": 161658835, "installed": 184676307,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
@@ -79,7 +79,7 @@
     {
       "id": "org.onlyoffice.desktopeditors", "group": "office", "name": "ONLYOFFICE",
       "line": {
-        "tr": "Görünümü Microsoft Office'e yakındır; docx, xlsx ve pptx dosyalarıyla çalışır.",
+        "tr": "Görünümü Microsoft Office’e yakındır; docx, xlsx ve pptx dosyalarıyla çalışır.",
         "en": "Looks close to Microsoft Office and works with docx, xlsx and pptx files."
       },
       "download": 415982957, "installed": 1108310528,
@@ -109,7 +109,7 @@
     {
       "id": "com.github.xournalpp.xournalpp", "group": "office", "name": "Xournal++",
       "line": {
-        "tr": "Kalemle not alır, PDF'lerin üzerine yazar.",
+        "tr": "Kalemle not alır, PDF’lerin üzerine yazar.",
         "en": "Handwritten notes, and writing on PDFs."
       },
       "download": 116153763, "installed": 247782400,
@@ -169,7 +169,7 @@
     {
       "id": "com.spotify.Client", "group": "media", "name": "Spotify",
       "line": {
-        "tr": "Spotify'dan müzik dinlemek için. Hesap ister; paketi Spotify'ın kendisi hazırlamaz.",
+        "tr": "Spotify’dan müzik dinlemek için. Hesap ister; paketi Spotify’ın kendisi hazırlamaz.",
         "en": "Music from Spotify. Needs an account; the package is not made by Spotify itself."
       },
       "download": 160581520, "installed": 174717840,
@@ -209,7 +209,7 @@
     {
       "id": "com.rtosta.zapzap", "group": "chat", "name": "ZapZap",
       "line": {
-        "tr": "WhatsApp Web'i kendi penceresinde açar. WhatsApp'ın kendi uygulaması değildir.",
+        "tr": "WhatsApp Web’i kendi penceresinde açar. WhatsApp’ın kendi uygulaması değildir.",
         "en": "Opens WhatsApp Web in a window of its own. Not made by WhatsApp."
       },
       "download": 146209551, "installed": 348493824,
@@ -219,7 +219,7 @@
     {
       "id": "org.telegram.desktop", "group": "chat", "name": "Telegram",
       "line": {
-        "tr": "Telegram'ın masaüstü uygulaması. Olağan sohbetler uçtan uca şifreli değildir.",
+        "tr": "Telegram’ın masaüstü uygulaması. Olağan sohbetler uçtan uca şifreli değildir.",
         "en": "Telegram on the desktop. Ordinary chats are not end-to-end encrypted."
       },
       "download": 127717714, "installed": 282735616,
@@ -249,7 +249,7 @@
     {
       "id": "us.zoom.Zoom", "group": "chat", "name": "Zoom",
       "line": {
-        "tr": "Görüntülü toplantı ve uzaktan ders için. Paketi Zoom'un kendisi hazırlamaz.",
+        "tr": "Görüntülü toplantı ve uzaktan ders için. Paketi Zoom’un kendisi hazırlamaz.",
         "en": "Video meetings and online classes. The package is not made by Zoom itself."
       },
       "download": 311343634, "installed": 326919698,
@@ -259,8 +259,8 @@
     {
       "id": "com.valvesoftware.Steam", "group": "games", "name": "Steam",
       "line": {
-        "tr": "Valve'ın oyun mağazası. Birçok Windows oyununu da çalıştırır, hepsini değil.",
-        "en": "Valve's game store. Also runs many Windows games, though not all."
+        "tr": "Valve’ın oyun mağazası. Birçok Windows oyununu da çalıştırır, hepsini değil.",
+        "en": "Valve’s game store. Also runs many Windows games, though not all."
       },
       "download": 36037296, "installed": 53886464,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.Compat.i386//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.GL32.default//26.08", "org.freedesktop.Platform.GL32.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra", "org.freedesktop.Platform.codecs_extra.i386//26.08-extra"],
@@ -279,7 +279,7 @@
     {
       "id": "org.prismlauncher.PrismLauncher", "group": "games", "name": "Prism Launcher",
       "line": {
-        "tr": "Minecraft'ı farklı sürüm ve modlarla yan yana kurar. Minecraft hesabı ister.",
+        "tr": "Minecraft’ı farklı sürüm ve modlarla yan yana kurar. Minecraft hesabı ister.",
         "en": "Keeps Minecraft versions and mods side by side. Needs a Minecraft account."
       },
       "download": 42150782, "installed": 88116224,
@@ -299,8 +299,8 @@
     {
       "id": "com.visualstudio.code", "group": "development", "name": "Visual Studio Code",
       "line": {
-        "tr": "Microsoft'un kod düzenleyicisi. Kullanım verisi gönderir; ayarlarından kapatabilirsin.",
-        "en": "Microsoft's code editor. Sends usage data; you can turn that off in its settings."
+        "tr": "Microsoft’un kod düzenleyicisi. Kullanım verisi gönderir; ayarlarından kapatabilirsin.",
+        "en": "Microsoft’s code editor. Sends usage data; you can turn that off in its settings."
       },
       "download": 270827995, "installed": 289098715,
       "needs": ["org.freedesktop.Sdk//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],

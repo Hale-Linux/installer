@@ -52,7 +52,8 @@ fn the_catalogue_speaks_plainly() {
     for app in &Catalogue::built_in().apps {
         for line in [&app.line.tr, &app.line.en] {
             assert!((20..=100).contains(&line.chars().count()), "{line}");
-            assert!(line.ends_with('.') && !line.contains('!') && !line.contains("  "), "{line}");
+            assert!(line.ends_with('.') && !line.contains(['!', '\'']), "{line}");
+            assert!(!line.contains("  "), "{line}");
         }
         assert_ne!(app.line.tr, app.line.en);
         let small = app.line.tr.to_lowercase();
