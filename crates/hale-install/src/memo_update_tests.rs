@@ -6,9 +6,11 @@ use crate::testing::{Fake, Place, Reply, engine};
 
 const DEPLOYMENT: &str = "/run/hale/install/target/ostree/deploy/default/deploy/x.0";
 
+/// A system that knows where a newer Memo would be.
 fn with_program() -> Place {
     let place = Place::new();
     place.put(&format!("{DEPLOYMENT}{PROGRAM}"), "");
+    place.put(&format!("{DEPLOYMENT}{KEY}"), "");
     // The way to the internet.
     place.put("/proc/net/route", "Iface\tDestination\nens3\t00000000\t0100A8C0\t0003\n");
     place
@@ -56,29 +58,58 @@ fn the_newest_memo_comes_with_the_installation() {
 
 #[test]
 fn whatever_goes_wrong_the_memo_of_the_system_stays() {
-    for reason in ["no_key", "no_manifest", "offline", "newest"] {
-        let line = format!(r#"{{"state":"kept","version":"0.9.0","reason":"{reason}"}}"#);
-        let (said, log, _) = played(&with_program(), lines(&["not json", &line]));
-        assert_eq!(said.last().unwrap()["state"], "done");
-        assert_eq!(said.last().unwrap()["text"]["tr"], "Memo hazır");
-        assert!(log.contains(reason), "{log}");
-    }
-    let (said, log, _) = played(&with_program(), Reply::Fail("cannot unpack".into()));
+    let start = r#"{"state":"start","version":"1.0"}"#;
+    // It ended before it was done, or could not go on.
+    let (said, ..) = played(&with_program(), lines(&[start]));
     assert_eq!(said.last().unwrap()["state"], "done");
-    assert!(log.contains("cannot unpack"));
-    // It ended before it was done.
-    let (said, ..) = played(&with_program(), lines(&[r#"{"state":"start","version":"1.0"}"#]));
     assert_eq!(said.last().unwrap()["text"]["tr"], "Memo hazır");
+    let kept = r#"{"state":"kept","version":"0.9.0","reason":"bad_archive"}"#;
+    let (said, log, _) = played(&with_program(), lines(&[start, kept]));
+    assert_eq!(said.last().unwrap()["text"]["tr"], "Memo hazır");
+    assert!(log.contains("bad_archive"), "{log}");
 }
 
 #[test]
-fn it_is_not_even_asked_without_a_network_or_by_an_older_system() {
+fn nobody_hears_of_a_memo_that_does_not_come() {
+    // The images that are published know no address, and most of the time there is nothing newer.
+    for reason in ["no_source", "no_key", "no_manifest", "offline", "newest"] {
+        let line = format!(r#"{{"state":"kept","version":"0.9.0","reason":"{reason}"}}"#);
+        let (said, log, _) = played(&with_program(), lines(&["not json", &line]));
+        assert!(said.is_empty(), "{reason}: {said:?}");
+        assert!(log.contains(reason), "{log}");
+    }
+    let (said, log, _) = played(&with_program(), Reply::Fail("cannot unpack".into()));
+    assert!(said.is_empty(), "{said:?}");
+    assert!(log.contains("cannot unpack"));
+}
+
+#[test]
+fn a_long_look_is_told() {
+    let place = with_program();
+    let mut fake = Fake::default();
+    fake.on("unshare", move |_| {
+        std::thread::sleep(Duration::from_millis(1100));
+        lines(&[r#"{"state":"kept","reason":"offline"}"#])
+    });
+    let (mut e, said, _) = engine(&place, &mut fake, Cancel::default());
+    run(&mut e, DEPLOYMENT);
+    drop(e);
+    let said: Vec<Value> = said.text().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let states: Vec<&str> = said.iter().map(|l| l["state"].as_str().unwrap()).collect();
+    assert_eq!(states, ["start", "done"]);
+}
+
+#[test]
+fn it_is_not_even_asked_without_a_network_or_by_a_system_that_never_gets_one() {
     let offline = Place::new();
     offline.put(&format!("{DEPLOYMENT}{PROGRAM}"), "");
+    offline.put(&format!("{DEPLOYMENT}{KEY}"), "");
     let older = Place::new();
-    for place in [offline, older] {
+    let without_key = with_program();
+    without_key.files().remove(&format!("{DEPLOYMENT}{KEY}")).unwrap();
+    for place in [offline, older, without_key] {
         let (said, _, seen) = played(&place, lines(&[]));
-        assert!(said.is_empty() && seen.is_empty());
+        assert!(said.is_empty() && seen.is_empty(), "{said:?} {seen:?}");
     }
 }
 

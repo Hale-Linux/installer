@@ -8,11 +8,14 @@ use serde::Deserialize;
 use crate::engine::Engine;
 use crate::messages as say;
 use crate::probe::has_route;
-use crate::report::Step;
+use crate::report::{Report, Step};
 use crate::runner::{Event, Flow, RunError};
 use crate::target;
 
 const PROGRAM: &str = "/usr/libexec/hale/hale-memo-update";
+/// By this key the program knows a Memo that was published. The images without an address do not have it either:
+/// there a new Memo comes with a new image.
+const KEY: &str = "/usr/share/pki/hale/memo.pub";
 /// The new system as seen from inside. With `/` the program would take it for one that is running, and
 /// try to start the Memo it fetched; one that does not start here would never be tried again.
 const ROOT: &str = "/proc/self/root";
@@ -20,6 +23,8 @@ const ROOT: &str = "/proc/self/root";
 const SILENCE: Duration = Duration::from_secs(90);
 /// Nobody waits longer than this for something that comes by itself later.
 const PATIENCE: Duration = Duration::from_secs(600);
+/// Most of the time there is nothing newer, and the answer comes at once: then nobody needs to hear of it.
+const MOMENT: Duration = Duration::from_secs(1);
 
 /// One line of the program.
 #[derive(Debug, Default, Deserialize)]
@@ -44,14 +49,23 @@ impl News {
 
 pub fn run(e: &mut Engine<'_>, deployment: &str) {
     if !e.dry {
-        if !e.files.is_file(&format!("{deployment}{PROGRAM}")) {
+        if [PROGRAM, KEY].iter().any(|file| !e.files.is_file(&format!("{deployment}{file}"))) {
             return e.log.line("this system does not fetch a newer Memo");
         }
         if !has_route(&e.live) {
             return e.log.line("no network, so Memo stays as the system brings it");
         }
     }
-    e.report.start(Step::Memo, &say::memo_fetching());
+    let mut shown = false;
+    let mut show = |report: &mut Report| {
+        if !shown {
+            report.start(Step::Memo, &say::memo_fetching());
+        }
+        shown = true;
+    };
+    if e.dry {
+        show(&mut e.report);
+    }
     let update = target::command(deployment, None).args([PROGRAM, "--root", ROOT]).long();
     let (begin, mut heard) = (Instant::now(), Instant::now());
     let mut last = News::default();
@@ -60,6 +74,9 @@ pub fn run(e: &mut Engine<'_>, deployment: &str) {
             heard = Instant::now();
             // Anything else it prints is for the log.
             if let Ok(news) = serde_json::from_str::<News>(line) {
+                if matches!(news.state.as_str(), "start" | "progress") {
+                    show(report);
+                }
                 if news.state == "progress" && news.total > 0 {
                     let bytes = news.bytes.min(news.total);
                     let done = bytes as f64 / news.total as f64;
@@ -69,6 +86,8 @@ pub fn run(e: &mut Engine<'_>, deployment: &str) {
             }
         } else if heard.elapsed() > SILENCE || begin.elapsed() > PATIENCE {
             return Flow::Stop;
+        } else if begin.elapsed() > MOMENT {
+            show(report);
         }
         Flow::On
     });
@@ -83,7 +102,9 @@ pub fn run(e: &mut Engine<'_>, deployment: &str) {
         Err(RunError::Cancelled) => e.log.line("Memo stays as it is: stopped"),
         Err(why) => e.log.line(&format!("Memo stays as it is: {why}")),
     }
-    e.report.done(&text);
+    if shown {
+        e.report.done(&text);
+    }
 }
 
 #[cfg(test)]

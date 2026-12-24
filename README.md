@@ -29,8 +29,11 @@ the pages). A newer one goes into the plan as `image.source`, fixed to its diges
 medium as `image.spare`: when the first cannot be had, or its signature is refused, the spare is
 installed without an error. The summary says which one it is.
 
-After the settings are written the new system fetches the newest Memo (`hale-memo-update`, step `memo`).
-Without a network, a key or a newer one the Memo of the system stays, which is no error.
+The Memo of the system is the one that gets installed: a new one comes with a new image, and the engine
+installs the newest image when there is internet. Only a system that was built with an address and a key of
+its own for Memo looks for a newer one after its settings are written (`hale-memo-update`, step `memo`). The
+step is shown when something comes or when the look takes longer than a moment. The published images have
+neither address nor key, and nobody waits there.
 
 Somebody who chose a model on this computer and has a network gets the engine of Memo right away, as the
 step `engine` (`/usr/lib/memo/setup engine`); everybody else gets it at the first start, so it does not make
@@ -120,7 +123,7 @@ restart, with an engine that only pretends; its scene `medium` does it on the re
 | `…/layout.rs`, `storage.rs` | partitions, encryption, file systems |
 | `…/newest.rs`, `image.rs`, `system.rs` | whether there is a newer system, the image in the registry and its signature, `bootc install` and its progress |
 | `…/boot.rs`, `menu.rs` | boot loader, firmware entry, other systems in the menu |
-| `…/configure.rs`, `memo_update.rs`, `apps.rs` | settings for the first start, the newest Memo, applications from Flathub |
+| `…/configure.rs`, `memo_update.rs`, `apps.rs` | settings for the first start, a newer Memo where the system has an address for one, applications from Flathub |
 | `…/messages.rs` | every sentence a person can read, in Turkish and in English |
 | `…/testing/` | a computer that exists only in memory, for the tests |
 | `data/apps.json`, `memo.json` | the applications the installer offers; Memo’s choices, a copy of `data/setup.json` in `memo-package` |
