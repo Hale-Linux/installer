@@ -317,6 +317,9 @@ fn clean_up(e: &mut Engine<'_>, trace: &Trace) -> Text {
 #[path = "run_failure_tests.rs"]
 mod failure_tests;
 #[cfg(test)]
+#[path = "leftover_tests.rs"]
+mod leftover_tests;
+#[cfg(test)]
 #[path = "spare_tests.rs"]
 mod spare_tests;
 #[cfg(test)]

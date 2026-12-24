@@ -50,8 +50,8 @@ impl Ground {
     }
 }
 
-/// The skies that were painted, one for each size and look. They are worked out while they are drawn, so
-/// they hardly need memory.
+/// The skies that were painted, one for each size of screen. Pages move across them in every frame, so they
+/// are kept as pixels: 3 MB for a small screen, a third of the time of working them out again.
 #[derive(Default)]
 pub struct Skies(RefCell<Vec<Sky>>);
 
@@ -75,8 +75,12 @@ impl Skies {
             r: ground.radius * env.scale,
         };
         let paint = if env.mood == Mood::Day { day_sky_around } else { night_sky_around };
-        let picture = Rc::new(paint(size.0, size.1, halo));
-        all.retain(|s| s.size == size);
+        let picture = Rc::new(paint(size.0, size.1, halo).kept());
+        all.retain(|s| s.size != size);
+        // Sizes that are not in use any more, when monitors come and go.
+        if all.len() >= 4 {
+            all.remove(0);
+        }
         all.push(Sky { size, mood: env.mood, picture: Rc::clone(&picture) });
         picture
     }

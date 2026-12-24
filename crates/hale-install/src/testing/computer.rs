@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
+use super::parts::{Disk, Part, Trap};
 use super::{Answers, MANIFEST, Place, Reply, bare, play};
 use crate::boot::ESP;
 use crate::cancel::Cancel;
@@ -13,37 +14,6 @@ use crate::files::Files;
 use crate::layout::{TYPE_ESP, node, number};
 use crate::runner::{Answer, Cmd, Event, Flow, Input, RunError, Runner};
 use crate::storage::{MAPPING, TARGET};
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Part {
-    pub number: u32,
-    /// In sectors.
-    pub start: u64,
-    pub size: u64,
-    pub kind: String,
-    pub uuid: String,
-    pub fs: String,
-    pub fs_uuid: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Disk {
-    pub path: String,
-    pub serial: String,
-    pub bytes: u64,
-    pub sector: u64,
-    pub label: String,
-    /// The id of the partition table.
-    pub table: String,
-    pub parts: Vec<Part>,
-}
-
-/// What goes wrong, at the command with this number among those that change something.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Trap {
-    Fail(usize),
-    Cancel(usize),
-}
 
 pub struct Computer {
     pub place: Place,

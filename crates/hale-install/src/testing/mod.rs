@@ -1,6 +1,7 @@
 //! What the tests share: a place for files, recorded answers, and runners that start nothing.
 
 mod computer;
+mod parts;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -15,7 +16,8 @@ use crate::out::{Memory, Out};
 use crate::report::Report;
 use crate::runner::{Answer, Cmd, Event, Flow, RunError, Runner};
 
-pub use computer::{Computer, Disk, STRAY, Trap, is_bootc};
+pub use computer::{Computer, STRAY, is_bootc};
+pub use parts::{Disk, Trap};
 
 /// What the registry of the tests answers: three layers, two of them the same.
 pub const MANIFEST: &str = r#"{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json",
