@@ -144,8 +144,10 @@ fn an_mbr_disk_and_a_dvd() {
 #[test]
 fn an_emmc_chip_and_its_neighbours() {
     let (place, mut fake) = computer("lsblk-emmc.json", STICK);
-    place.put("/sys/block/mmcblk0/device/name", "DF4064\n");
-    place.put("/sys/block/mmcblk1/device/name", "SD32G\n");
+    for (disk, kind, name) in [("mmcblk0", "MMC", "DF4064"), ("mmcblk1", "SD", "SD32G")] {
+        place.put(&format!("/sys/block/{disk}/device/type"), &format!("{kind}\n"));
+        place.put(&format!("/sys/block/{disk}/device/name"), &format!("{name}\n"));
+    }
     let mounted = place.files();
     fake.on(
         "mount --types ext4 --options ro,noload,nosuid,nodev,noexec /dev/mmcblk0p2 ",

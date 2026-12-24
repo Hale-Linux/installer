@@ -154,7 +154,7 @@ fn disk(
         path,
         model: plain(&model(files, block), LONGEST),
         size,
-        removable: is_removable(block),
+        removable: is_removable(files, block),
         usable: why_not.is_none(),
         why_not,
         parts,
@@ -203,8 +203,17 @@ fn is_loose(mount: &str) -> bool {
             .any(|base| mount == *base || mount.starts_with(&format!("{base}/")))
 }
 
-fn is_removable(block: &Block) -> bool {
-    block.rm == Some(true) || block.hotplug == Some(true) || block.tran.as_deref() == Some("usb")
+fn is_removable(files: &Files, block: &Block) -> bool {
+    block.rm == Some(true)
+        || block.hotplug == Some(true)
+        || block.tran.as_deref() == Some("usb")
+        || is_card(files, block)
+}
+
+/// An SD card in a built-in slot. The kernel calls it as little removable as a soldered eMMC chip.
+fn is_card(files: &Files, block: &Block) -> bool {
+    let kind = files.line(&format!("/sys/block/{}/device/type", block.kname()));
+    block.kname().starts_with("mmcblk") && kind.is_some_and(|kind| kind.starts_with("SD"))
 }
 
 fn part(block: &Block) -> Part {
@@ -244,7 +253,7 @@ fn model(files: &Files, block: &Block) -> String {
     if model.is_empty() {
         let chip = files.line(&format!("/sys/block/{name}/device/name"));
         return match chip.filter(|c| !c.is_empty() && name.starts_with("mmcblk")) {
-            Some(chip) if block.rm == Some(true) => format!("SD {chip}"),
+            Some(chip) if is_card(files, block) => format!("SD {chip}"),
             Some(chip) => format!("eMMC {chip}"),
             None if name.starts_with("vd") => "VirtIO".into(),
             None => vendor,
