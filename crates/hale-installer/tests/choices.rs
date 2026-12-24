@@ -154,15 +154,16 @@ fn others_come_only_when_they_are_marked() {
 }
 
 #[test]
-fn a_subscription_brings_the_assistant_it_needs() {
+fn a_subscription_installs_no_program_unasked() {
     let mut s = at_memo(new_computer());
-    s.times(Code::Down, 2).enter().press(Code::Down).shows("Anthropic").press(Code::Escape);
-    s.shows("Claude Code").click("others").shows("aboneliğin için gerekli");
-    // It cannot be taken away here.
-    s.press(Code::Space).press(Code::Space).press(Code::Escape).enter().enter();
-    s.shows("Aboneliğimle, Claude").hold(2100.0);
+    s.times(Code::Down, 2)
+        .enter()
+        .press(Code::Down)
+        .shows("Anthropic")
+        .shows("sana sormadan kurmaz");
+    s.enter().shows("Aboneliğimle, Claude").hold(2100.0);
     let memo = s.plan()["memo"].clone();
-    assert_eq!((&memo["service"], &memo["agents"]), (&json!("claude"), &json!(["claude-code"])));
+    assert_eq!((&memo["service"], &memo["agents"]), (&json!("claude"), &json!([])));
     let read = hale_install::plan::Plan::read(s.plan().to_string().as_bytes()).unwrap();
     let wrong = hale_install::check::choices(&read, &nowhere());
     assert!(wrong.is_empty(), "{wrong:?}");

@@ -77,15 +77,10 @@ impl State {
         SETUP.services.get(self.service).filter(|_| self.mode() == "subscription")
     }
 
-    /// It comes along because the chosen subscription only works through it.
-    fn is_needed(&self, agent: &Agent) -> bool {
-        self.service().is_some_and(|s| s.agent == agent.id)
-    }
-
     /// The assistants of others that are fetched after the first login.
     pub fn agents(&self) -> impl Iterator<Item = &'static Agent> {
         let all = SETUP.agents.iter().enumerate();
-        all.filter(|(n, a)| self.marked.contains(n) || self.is_needed(a)).map(|(_, a)| a)
+        all.filter(|(n, _)| self.marked.contains(n)).map(|(_, a)| a)
     }
 
     fn agent_names(&self) -> Words {
@@ -267,20 +262,8 @@ pub fn others(app: &Installer, env: &Env) -> Node<All> {
 
 fn agents(app: &Installer, env: &Env, under: Words) -> Node<All> {
     let state = &app.memo;
-    let chosen = |(n, a): (usize, &Agent)| state.marked.contains(&n) || state.is_needed(a);
-    let rows: Vec<_> = SETUP
-        .agents
-        .iter()
-        .map(|a| {
-            let row = item(a.name.clone()).detail(&a.text);
-            if state.is_needed(a) {
-                row.right(t("aboneliğin için gerekli", "needed for your subscription"))
-            } else {
-                row
-            }
-        })
-        .collect();
-    let marks = SETUP.agents.iter().enumerate().map(chosen).collect();
+    let rows: Vec<_> = SETUP.agents.iter().map(|a| item(a.name.clone()).detail(&a.text)).collect();
+    let marks = (0..SETUP.agents.len()).map(|n| state.marked.contains(&n)).collect();
     let missing: Node<All> = if state.judged && state.mode() == "agents" {
         text(t("En az birini işaretle.", "Mark at least one.")).size(16.0).ink(Ink::Red).into()
     } else {

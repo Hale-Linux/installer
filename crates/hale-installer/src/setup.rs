@@ -48,9 +48,6 @@ pub struct Service {
     pub text: Words,
     /// The person can sign in with a second device before the new system has ever started.
     pub during_install: bool,
-    /// It only works through this assistant, which then comes along.
-    #[serde(default)]
-    pub agent: String,
 }
 
 /// An assistant somebody else makes. It comes from its maker after the first login.
@@ -192,9 +189,6 @@ mod tests {
         }
         assert!(!SETUP.providers.is_empty() && !SETUP.models.is_empty());
         assert!(!SETUP.services.is_empty() && !SETUP.agents.is_empty());
-        for needed in SETUP.services.iter().map(|s| &s.agent).filter(|a| !a.is_empty()) {
-            assert!(SETUP.agents.iter().any(|a| a.id == *needed), "{needed}");
-        }
         assert!(
             SETUP.models.windows(2).all(|m| m[0].memory_mb <= m[1].memory_mb),
             "smallest first"
