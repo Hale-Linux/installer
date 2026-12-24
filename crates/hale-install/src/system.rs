@@ -65,7 +65,7 @@ pub fn install(
             && let Some(spare) = spare.take()
         {
             e.log.line(&format!("bootc: {why}"));
-            e.log.line("the newer system did not arrive; the one on the medium is installed");
+            e.log.line("the newer system could not be installed; the one on the medium is");
             found = image::find(e, &spare, None)?;
             e.report.say(&arriving(&found));
             continue;
