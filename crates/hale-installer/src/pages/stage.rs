@@ -252,7 +252,11 @@ fn appear(app: &Installer, env: &Env, node: Node<Msg>) -> Node<Msg> {
 pub fn scene(app: &Installer, env: &Env, foot: Foot, place: Node<Msg>) -> Node<Msg> {
     let ground = Ground::of(env);
     let Foot { ring: state, word, left, right, held, mood } = foot;
+    // The two halves of the broken ring would run through the title. At this size it stays whole, red,
+    // and stands where the work stopped.
+    let broken = state == RingState::Failed;
     let state = match state {
+        RingState::Failed => RingState::Progress(app.work.reached()),
         // It grows from step to step, and starts from nothing when the work begins.
         RingState::Progress(part) => {
             let part = env.ease("great", 0.0, part, 1.5 * MOTION_SLOW);
@@ -261,7 +265,10 @@ pub fn scene(app: &Installer, env: &Env, foot: Foot, place: Node<Msg>) -> Node<M
         other => other,
     };
     let size = 2.0 * ground.radius;
-    let great = ring(state).size(size).stroke(ground.weight);
+    let mut great = ring(state).size(size).stroke(ground.weight);
+    if broken {
+        great = great.ink(Ink::Red);
+    }
     let great =
         stack([great.into()]).pad_each((env.width - size) / 2.0, ground.line - size, 0.0, 0.0);
     let ink = env.palette().ring;

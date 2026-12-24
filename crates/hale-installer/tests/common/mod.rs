@@ -206,7 +206,10 @@ pub fn stick() -> Disk {
         model: "SanDisk Ultra".into(),
         size: 32 * GB,
         removable: true,
-        why_not: Some(t("Kurulum bu diskten çalışıyor.", "The installation runs from this disk.")),
+        why_not: Some(t(
+            "Kurulum bu diskten çalışıyor.",
+            "The installer is running from this disk.",
+        )),
         ..Disk::default()
     }
 }

@@ -37,7 +37,7 @@ impl Look {
         match self {
             Self::Night => t("Gece", "Night"),
             Self::Day => t("Gündüz", "Day"),
-            Self::Auto => t("Saate göre", "By the hour"),
+            Self::Auto => t("Saate göre", "By time of day"),
         }
     }
 

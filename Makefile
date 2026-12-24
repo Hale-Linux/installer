@@ -19,7 +19,7 @@ check:
 
 # Every page in both languages and four sizes, for looking at: build/pictures.
 pictures:
-	HALE_UI_OUT=$(CURDIR)/$(BUILD)/pictures $(CARGO) test --locked -p hale-installer --test pictures
+	HALE_UI_ALL=1 HALE_UI_OUT=$(CURDIR)/$(BUILD)/pictures $(CARGO) test --locked -p hale-installer --test pictures
 
 # Everything is for the installation medium; the installed system gets nothing from here.
 install:

@@ -137,7 +137,7 @@ fn rows(app: &Installer) -> Vec<Row> {
 
 /// Which system comes onto the disk, and from where.
 fn system(app: &Installer) -> Row {
-    let medium = || t("Kurulum belleğindeki sürüm", "The version on this medium");
+    let medium = || t("Kurulum belleğindeki sürüm", "The version on this stick");
     let (value, detail) = if !app.image.is_here() {
         (
             t("En yeni sürüm", "The newest version"),
@@ -152,7 +152,7 @@ fn system(app: &Installer) -> Row {
                     t(
                         format!("{} iner; inmezse kurulum belleğindeki kurulur", down.tr),
                         format!(
-                            "{} to download; if that fails, the one on this medium is installed",
+                            "{} to download; if that fails, the one on this stick is installed",
                             down.en
                         ),
                     ),

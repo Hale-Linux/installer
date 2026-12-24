@@ -48,7 +48,7 @@ mod tests {
             assert!(!to.trim().is_empty(), "{en}");
             // A gap that is lost would swallow a name or a size.
             let gaps = to.matches('{').count();
-            assert_eq!(en.matches("{}").count(), gaps, "{en}: {to}");
+            assert_eq!(en.matches('{').count(), gaps, "{en}: {to}");
             assert!(!to.contains('—') && !to.contains('!'), "{to}");
         }
     }

@@ -111,6 +111,12 @@ impl State {
     }
 
     /// The step in words. Nothing comes over the network when the medium has the system.
+    /// How far the work came.
+    #[must_use]
+    pub fn reached(&self) -> f32 {
+        self.line.overall
+    }
+
     fn step(&self) -> Words {
         if self.here
             && self.line.step == "system"

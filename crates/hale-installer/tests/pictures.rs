@@ -320,7 +320,8 @@ fn compare(states: &[State], lang: Lang, mood: Mood) -> Vec<String> {
     let out = std::env::var_os("HALE_UI_OUT").map(PathBuf::from);
     let mut wrong = Vec::new();
     // Drawing is slow; the large sizes are for somebody who looks at them.
-    let sizes = if out.is_some() { &SIZES[..] } else { &SIZES[..1] };
+    let all = std::env::var_os("HALE_UI_ALL").is_some();
+    let sizes = if all { &SIZES[..] } else { &SIZES[..1] };
     for state in states {
         for (name, size) in sizes.iter().copied() {
             let scene = draw(state, lang, mood, size);
