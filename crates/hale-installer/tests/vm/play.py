@@ -102,6 +102,12 @@ class Stage:
         check(f"{self.name}: {what}", not same)
         self.last = path
 
+    def page(self, name, seconds=180):
+        """Waits until this page is there: a slow machine is far behind the keys. Then a picture of it."""
+        last = "journalctl -u hale-installer -o cat --no-pager | grep ^page: | tail -n 1"
+        self.until(f"{last} | grep -qx 'page: {name}'", f"the page {name} is there", seconds)
+        self.shot(name)
+
     def keys(self, *names):
         self.vm.press(*names)
 
@@ -150,7 +156,7 @@ PLAN = {"version": 1, "language": "en", "disk": {"path": "/dev/vda"}}
 def fill_in_the_person(s):
     # On a Turkish keyboard: Işıl Güneş, and twice the password “mavi kapı”.
     s.write("I;il G]ne;")
-    s.shot("person")
+    s.shot("person-name")
     s.keys("ret")
     s.write("mav' kapi")
     s.keys("ret")
@@ -161,9 +167,9 @@ def keys(args):
     """Every page with its default answer, first without a network."""
     with Stage(args, "keys") as s:
         s.running()
-        s.shot("language")
+        s.page("place")
         s.keys("ret")
-        s.shot("network")
+        s.page("network")
         s.keys("ret")
         s.write("yanlis bu")
         s.keys("ret")
@@ -173,18 +179,14 @@ def keys(args):
         s.write("dogru parola")
         s.keys("ret")
         s.until("test -e /run/online", "the right password connects")
-        s.shot("disk")
-        s.keys("ret")
-        s.shot("encryption")
-        s.keys("ret")
-        s.shot("person-empty")
+        s.page("disk")
+        for page in ("lock", "person"):
+            s.keys("ret")
+            s.page(page)
         fill_in_the_person(s)
-        s.keys("ret")
-        s.shot("applications")
-        s.keys("ret")
-        s.shot("memo")
-        s.keys("ret")
-        s.shot("summary")
+        for page in ("apps", "memo", "summary"):
+            s.keys("ret")
+            s.page(page)
         s.keys("ret")
         time.sleep(1.0)
         check("keys: a short press starts nothing", "no" == s.vm.run("test -e /run/plan.json && echo yes || echo no"))
@@ -211,14 +213,14 @@ def again(args):
     """The screens die in the middle of an installation."""
     with Stage(args, "again", append="test.online test.slow") as s:
         s.running()
-        s.shot("language")
-        for page in ("disk", "encryption", "person-empty"):
+        s.page("place")
+        for page in ("disk", "lock", "person"):
             s.keys("ret")
-            s.shot(page)
+            s.page(page)
         fill_in_the_person(s)
-        for page in ("applications", "memo", "summary"):
+        for page in ("apps", "memo", "summary"):
             s.keys("ret")
-            s.shot(page)
+            s.page(page)
         s.vm.down("ret")
         s.until("test -s /run/plan.json", "the installation began")
         s.vm.up("ret")
@@ -276,18 +278,15 @@ def medium(args):
              "-drive", f"if=none,id=disk,format=raw,file={disk},discard=unmap", "-device", "virtio-blk-pci,drive=disk,serial=HALETEST")
     with Medium(args, "medium", append="selinux=0", extra=extra) as s:
         s.running(300)
-        s.shot("language")
+        s.page("place")
         s.until("nmcli -t -f STATE general | grep -q ^connected", "NetworkManager is connected", 120)
-        s.keys("ret")
-        time.sleep(20)
-        s.shot("disk")
-        for page in ("encryption", "person-empty"):
+        for page in ("disk", "lock", "person"):
             s.keys("ret")
-            s.shot(page)
+            s.page(page)
         fill_in_the_person(s)
-        for page in ("applications", "memo", "summary"):
+        for page in ("apps", "memo", "summary"):
             s.keys("ret")
-            s.shot(page)
+            s.page(page)
         s.vm.down("ret")
         s.until("test -s /run/hale/install.log", "the installation began")
         s.vm.up("ret")

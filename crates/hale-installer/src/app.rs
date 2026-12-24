@@ -169,6 +169,8 @@ impl Installer {
     }
 
     fn go(&mut self, page: Page, cx: &mut Cx<Msg>) {
+        // For whoever reads the journal, and for the tests in a machine.
+        eprintln!("page: {}", format!("{page:?}").to_lowercase());
         self.page = page;
         self.visit += 1;
         cx.unfocus();
