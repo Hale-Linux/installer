@@ -6,6 +6,7 @@
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
+use std::time::Duration;
 
 use rustix::mount::{
     MountFlags, MountPropagationFlags, mount, mount_bind, mount_bind_recursive, mount_change,
@@ -17,6 +18,9 @@ use crate::storage::TARGET;
 
 /// The name of the hidden command of this program.
 pub const COMMAND: &str = "in-target";
+/// The new system may be a year newer than this medium. When one of its programs never ends, that
+/// must not be the end of the installation; a slow disk gets all the time it needs.
+pub const PATIENCE: Duration = Duration::from_secs(1800);
 const STATEROOT: &str = "ostree/deploy/default";
 
 /// Prepares a command for the new system. `deployment` is its root directory. With `esp` that EFI
@@ -27,11 +31,10 @@ pub fn command(deployment: &str, esp: Option<&str>) -> Cmd {
         |_| "/usr/libexec/hale/hale-install".into(),
         |path| path.to_string_lossy().into_owned(),
     );
-    Cmd::act("unshare").args(["--mount", "--propagation", "private", &own, COMMAND]).args([
-        deployment,
-        esp.unwrap_or("-"),
-        "--",
-    ])
+    Cmd::act("unshare")
+        .within(PATIENCE)
+        .args(["--mount", "--propagation", "private", &own, COMMAND])
+        .args([deployment, esp.unwrap_or("-"), "--"])
 }
 
 /// The other side of [`command`]: only returns when something is wrong.
@@ -99,6 +102,7 @@ mod tests {
         assert!(line.starts_with("unshare --mount --propagation private "), "{line}");
         assert!(line.ends_with(&format!(" in-target {deployment} /dev/sda1 -- true")), "{line}");
         assert!(command(&deployment, None).to_string().ends_with(" - --"));
+        assert_eq!(command(&deployment, None).limit, Some(PATIENCE));
     }
 
     #[test]

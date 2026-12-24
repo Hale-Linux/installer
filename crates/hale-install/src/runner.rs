@@ -54,6 +54,8 @@ pub struct Cmd {
     pub changes: bool,
     /// Long work that ends when the installation is stopped. Everything else is left to finish.
     pub long: bool,
+    /// After this it is ended, for a program nobody here can vouch for.
+    pub limit: Option<Duration>,
 }
 
 impl Cmd {
@@ -65,6 +67,7 @@ impl Cmd {
             input: None,
             changes,
             long: false,
+            limit: None,
         }
     }
 
@@ -113,6 +116,12 @@ impl Cmd {
     #[must_use]
     pub fn long(mut self) -> Self {
         self.long = true;
+        self
+    }
+
+    #[must_use]
+    pub fn within(mut self, limit: Duration) -> Self {
+        self.limit = Some(limit);
         self
     }
 }
@@ -293,6 +302,7 @@ impl System {
         let mut tail: VecDeque<String> = VecDeque::new();
         let mut ended: Option<(i32, Instant)> = None;
         let mut last_tick = Instant::now();
+        let last_moment = cmd.limit.map(|limit| Instant::now() + limit);
         loop {
             let piece = from.recv_timeout(TICK);
             match piece {
@@ -322,6 +332,11 @@ impl System {
                     end(child);
                     return Err(RunError::Stopped);
                 }
+            }
+            if last_moment.is_some_and(|last| Instant::now() > last) {
+                self.log.line("  does not come to an end");
+                end(child);
+                return Err(RunError::Stopped);
             }
             if cmd.long && self.cancel.is_set() {
                 self.log.line("  being stopped");

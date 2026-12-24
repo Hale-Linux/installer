@@ -128,6 +128,17 @@ fn whoever_watches_can_stop_it() {
 }
 
 #[test]
+fn what_never_ends_is_ended() {
+    let (mut system, log) = system();
+    let begin = Instant::now();
+    let result = system.call(&shell("sleep 60").within(Duration::from_millis(200)));
+    assert!(matches!(result, Err(RunError::Stopped)));
+    assert!(begin.elapsed() < Duration::from_secs(5));
+    assert!(log.text().contains("does not come to an end"));
+    assert!(system.call(&shell("true").within(Duration::from_secs(9))).is_ok());
+}
+
+#[test]
 fn something_left_behind_does_not_hold_us_up() {
     let (mut system, _) = system();
     let begin = Instant::now();

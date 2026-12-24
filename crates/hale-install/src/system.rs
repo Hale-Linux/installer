@@ -13,6 +13,7 @@ use crate::probe::online;
 use crate::report::Piece;
 use crate::runner::{Cmd, Event, Flow, PATH, RunError};
 use crate::storage::{Devices, TARGET, WORK};
+use crate::target;
 use crate::text::Text;
 
 /// How often the download is taken up again after the connection was lost.
@@ -175,12 +176,13 @@ fn pull(
                 let mut bytes = total;
                 if stage.0 == Piece::Download {
                     bytes = meter.read(bootc);
-                    let disk = live.read(&counters).unwrap_or_default();
                     if bytes >= total {
                         stage = (Piece::Deploy, Instant::now());
-                    } else if pulse.is_gone(Instant::now(), bytes, disk, patience) {
-                        return Flow::Stop;
                     }
+                }
+                let disk = live.read(&counters).unwrap_or_default();
+                if pulse.is_gone(Instant::now(), bytes, disk, limit(stage.0, patience)) {
+                    return Flow::Stop;
                 }
                 let since = stage.1.elapsed();
                 match stage.0 {
@@ -217,6 +219,12 @@ impl Pulse {
         }
         now.duration_since(self.since) > patience
     }
+}
+
+/// How long nothing may move. After the download bootc unpacks the system, and starts a program of
+/// it for the boot loader: see [`target::PATIENCE`].
+fn limit(stage: Piece, download: Duration) -> Duration {
+    if stage == Piece::Download { download } else { target::PATIENCE }
 }
 
 /// `layers already present: 12; layers needed: 84 (2.1 GB)`: printed at the start of every

@@ -82,4 +82,9 @@ fn a_download_is_dead_only_when_the_disk_rests_too() {
     assert!(pulse.is_gone(at(501), 5, "1 2 4".into(), STALLED));
     // Bytes alone are enough, too.
     assert!(!pulse.is_gone(at(502), 6, "1 2 4".into(), STALLED));
+    // Unpacking may be quiet for longer, but not for ever.
+    assert_eq!(limit(Piece::Download, STALLED), STALLED);
+    let quiet = limit(Piece::Loader, STALLED);
+    assert!(!pulse.is_gone(at(502) + quiet, 6, "1 2 4".into(), quiet));
+    assert!(pulse.is_gone(at(503) + quiet, 6, "1 2 4".into(), quiet));
 }
