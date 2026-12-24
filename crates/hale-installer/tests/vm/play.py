@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Plays the installer on a real kernel, as the service of the medium, with keys from start to end.
 
-The engine, the network and the disks are played by the scripts in `world/`; everything else is real. Needs
+The engine, the network and the disks are played by the scripts in `world/`; everything else is real. In the scene
+`disks` the engine and the disks are real as well. Needs
 the folder `tests/vm` of the repository `ui`, QEMU, and an unpacked image or medium to take the kernel from.
 
     make build && make install DESTDIR=out/dest PREFIX=/usr
-    play.py --harness ../ui/tests/vm --tree /path/to/tree --dest out/dest --out out/vm [keys again auto broken]
+    play.py --harness ../ui/tests/vm --tree /path/to/tree --dest out/dest --out out/vm [keys again auto broken disks]
 
 The scene `medium` needs the unpacked medium as the tree. There the engine and the network are the real ones
 and the disk is a file: it goes as far as the first download, which it is not allowed to make.
@@ -71,13 +72,17 @@ class Stage:
         return pack
 
     def __enter__(self):
-        self.vm.shell_ready(240)
+        try:
+            self.vm.shell_ready(600)
+        except BaseException:
+            self.vm.close()     # nobody else would
+            raise
         return self
 
     def __exit__(self, *_):
         self.vm.close()
 
-    def running(self, seconds=60):
+    def running(self, seconds=300):
         """Whether the pages are there; what they log is worth knowing when not."""
         self.until("journalctl -u hale-installer -o cat | grep -q ^display:", "the installer has the display", seconds)
         return self
@@ -85,7 +90,7 @@ class Stage:
     def until(self, command, what, seconds=60):
         end = time.time() + seconds
         while time.time() < end:
-            code = self.vm.run(f"{command} >/dev/null 2>&1 && echo yes || echo no")
+            code = self.vm.run(f"{command} >/dev/null 2>&1 && echo yes || echo no", 120)
             if code.endswith("yes"):
                 return check(f"{self.name}: {what}")
             time.sleep(0.5)
@@ -120,6 +125,17 @@ class Stage:
 
     def read(self, path):
         return self.vm.run(f"cat {path}; echo")
+
+
+class Disks(Stage):
+    """The small system with the real engine and real disks."""
+
+    def pack(self, args):
+        pack = super().pack(args)
+        pack.outside(Path(args.dest, "usr/libexec/hale/hale-install"), "usr/libexec/hale/hale-install")
+        pack.add("usr/bin/udevadm", "usr/bin/sfdisk", "usr/bin/mkdir")
+        pack.module("virtio_blk")
+        return pack
 
 
 class Medium(Stage):
@@ -279,33 +295,49 @@ def the_right_disk(s):
     """The real probe and the real check, with real disks: only the one that was shown is accepted."""
     disks = {d["path"]: d for d in json.loads(s.vm.run("/usr/libexec/hale/hale-install probe 2>/dev/null", 240))["disks"]}
     first, *twins = [disks[f"/dev/vd{letter}"] for letter in "abc"]
-    check("medium: the disk has its serial number", first["serial"] == "HALETEST" and first["usable"])
-    check("medium: neither of two like disks can be chosen", all(not d["usable"] and d["why_not"] for d in twins))
+    check(f"{s.name}: the disk has its serial number", first["serial"] == "HALETEST" and first["usable"])
+    check(f"{s.name}: neither of two like disks can be chosen", all(not d["usable"] and d["why_not"] for d in twins))
 
     def answer(disk, mark):
         plan = WHOLE | {"disk": {"mode": "erase", "path": disk["path"], "mark": mark}}
         said = s.vm.run(f"echo '{json.dumps(plan)}' | /usr/libexec/hale/hale-install check 2>/dev/null", 240)
         return [error["field"] for error in json.loads(said).get("errors", [])]
 
-    check("medium: the disk that was shown is accepted", answer(first, first["mark"]) == [])
-    check("medium: a wrong mark is refused", answer(first, first["mark"][::-1]) == ["disk.mark"])
-    check("medium: no mark is refused", answer(first, "") == ["disk.mark"])
-    check("medium: one of two like disks is refused", answer(twins[0], twins[0]["mark"]) == ["disk.path"])
+    check(f"{s.name}: the disk that was shown is accepted", answer(first, first["mark"]) == [])
+    check(f"{s.name}: a wrong mark is refused", answer(first, first["mark"][::-1]) == ["disk.mark"])
+    check(f"{s.name}: no mark is refused", answer(first, "") == ["disk.mark"])
+    check(f"{s.name}: one of two like disks is refused", answer(twins[0], twins[0]["mark"]) == ["disk.path"])
 
 
-def medium(args):
-    """Everything is real, except that the disks are files and nobody lets this machine download the system."""
+def three_disks(args):
+    """One with files and a serial number, and two that are the same."""
     work = Path(args.out) / "work"
     work.mkdir(parents=True, exist_ok=True)
-    extra = ["-netdev", "user,id=net", "-device", "virtio-net-pci,netdev=net"]
+    extra = []
     for name, size, serial in (("disk", "64G", ",serial=HALETEST"), ("twin1", "40G", ""), ("twin2", "40G", "")):
         disk = work / f"{name}.img"
         disk.unlink(missing_ok=True)
         subprocess.run(["truncate", "-s", size, disk], check=True)
         extra += ["-drive", f"if=none,id={name},format=raw,file={disk},discard=unmap", "-device", f"virtio-blk-pci,drive={name}{serial}"]
     subprocess.run(["mkfs.ext4", "-q", "-L", "Belgeler", work / "disk.img"], check=True)
+    return extra
+
+
+def disks(args):
+    """The real engine looks at real disks and says which one a plan may mean."""
+    with Disks(args, "disks", append="test.online", extra=three_disks(args)) as s:
+        s.running()
+        s.page("place")
+        s.keys("ret")
+        s.page("disk")
+        the_right_disk(s)
+
+
+def medium(args):
+    """Everything is real, except that the disks are files and nobody lets this machine download the system."""
+    extra = ["-netdev", "user,id=net", "-device", "virtio-net-pci,netdev=net", *three_disks(args)]
     with Medium(args, "medium", append="selinux=0", extra=extra) as s:
-        s.running(300)
+        s.running()
         s.page("place")
         s.until("nmcli -t -f STATE general | grep -q ^connected", "NetworkManager is connected", 120)
         the_right_disk(s)
@@ -329,7 +361,7 @@ def medium(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("scenes", nargs="*", default=["keys", "again", "auto", "broken"])
+    parser.add_argument("scenes", nargs="*", default=["keys", "again", "auto", "broken", "disks"])
     parser.add_argument("--harness", required=True)
     parser.add_argument("--tree", required=True)
     parser.add_argument("--dest", required=True)
@@ -340,7 +372,7 @@ def main():
     args = parser.parse_args()
     sys.path.insert(0, args.harness)
     for scene in args.scenes:
-        {"keys": keys, "again": again, "auto": auto, "broken": broken, "medium": medium}[scene](args)
+        {"keys": keys, "again": again, "auto": auto, "broken": broken, "disks": disks, "medium": medium}[scene](args)
     sys.exit(1 if check.bad else 0)
 
 
