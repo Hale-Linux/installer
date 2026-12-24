@@ -150,6 +150,58 @@ fn nothing_is_written_when_the_image_cannot_be_found() {
     }
 }
 
+/// bootc obeys the rule for signatures too, but only when the disk is already erased.
+#[test]
+fn a_system_without_the_right_signature_never_costs_the_disk() {
+    let answers = [
+        ("OpenImage: A signature was required, but no signature exists", say::image_unsigned()),
+        ("OpenImage: dial tcp 140.82.121.34:443: i/o timeout", say::no_connection()),
+    ];
+    for (answer, text) in answers {
+        let mut computer = Computer::new();
+        computer.rule =
+            Box::new(move |cmd| (cmd.program == "ostree").then(|| Reply::Fail(answer.into())));
+        let (end, lines, _) = go(&mut computer, &erase());
+        assert_eq!(end, End::Failed);
+        assert_eq!(commands(&computer), [""; 0]);
+        let expected = text.then(&say::nothing_written());
+        assert_eq!(lines.last().unwrap()["text"]["tr"], expected.tr.as_str());
+    }
+    // This is no answer about the image, so it does not stand in the way.
+    let mut computer = Computer::new();
+    computer.rule = Box::new(|cmd| {
+        (cmd.program == "ostree").then(|| Reply::Fail("error: unknown command".into()))
+    });
+    assert_eq!(go(&mut computer, &erase()).0, End::Done);
+}
+
+#[test]
+fn the_question_for_the_signature_goes_to_the_same_door_as_the_download() {
+    let mut plan = erase();
+    plan.image.source = "docker://127.0.0.1:5000/hale-linux/hale:45".into();
+    plan.image.insecure = true;
+    let mut computer = Computer::new();
+    computer.place.put("/etc/ostree/auth.json", "{}");
+    let (tell, told) = std::sync::mpsc::channel();
+    computer.rule = Box::new(move |cmd| {
+        if cmd.program == "ostree" || is_bootc(cmd) {
+            tell.send(cmd.to_string()).unwrap();
+        }
+        None
+    });
+    assert_eq!(go(&mut computer, &plan).0, End::Done);
+    let settings = "CONTAINERS_REGISTRIES_CONF=/run/hale/install/registries.conf";
+    let question = told.try_recv().unwrap();
+    let image = "docker://127.0.0.1:5000/hale-linux/hale@sha256:";
+    assert!(question.starts_with(&format!(
+        "{settings} REGISTRY_AUTH_FILE=/etc/ostree/auth.json ostree container info ostree-unverified-image:{image}"
+    )));
+    let download = told.try_recv().unwrap();
+    assert!(download.contains(settings) && download.contains(image), "{download}");
+    let written = computer.place.files().read("/run/hale/install/registries.conf").unwrap();
+    assert!(written.contains("location = \"127.0.0.1:5000\"\ninsecure = true"), "{written}");
+}
+
 #[test]
 fn nothing_is_written_when_the_plan_does_not_fit_any_more() {
     let wrong = |change: fn(&mut Value)| {

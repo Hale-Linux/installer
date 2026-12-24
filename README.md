@@ -15,6 +15,9 @@ hale-install run --dry-run < plan.json  only print the commands
 `/run/hale/install.log`. It ends with 0 when Hale is installed, 1 when it failed and 3 when it was
 stopped with SIGTERM.
 
+A rule for signatures on the live system (`policy.json` of containers) is obeyed: an image without the
+right signature is refused before anything is written.
+
 `check` and `run` only accept a disk that `probe` has shown since the computer was started. Its name
 stays with it: another disk that gets `/dev/sdb` later is shown under a name of its own, so a plan
 never means a disk the person did not see. `probe` can be called at any time, for example to learn
@@ -39,7 +42,7 @@ cargo test -- --ignored flathub compare data/apps.json with Flathub
 | `…/probe/`, `check.rs` | looking at the computer, checking the plan |
 | `…/seen.rs`, `lock.rs` | which disk a name means, and whose turn it is with the disks |
 | `…/layout.rs`, `storage.rs` | partitions, encryption, file systems |
-| `…/image.rs`, `system.rs` | the image in the registry, `bootc install` and its progress |
+| `…/image.rs`, `system.rs` | the image in the registry and its signature, `bootc install` and its progress |
 | `…/boot.rs`, `menu.rs` | boot loader, firmware entry, other systems in the menu |
 | `…/configure.rs`, `apps.rs` | settings for the first start, applications from Flathub |
 | `…/messages.rs` | every sentence a person can read, in Turkish and in English |
