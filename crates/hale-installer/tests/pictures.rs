@@ -162,7 +162,7 @@ const STATES: &[State] = &[
             .person()
             .enter()
             .enter()
-            .hold(1300.0);
+            .hold(500.0);
     }),
     ("27-work-start", connected, |s| {
         s.start();
