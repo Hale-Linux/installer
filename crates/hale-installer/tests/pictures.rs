@@ -11,7 +11,7 @@ use common::*;
 use hale_installer::app::Msg;
 use hale_installer::machine::Disk;
 use hale_installer::pages::Page;
-use hale_installer::world::{Around, Line, Refusal};
+use hale_installer::world::{Around, Door, Line, Refusal, SignInNews};
 use hale_ui::{Code, Event, Lang, Mood, t};
 
 type State = (&'static str, fn() -> Play, fn(&mut Scene));
@@ -26,6 +26,10 @@ fn offline() -> Play {
 
 fn with_windows() -> Play {
     Play::new(laptop(vec![windows_disk(), stick()]))
+}
+
+fn sign_in(s: &mut Scene) -> &mut Scene {
+    s.enter().enter().enter().person().enter().times(Code::Down, 2).enter().enter()
 }
 
 fn newer() -> Play {
@@ -200,6 +204,28 @@ const STATES: &[State] = &[
         s.press(Code::Down).press(Code::Escape).click("others");
         s.press(Code::Down).press(Code::Space);
     }),
+    ("24-memo-agents", connected, |s| {
+        s.enter().enter().enter().person().enter().times(Code::Down, 4).enter().enter();
+    }),
+    ("24-memo-signin", connected, |s| {
+        sign_in(s).door();
+    }),
+    ("24-memo-signin-paste", connected, |s| {
+        sign_in(s).hears(SignInNews::Open(Door {
+            url: format!("https://auth.example.org/authorize?state={}", "a1".repeat(80)),
+            code: None,
+            paste: true,
+        }));
+    }),
+    ("24-memo-signin-done", connected, |s| {
+        sign_in(s).door().signed_in();
+    }),
+    ("24-memo-signin-failed", connected, |s| {
+        sign_in(s).door().hears(SignInNews::Failed(t(
+            "Kodun süresi doldu. Yeni bir kod al.",
+            "The code has expired. Get a new one.",
+        )));
+    }),
     ("25-summary", with_windows, |s| {
         s.up_to_the_summary();
     }),
@@ -339,6 +365,7 @@ fn no_page_is_forgotten() {
         | Page::Apps => (),
         Page::Memo
         | Page::Details
+        | Page::SignIn
         | Page::Others
         | Page::Summary
         | Page::Work
