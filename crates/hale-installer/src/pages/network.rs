@@ -207,7 +207,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let here = app.image.is_here();
     let under = if here {
         t(
-            "Sistem bu ortamda hazır, kurmak için internet gerekmez. Uygulamalar ilk bağlantıda kurulur.",
+            "Sistem kurulum belleğinde hazır, kurmak için internet gerekmez. Uygulamalar ilk bağlantıda kurulur.",
             "The system is on this stick, so no internet is needed to install it. Applications are installed the first time you are online.",
         )
     } else {

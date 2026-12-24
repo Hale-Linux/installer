@@ -288,7 +288,7 @@ const STATES: &[State] = &[
         s.to(Page::Disk).press(Code::Down).press(Code::Down);
     }),
     ("35-disk-twins", twins, |s| {
-        s.to(Page::Disk);
+        s.up_to_the_summary().click("change-disk");
     }),
 ];
 

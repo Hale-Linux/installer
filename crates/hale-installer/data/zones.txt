@@ -1,207 +1,207 @@
 # zone | city | country | city | country | other names to search for (Turkish first, then English)
-Europe/Istanbul|İstanbul|Türkiye|Istanbul|Türkiye|Ankara İzmir Bursa Antalya Adana Konya Gaziantep Diyarbakır Trabzon Turkey
-Asia/Famagusta|Gazimağusa|Kıbrıs|Famagusta|Cyprus|KKTC Lefkoşa Girne Mağusa Kyrenia
-Asia/Nicosia|Lefkoşa|Kıbrıs|Nicosia|Cyprus|Limassol Larnaca
-Asia/Baku|Bakü|Azerbaycan|Baku|Azerbaijan|Bakı Gence Sumqayıt Naxçıvan Nahçıvan Ganja
-Europe/London|Londra|Birleşik Krallık|London|United Kingdom|İngiltere İskoçya Galler England Scotland Wales Manchester Birmingham Glasgow Edinburgh Belfast
-Europe/Dublin|Dublin|İrlanda|Dublin|Ireland|Cork
-Europe/Lisbon|Lizbon|Portekiz|Lisbon|Portugal|Porto
-Atlantic/Azores|Azor Adaları|Portekiz|Azores|Portugal|
-Atlantic/Madeira|Madeira|Portekiz|Madeira|Portugal|Funchal
-Europe/Madrid|Madrid|İspanya|Madrid|Spain|Barselona Barcelona Valencia Sevilla España
-Atlantic/Canary|Kanarya Adaları|İspanya|Canary Islands|Spain|Las Palmas Tenerife
-Europe/Paris|Paris|Fransa|Paris|France|Marsilya Lyon Marseille Toulouse Nice Strasbourg
-Europe/Brussels|Brüksel|Belçika|Brussels|Belgium|Anvers Antwerp Ghent
-Europe/Amsterdam|Amsterdam|Hollanda|Amsterdam|Netherlands|Rotterdam Lahey Utrecht The Hague
-Europe/Luxembourg|Lüksemburg|Lüksemburg|Luxembourg|Luxembourg|
-Europe/Berlin|Berlin|Almanya|Berlin|Germany|Hamburg Münih Köln Frankfurt Stuttgart Düsseldorf Munich Cologne Deutschland
-Europe/Vienna|Viyana|Avusturya|Vienna|Austria|Graz Linz Salzburg Wien
-Europe/Zurich|Zürih|İsviçre|Zurich|Switzerland|Cenevre Bern Basel Geneva Lausanne
-Europe/Vaduz|Vaduz|Lihtenştayn|Vaduz|Liechtenstein|
+Europe/Istanbul|İstanbul|Türkiye|Istanbul|Türkiye|Ankara İzmir Bursa Antalya Adana Konya Gaziantep Diyarbakır Trabzon Turkey Türkei Turquie Estambul Turquía Türkiyə
+Asia/Famagusta|Gazimağusa|Kıbrıs|Famagusta|Cyprus|KKTC Lefkoşa Girne Mağusa Kyrenia Zypern Famagouste Chypre Chipre Famaqusta Kipr
+Asia/Nicosia|Lefkoşa|Kıbrıs|Nicosia|Cyprus|Limassol Larnaca Nikosia Zypern Nicosie Chypre Chipre Nikosiya Kipr
+Asia/Baku|Bakü|Azerbaycan|Baku|Azerbaijan|Bakı Gence Sumqayıt Naxçıvan Nahçıvan Ganja Aserbaidschan Bakou Azerbaïdjan Azerbaiyán Azərbaycan
+Europe/London|Londra|Birleşik Krallık|London|United Kingdom|İngiltere İskoçya Galler England Scotland Wales Manchester Birmingham Glasgow Edinburgh Belfast Vereinigtes Königreich Londres Royaume-Uni Reino Unido Birləşmiş Krallıq
+Europe/Dublin|Dublin|İrlanda|Dublin|Ireland|Cork Irlande İrlandiya
+Europe/Lisbon|Lizbon|Portekiz|Lisbon|Portugal|Porto Lissabon Lisbonne Lisboa Portuqaliya
+Atlantic/Azores|Azor Adaları|Portekiz|Azores|Portugal|Azoren Açores Portuqaliya
+Atlantic/Madeira|Madeira|Portekiz|Madeira|Portugal|Funchal Madère Madeyra Portuqaliya
+Europe/Madrid|Madrid|İspanya|Madrid|Spain|Barselona Barcelona Valencia Sevilla España Spanien Espagne İspaniya
+Atlantic/Canary|Kanarya Adaları|İspanya|Canary Islands|Spain|Las Palmas Tenerife Kanarische Inseln Spanien Îles Canaries Espagne Islas Canarias España Kanar adaları İspaniya
+Europe/Paris|Paris|Fransa|Paris|France|Marsilya Lyon Marseille Toulouse Nice Strasbourg Frankreich Francia
+Europe/Brussels|Brüksel|Belçika|Brussels|Belgium|Anvers Antwerp Ghent Belgien Bruxelles Belgique Bruselas Bélgica
+Europe/Amsterdam|Amsterdam|Hollanda|Amsterdam|Netherlands|Rotterdam Lahey Utrecht The Hague Niederlande Pays-Bas Países Bajos Niderland
+Europe/Luxembourg|Lüksemburg|Lüksemburg|Luxembourg|Luxembourg|Luxemburg Luxemburgo Lüksemburq
+Europe/Berlin|Berlin|Almanya|Berlin|Germany|Hamburg Münih Köln Frankfurt Stuttgart Düsseldorf Munich Cologne Deutschland Allemagne Alemania Almaniya München Köln
+Europe/Vienna|Viyana|Avusturya|Vienna|Austria|Graz Linz Salzburg Wien Österreich Vienne Autriche Viena Vyana Avstriya
+Europe/Zurich|Zürih|İsviçre|Zurich|Switzerland|Cenevre Bern Basel Geneva Lausanne Schweiz Suisse Suiza Sürix İsveçrə
+Europe/Vaduz|Vaduz|Lihtenştayn|Vaduz|Liechtenstein|Vaduts Lixtenşteyn
 Europe/Monaco|Monako|Monako|Monaco|Monaco|
-Europe/Rome|Roma|İtalya|Rome|Italy|Milano Napoli Torino Milan Naples Turin
-Europe/Malta|Malta|Malta|Malta|Malta|Valletta
-Europe/San_Marino|San Marino|San Marino|San Marino|San Marino|
-Europe/Vatican|Vatikan|Vatikan|Vatican City|Vatican City|
-Europe/Andorra|Andorra|Andorra|Andorra|Andorra|
-Europe/Gibraltar|Cebelitarık|Cebelitarık|Gibraltar|Gibraltar|
-Europe/Copenhagen|Kopenhag|Danimarka|Copenhagen|Denmark|Aarhus
-Atlantic/Faroe|Faroe Adaları|Danimarka|Faroe Islands|Denmark|
-America/Nuuk|Nuuk|Grönland|Nuuk|Greenland|
-Europe/Oslo|Oslo|Norveç|Oslo|Norway|Bergen Trondheim
-Europe/Stockholm|Stokholm|İsveç|Stockholm|Sweden|Göteborg Malmö Gothenburg
-Europe/Helsinki|Helsinki|Finlandiya|Helsinki|Finland|Espoo Tampere
-Atlantic/Reykjavik|Reykjavik|İzlanda|Reykjavik|Iceland|
-Europe/Tallinn|Tallinn|Estonya|Tallinn|Estonia|
-Europe/Riga|Riga|Letonya|Riga|Latvia|
-Europe/Vilnius|Vilnius|Litvanya|Vilnius|Lithuania|
-Europe/Warsaw|Varşova|Polonya|Warsaw|Poland|Krakov Kraków Gdańsk Łódź
-Europe/Prague|Prag|Çekya|Prague|Czechia|Brno
-Europe/Bratislava|Bratislava|Slovakya|Bratislava|Slovakia|
-Europe/Budapest|Budapeşte|Macaristan|Budapest|Hungary|
-Europe/Ljubljana|Ljubljana|Slovenya|Ljubljana|Slovenia|
-Europe/Zagreb|Zagreb|Hırvatistan|Zagreb|Croatia|Split
-Europe/Sarajevo|Saraybosna|Bosna-Hersek|Sarajevo|Bosnia and Herzegovina|Mostar
-Europe/Belgrade|Belgrad|Sırbistan|Belgrade|Serbia|Novi Sad Priştine Kosova Pristina Kosovo
-Europe/Podgorica|Podgorica|Karadağ|Podgorica|Montenegro|
-Europe/Skopje|Üsküp|Kuzey Makedonya|Skopje|North Macedonia|
-Europe/Tirane|Tiran|Arnavutluk|Tirana|Albania|
-Europe/Athens|Atina|Yunanistan|Athens|Greece|Selanik Thessaloniki
-Europe/Sofia|Sofya|Bulgaristan|Sofia|Bulgaria|Filibe Varna Plovdiv
-Europe/Bucharest|Bükreş|Romanya|Bucharest|Romania|Cluj Köstence
-Europe/Chisinau|Kişinev|Moldova|Chișinău|Moldova|Gagauz
-Europe/Kyiv|Kiev|Ukrayna|Kyiv|Ukraine|Kyjiv Odesa Harkiv Lviv Kharkiv
-Europe/Minsk|Minsk|Belarus|Minsk|Belarus|
-Europe/Kaliningrad|Kaliningrad|Rusya|Kaliningrad|Russia|
-Europe/Moscow|Moskova|Rusya|Moscow|Russia|St. Petersburg Kazan
-Europe/Samara|Samara|Rusya|Samara|Russia|
-Asia/Yekaterinburg|Yekaterinburg|Rusya|Yekaterinburg|Russia|Ufa Çelyabinsk
-Asia/Omsk|Omsk|Rusya|Omsk|Russia|
-Asia/Novosibirsk|Novosibirsk|Rusya|Novosibirsk|Russia|
-Asia/Krasnoyarsk|Krasnoyarsk|Rusya|Krasnoyarsk|Russia|
-Asia/Irkutsk|İrkutsk|Rusya|Irkutsk|Russia|
-Asia/Yakutsk|Yakutsk|Rusya|Yakutsk|Russia|
-Asia/Vladivostok|Vladivostok|Rusya|Vladivostok|Russia|
-Asia/Magadan|Magadan|Rusya|Magadan|Russia|
-Asia/Kamchatka|Kamçatka|Rusya|Kamchatka|Russia|
-Asia/Tbilisi|Tiflis|Gürcistan|Tbilisi|Georgia|Batum Batumi
-Asia/Yerevan|Erivan|Ermenistan|Yerevan|Armenia|
-Asia/Tehran|Tahran|İran|Tehran|Iran|Tebriz İsfahan Meşhed Tabriz Isfahan Mashhad
-Asia/Baghdad|Bağdat|Irak|Baghdad|Iraq|Erbil Kerkük Musul Basra Kirkuk Mosul
-Asia/Damascus|Şam|Suriye|Damascus|Syria|Halep Aleppo
-Asia/Beirut|Beyrut|Lübnan|Beirut|Lebanon|
-Asia/Amman|Amman|Ürdün|Amman|Jordan|
-Asia/Jerusalem|Kudüs|İsrail|Jerusalem|Israel|Tel Aviv Hayfa Haifa
-Asia/Gaza|Gazze|Filistin|Gaza|Palestine|
-Asia/Hebron|El Halil|Filistin|Hebron|Palestine|Ramallah Batı Şeria West Bank
-Africa/Cairo|Kahire|Mısır|Cairo|Egypt|İskenderiye Alexandria
-Asia/Riyadh|Riyad|Suudi Arabistan|Riyadh|Saudi Arabia|Cidde Mekke Medine Jeddah Mecca Medina
-Asia/Kuwait|Kuveyt|Kuveyt|Kuwait|Kuwait|
-Asia/Qatar|Doha|Katar|Doha|Qatar|
-Asia/Bahrain|Manama|Bahreyn|Manama|Bahrain|
-Asia/Dubai|Dubai|Birleşik Arap Emirlikleri|Dubai|United Arab Emirates|Abu Dabi Abu Dhabi BAE UAE
-Asia/Muscat|Maskat|Umman|Muscat|Oman|
-Asia/Aden|Aden|Yemen|Aden|Yemen|Sana
-Asia/Kabul|Kabil|Afganistan|Kabul|Afghanistan|
-Asia/Tashkent|Taşkent|Özbekistan|Tashkent|Uzbekistan|Semerkant Buhara Samarkand Bukhara
-Asia/Almaty|Almatı|Kazakistan|Almaty|Kazakhstan|Astana Çimkent Shymkent
-Asia/Aqtau|Aktav|Kazakistan|Aktau|Kazakhstan|Atırav Atyrau
-Asia/Bishkek|Bişkek|Kırgızistan|Bishkek|Kyrgyzstan|Oş Osh
-Asia/Dushanbe|Duşanbe|Tacikistan|Dushanbe|Tajikistan|
-Asia/Ashgabat|Aşkabat|Türkmenistan|Ashgabat|Turkmenistan|
-Asia/Karachi|Karaçi|Pakistan|Karachi|Pakistan|Lahor İslamabad Lahore Islamabad
-Asia/Kolkata|Yeni Delhi|Hindistan|New Delhi|India|Kalküta Mumbai Bangalore Chennai Kolkata Hyderabad
+Europe/Rome|Roma|İtalya|Rome|Italy|Milano Napoli Torino Milan Naples Mailand Neapel Milán Turin Italien Italia İtaliya
+Europe/Malta|Malta|Malta|Malta|Malta|Valletta Malte
+Europe/San_Marino|San Marino|San Marino|San Marino|San Marino|Saint-Marin San-Marino
+Europe/Vatican|Vatikan|Vatikan|Vatican City|Vatican City|Vatikanstadt Ciudad del Vaticano
+Europe/Andorra|Andorra|Andorra|Andorra|Andorra|Andorre
+Europe/Gibraltar|Cebelitarık|Cebelitarık|Gibraltar|Gibraltar|Cəbəllütariq
+Europe/Copenhagen|Kopenhag|Danimarka|Copenhagen|Denmark|Aarhus Kopenhagen Dänemark Copenhague Dinamarca
+Atlantic/Faroe|Faroe Adaları|Danimarka|Faroe Islands|Denmark|Färöer Dänemark Îles Féroé Islas Feroe Dinamarca Farer adaları
+America/Nuuk|Nuuk|Grönland|Nuuk|Greenland|Groenland Groenlandia Qrenlandiya
+Europe/Oslo|Oslo|Norveç|Oslo|Norway|Bergen Trondheim Norwegen Norvège Noruega
+Europe/Stockholm|Stokholm|İsveç|Stockholm|Sweden|Göteborg Malmö Gothenburg Schweden Suède Estocolmo Suecia
+Europe/Helsinki|Helsinki|Finlandiya|Helsinki|Finland|Espoo Tampere Finnland Finlande Finlandia
+Atlantic/Reykjavik|Reykjavik|İzlanda|Reykjavik|Iceland|Island Islande Reikiavik Islandia Reykyavik İslandiya
+Europe/Tallinn|Tallinn|Estonya|Tallinn|Estonia|Estland Estonie Estoniya
+Europe/Riga|Riga|Letonya|Riga|Latvia|Lettland Lettonie Letonia Riqa Latviya
+Europe/Vilnius|Vilnius|Litvanya|Vilnius|Lithuania|Litauen Lituanie Vilna Lituania Vilnüs
+Europe/Warsaw|Varşova|Polonya|Warsaw|Poland|Krakov Kraków Gdańsk Łódź Warschau Polen Varsovie Pologne Varsovia Polonia Varşava Polşa
+Europe/Prague|Prag|Çekya|Prague|Czechia|Brno Tschechien Tchéquie Praga Chequia Praqa Çexiya
+Europe/Bratislava|Bratislava|Slovakya|Bratislava|Slovakia|Slowakei Slovaquie Eslovaquia Slovakiya
+Europe/Budapest|Budapeşte|Macaristan|Budapest|Hungary|Ungarn Hongrie Hungría
+Europe/Ljubljana|Ljubljana|Slovenya|Ljubljana|Slovenia|Slowenien Slovénie Liubliana Eslovenia Lyublyana Sloveniya
+Europe/Zagreb|Zagreb|Hırvatistan|Zagreb|Croatia|Split Kroatien Croatie Croacia Zaqreb Xorvatiya
+Europe/Sarajevo|Saraybosna|Bosna-Hersek|Sarajevo|Bosnia and Herzegovina|Mostar Bosnien und Herzegowina Bosnie-Herzégovine Bosnia y Herzegovina Sarayevo Bosniya və Herseqovina
+Europe/Belgrade|Belgrad|Sırbistan|Belgrade|Serbia|Novi Sad Priştine Kosova Pristina Kosovo Serbien Belgrado Belqrad Serbiya
+Europe/Podgorica|Podgorica|Karadağ|Podgorica|Montenegro|Podqoritsa Monteneqro
+Europe/Skopje|Üsküp|Kuzey Makedonya|Skopje|North Macedonia|Nordmazedonien Macédoine du Nord Skopie Macedonia del Norte Skopye Şimali Makedoniya
+Europe/Tirane|Tiran|Arnavutluk|Tirana|Albania|Albanien Albaniya
+Europe/Athens|Atina|Yunanistan|Athens|Greece|Selanik Thessaloniki Griechenland Athènes Grèce Atenas Grecia Afina
+Europe/Sofia|Sofya|Bulgaristan|Sofia|Bulgaria|Filibe Varna Plovdiv Bulgarien Sofiya Bolqarıstan
+Europe/Bucharest|Bükreş|Romanya|Bucharest|Romania|Cluj Köstence Bukarest Rumänien Bucarest Roumanie Rumanía Buxarest Rumıniya
+Europe/Chisinau|Kişinev|Moldova|Chișinău|Moldova|Gagauz Republik Moldau Moldavie Moldavia Kişinyov
+Europe/Kyiv|Kiev|Ukrayna|Kyiv|Ukraine|Kyjiv Odesa Harkiv Lviv Kharkiv Ucrania
+Europe/Minsk|Minsk|Belarus|Minsk|Belarus|Biélorussie Bielorrusia
+Europe/Kaliningrad|Kaliningrad|Rusya|Kaliningrad|Russia|Russland Russie Kaliningrado Rusia Kalininqrad Rusiya
+Europe/Moscow|Moskova|Rusya|Moscow|Russia|St. Petersburg Kazan Moskau Russland Moscou Russie Moscú Rusia Moskva Rusiya
+Europe/Samara|Samara|Rusya|Samara|Russia|Russland Russie Rusia Rusiya
+Asia/Yekaterinburg|Yekaterinburg|Rusya|Yekaterinburg|Russia|Ufa Çelyabinsk Jekaterinburg Russland Ekaterinbourg Russie Ekaterimburgo Rusia Yekaterinburq Rusiya
+Asia/Omsk|Omsk|Rusya|Omsk|Russia|Russland Russie Rusia Rusiya
+Asia/Novosibirsk|Novosibirsk|Rusya|Novosibirsk|Russia|Nowosibirsk Russland Novossibirsk Russie Rusia Rusiya
+Asia/Krasnoyarsk|Krasnoyarsk|Rusya|Krasnoyarsk|Russia|Krasnojarsk Russland Krasnoïarsk Russie Rusia Rusiya
+Asia/Irkutsk|İrkutsk|Rusya|Irkutsk|Russia|Russland Irkoutsk Russie Rusia Rusiya
+Asia/Yakutsk|Yakutsk|Rusya|Yakutsk|Russia|Jakutsk Russland Iakoutsk Russie Rusia Rusiya
+Asia/Vladivostok|Vladivostok|Rusya|Vladivostok|Russia|Wladiwostok Russland Russie Rusia Rusiya
+Asia/Magadan|Magadan|Rusya|Magadan|Russia|Russland Russie Rusia Maqadan Rusiya
+Asia/Kamchatka|Kamçatka|Rusya|Kamchatka|Russia|Kamtschatka Russland Kamtchatka Russie Rusia Rusiya
+Asia/Tbilisi|Tiflis|Gürcistan|Tbilisi|Georgia|Batum Batumi Georgien Tbilissi Gürcüstan
+Asia/Yerevan|Erivan|Ermenistan|Yerevan|Armenia|Eriwan Armenien Ermənistan
+Asia/Tehran|Tahran|İran|Tehran|Iran|Tebriz İsfahan Meşhed Tabriz Isfahan Mashhad Teheran
+Asia/Baghdad|Bağdat|Irak|Baghdad|Iraq|Erbil Kerkük Musul Basra Kirkuk Mosul Bagdad
+Asia/Damascus|Şam|Suriye|Damascus|Syria|Halep Aleppo Damaskus Syrien Damasco Siria Dəməşq Suriya
+Asia/Beirut|Beyrut|Lübnan|Beirut|Lebanon|Libanon Beyrouth Livan
+Asia/Amman|Amman|Ürdün|Amman|Jordan|Jordanien Jordania İordaniya
+Asia/Jerusalem|Kudüs|İsrail|Jerusalem|Israel|Tel Aviv Hayfa Haifa Jerusalén Yerusəlim
+Asia/Gaza|Gazze|Filistin|Gaza|Palestine|Palästina Palestina Qəza Fələstin
+Asia/Hebron|El Halil|Filistin|Hebron|Palestine|Ramallah Batı Şeria West Bank Palästina Palestina Fələstin
+Africa/Cairo|Kahire|Mısır|Cairo|Egypt|İskenderiye Alexandria Kairo Ägypten Le Caire Égypte El Cairo Egipto Qahirə
+Asia/Riyadh|Riyad|Suudi Arabistan|Riyadh|Saudi Arabia|Cidde Mekke Medine Jeddah Mecca Medina Riad Saudi-Arabien Arabie saoudite Arabia Saudí Səudiyyə Ərəbistanı
+Asia/Kuwait|Kuveyt|Kuveyt|Kuwait|Kuwait|Koweït
+Asia/Qatar|Doha|Katar|Doha|Qatar|Catar Qətər
+Asia/Bahrain|Manama|Bahreyn|Manama|Bahrain|Bahreïn Baréin Bəhreyn
+Asia/Dubai|Dubai|Birleşik Arap Emirlikleri|Dubai|United Arab Emirates|Abu Dabi Abu Dhabi BAE UAE Vereinigte Arabische Emirate Émirats arabes unis Emiratos Árabes Unidos Dubay Birləşmiş Ərəb Əmirlikləri
+Asia/Muscat|Maskat|Umman|Muscat|Oman|Mascate Muskat
+Asia/Aden|Aden|Yemen|Aden|Yemen|Sana Jemen Yəmən
+Asia/Kabul|Kabil|Afganistan|Kabul|Afghanistan|Kaboul Əfqanıstan
+Asia/Tashkent|Taşkent|Özbekistan|Tashkent|Uzbekistan|Semerkant Buhara Samarkand Bukhara Taschkent Usbekistan Tachkent Ouzbékistan Daşkənd Özbəkistan
+Asia/Almaty|Almatı|Kazakistan|Almaty|Kazakhstan|Astana Çimkent Shymkent Kasachstan Alma Ata Kazajistán Qazaxıstan
+Asia/Aqtau|Aktav|Kazakistan|Aktau|Kazakhstan|Atırav Atyrau Kasachstan Kazajistán Qazaxıstan
+Asia/Bishkek|Bişkek|Kırgızistan|Bishkek|Kyrgyzstan|Oş Osh Bischkek Kirgisistan Bichkek Kirghizstan Kirguistán Qırğızıstan
+Asia/Dushanbe|Duşanbe|Tacikistan|Dushanbe|Tajikistan|Duschanbe Tadschikistan Douchanbé Tadjikistan Dusambé Tayikistán Düşənbə
+Asia/Ashgabat|Aşkabat|Türkmenistan|Ashgabat|Turkmenistan|Aşgabat Achgabat Asjabad Aşqabat Türkmənistan
+Asia/Karachi|Karaçi|Pakistan|Karachi|Pakistan|Lahor İslamabad Lahore Islamabad Karatschi
+Asia/Kolkata|Yeni Delhi|Hindistan|New Delhi|India|Kalküta Mumbai Bangalore Chennai Kolkata Hyderabad Neu-Delhi Indien Inde Nueva Delhi Yeni Dehli
 Asia/Kathmandu|Katmandu|Nepal|Kathmandu|Nepal|
-Asia/Thimphu|Thimphu|Butan|Thimphu|Bhutan|
-Asia/Dhaka|Dakka|Bangladeş|Dhaka|Bangladesh|
-Asia/Colombo|Kolombo|Sri Lanka|Colombo|Sri Lanka|
-Indian/Maldives|Male|Maldivler|Malé|Maldives|
+Asia/Thimphu|Thimphu|Butan|Thimphu|Bhutan|Bhoutan Timbu
+Asia/Dhaka|Dakka|Bangladeş|Dhaka|Bangladesh|Bangladesch Daca Dəkkə Banqladeş
+Asia/Colombo|Kolombo|Sri Lanka|Colombo|Sri Lanka|Şri-Lanka
+Indian/Maldives|Male|Maldivler|Malé|Maldives|Malediven Maldivas Maldiv adaları
 Asia/Yangon|Yangon|Myanmar|Yangon|Myanmar|Mandalay
-Asia/Bangkok|Bangkok|Tayland|Bangkok|Thailand|
-Asia/Vientiane|Vientiane|Laos|Vientiane|Laos|
-Asia/Phnom_Penh|Phnom Penh|Kamboçya|Phnom Penh|Cambodia|
-Asia/Ho_Chi_Minh|Ho Chi Minh|Vietnam|Ho Chi Minh City|Vietnam|Hanoi Saygon Saigon
-Asia/Jakarta|Cakarta|Endonezya|Jakarta|Indonesia|Bandung Surabaya
-Asia/Makassar|Makassar|Endonezya|Makassar|Indonesia|Bali Denpasar
-Asia/Jayapura|Jayapura|Endonezya|Jayapura|Indonesia|
-Asia/Kuala_Lumpur|Kuala Lumpur|Malezya|Kuala Lumpur|Malaysia|
-Asia/Singapore|Singapur|Singapur|Singapore|Singapore|
-Asia/Brunei|Brunei|Brunei|Brunei|Brunei|
-Asia/Manila|Manila|Filipinler|Manila|Philippines|Cebu Davao
-Asia/Shanghai|Pekin|Çin|Beijing|China|Şanghay Shanghai Guangzhou Shenzhen
-Asia/Urumqi|Urumçi|Çin|Ürümqi|China|Doğu Türkistan Sincan Kaşgar Xinjiang
-Asia/Hong_Kong|Hong Kong|Hong Kong|Hong Kong|Hong Kong|
-Asia/Macau|Makao|Makao|Macau|Macau|
-Asia/Taipei|Taipei|Tayvan|Taipei|Taiwan|
-Asia/Ulaanbaatar|Ulanbator|Moğolistan|Ulaanbaatar|Mongolia|
-Asia/Seoul|Seul|Güney Kore|Seoul|South Korea|Busan
-Asia/Pyongyang|Pyongyang|Kuzey Kore|Pyongyang|North Korea|
-Asia/Tokyo|Tokyo|Japonya|Tokyo|Japan|Osaka Kyoto
-Australia/Perth|Perth|Avustralya|Perth|Australia|
-Australia/Darwin|Darwin|Avustralya|Darwin|Australia|
-Australia/Adelaide|Adelaide|Avustralya|Adelaide|Australia|
-Australia/Brisbane|Brisbane|Avustralya|Brisbane|Australia|Gold Coast
-Australia/Sydney|Sidney|Avustralya|Sydney|Australia|Canberra Kanberra
-Australia/Melbourne|Melbourne|Avustralya|Melbourne|Australia|
-Australia/Hobart|Hobart|Avustralya|Hobart|Australia|Tasmania
-Pacific/Auckland|Auckland|Yeni Zelanda|Auckland|New Zealand|Wellington Christchurch
-Pacific/Fiji|Suva|Fiji|Suva|Fiji|
-Pacific/Port_Moresby|Port Moresby|Papua Yeni Gine|Port Moresby|Papua New Guinea|
-Pacific/Guam|Guam|Guam|Guam|Guam|
-Pacific/Noumea|Nouméa|Yeni Kaledonya|Nouméa|New Caledonia|
-Pacific/Tahiti|Tahiti|Fransız Polinezyası|Tahiti|French Polynesia|
+Asia/Bangkok|Bangkok|Tayland|Bangkok|Thailand|Thaïlande Tailandia Banqkok
+Asia/Vientiane|Vientiane|Laos|Vientiane|Laos|Vyentyan
+Asia/Phnom_Penh|Phnom Penh|Kamboçya|Phnom Penh|Cambodia|Kambodscha Cambodge Camboya Pnom Pen Kamboca
+Asia/Ho_Chi_Minh|Ho Chi Minh|Vietnam|Ho Chi Minh City|Vietnam|Hanoi Saygon Saigon Ho-Chi-Minh-Stadt Hô Chi Minh-Ville Viêt Nam Ciudad Ho Chi Minh Hoşimin Vyetnam
+Asia/Jakarta|Cakarta|Endonezya|Jakarta|Indonesia|Bandung Surabaya Indonesien Yakarta İndoneziya
+Asia/Makassar|Makassar|Endonezya|Makassar|Indonesia|Bali Denpasar Indonesien Macassar Makasar İndoneziya
+Asia/Jayapura|Jayapura|Endonezya|Jayapura|Indonesia|Indonesien Cayapura İndoneziya
+Asia/Kuala_Lumpur|Kuala Lumpur|Malezya|Kuala Lumpur|Malaysia|Malaisie Malasia Malayziya
+Asia/Singapore|Singapur|Singapur|Singapore|Singapore|Singapour Sinqapur
+Asia/Brunei|Brunei|Brunei|Brunei|Brunei|Brunei Darussalam Bruney
+Asia/Manila|Manila|Filipinler|Manila|Philippines|Cebu Davao Philippinen Manille Filipinas Filippin
+Asia/Shanghai|Pekin|Çin|Beijing|China|Şanghay Shanghai Guangzhou Shenzhen Peking Chine
+Asia/Urumqi|Urumçi|Çin|Ürümqi|China|Doğu Türkistan Sincan Kaşgar Xinjiang Chine
+Asia/Hong_Kong|Hong Kong|Hong Kong|Hong Kong|Hong Kong|Hongkong Honq Konq
+Asia/Macau|Makao|Makao|Macau|Macau|Macao
+Asia/Taipei|Taipei|Tayvan|Taipei|Taiwan|Taipeh Taybey
+Asia/Ulaanbaatar|Ulanbator|Moğolistan|Ulaanbaatar|Mongolia|Mongolei Oulan-Bator Mongolie Ulán Bator Monqolustan
+Asia/Seoul|Seul|Güney Kore|Seoul|South Korea|Busan Südkorea Corée du Sud Corea del Sur Cənubi Koreya
+Asia/Pyongyang|Pyongyang|Kuzey Kore|Pyongyang|North Korea|Pjöngjang Nordkorea Corée du Nord Corea del Norte Pxenyan Şimali Koreya
+Asia/Tokyo|Tokyo|Japonya|Tokyo|Japan|Osaka Kyoto Tokio Yaponiya
+Australia/Perth|Perth|Avustralya|Perth|Australia|Australien Avstraliya
+Australia/Darwin|Darwin|Avustralya|Darwin|Australia|Australien Darvin Avstraliya
+Australia/Adelaide|Adelaide|Avustralya|Adelaide|Australia|Australien Adelaida Avstraliya
+Australia/Brisbane|Brisbane|Avustralya|Brisbane|Australia|Gold Coast Australien Brisbeyn Avstraliya
+Australia/Sydney|Sidney|Avustralya|Sydney|Australia|Canberra Kanberra Australien Avstraliya
+Australia/Melbourne|Melbourne|Avustralya|Melbourne|Australia|Australien Melburn Avstraliya
+Australia/Hobart|Hobart|Avustralya|Hobart|Australia|Tasmania Australien Avstraliya
+Pacific/Auckland|Auckland|Yeni Zelanda|Auckland|New Zealand|Wellington Christchurch Neuseeland Nouvelle-Zélande Nueva Zelanda Oklənd Yeni Zelandiya
+Pacific/Fiji|Suva|Fiji|Suva|Fiji|Fidschi Fidji Fiyi Fici
+Pacific/Port_Moresby|Port Moresby|Papua Yeni Gine|Port Moresby|Papua New Guinea|Papua-Neuguinea Papouasie-Nouvelle-Guinée Papúa Nueva Guinea Port Moresbi Papua-Yeni Qvineya
+Pacific/Guam|Guam|Guam|Guam|Guam|Quam
+Pacific/Noumea|Nouméa|Yeni Kaledonya|Nouméa|New Caledonia|Neukaledonien Nouvelle-Calédonie Nueva Caledonia Yeni Kaledoniya
+Pacific/Tahiti|Tahiti|Fransız Polinezyası|Tahiti|French Polynesia|Französisch-Polynesien Polynésie française Polinesia Francesa Fransa Polineziyası
 Pacific/Apia|Apia|Samoa|Apia|Samoa|
-Pacific/Tongatapu|Nuku’alofa|Tonga|Nuku’alofa|Tonga|
-Africa/Casablanca|Kazablanka|Fas|Casablanca|Morocco|Rabat Marakeş Marrakesh
-Africa/Algiers|Cezayir|Cezayir|Algiers|Algeria|Oran
-Africa/Tunis|Tunus|Tunus|Tunis|Tunisia|
-Africa/Tripoli|Trablus|Libya|Tripoli|Libya|Bingazi Benghazi
-Africa/Khartoum|Hartum|Sudan|Khartoum|Sudan|
-Africa/Juba|Juba|Güney Sudan|Juba|South Sudan|
-Africa/Addis_Ababa|Addis Ababa|Etiyopya|Addis Ababa|Ethiopia|
-Africa/Mogadishu|Mogadişu|Somali|Mogadishu|Somalia|
-Africa/Djibouti|Cibuti|Cibuti|Djibouti|Djibouti|
-Africa/Nairobi|Nairobi|Kenya|Nairobi|Kenya|Mombasa
-Africa/Kampala|Kampala|Uganda|Kampala|Uganda|
-Africa/Kigali|Kigali|Ruanda|Kigali|Rwanda|
-Africa/Dar_es_Salaam|Darüsselam|Tanzanya|Dar es Salaam|Tanzania|Zanzibar
-Africa/Lagos|Lagos|Nijerya|Lagos|Nigeria|Abuja
-Africa/Accra|Accra|Gana|Accra|Ghana|
-Africa/Abidjan|Abidjan|Fildişi Sahili|Abidjan|Côte d’Ivoire|Ivory Coast
-Africa/Dakar|Dakar|Senegal|Dakar|Senegal|
+Pacific/Tongatapu|Nuku’alofa|Tonga|Nuku’alofa|Tonga|Tonqa
+Africa/Casablanca|Kazablanka|Fas|Casablanca|Morocco|Rabat Marakeş Marrakesh Marokko Maroc Marruecos Kasablanka Mərakeş
+Africa/Algiers|Cezayir|Cezayir|Algiers|Algeria|Oran Algerien Argel Argelia Əlcəzair
+Africa/Tunis|Tunus|Tunus|Tunis|Tunisia|Tunesien Tunisie Túnez
+Africa/Tripoli|Trablus|Libya|Tripoli|Libya|Bingazi Benghazi Tripolis Libyen Tripoli (Libye) Libia Liviya
+Africa/Khartoum|Hartum|Sudan|Khartoum|Sudan|Khartum Soudan Jartum Xartum
+Africa/Juba|Juba|Güney Sudan|Juba|South Sudan|Südsudan Soudan du Sud Sudán del Sur Cənubi Sudan
+Africa/Addis_Ababa|Addis Ababa|Etiyopya|Addis Ababa|Ethiopia|Addis Abeba Äthiopien Addis-Abeba Éthiopie Adís Abeba Etiopía Əddis Əbəbə Efiopiya
+Africa/Mogadishu|Mogadişu|Somali|Mogadishu|Somalia|Mogadischu Mogadiscio Somalie Moqadişu
+Africa/Djibouti|Cibuti|Cibuti|Djibouti|Djibouti|Dschibuti Yibuti
+Africa/Nairobi|Nairobi|Kenya|Nairobi|Kenya|Mombasa Kenia Keniya
+Africa/Kampala|Kampala|Uganda|Kampala|Uganda|Ouganda Uqanda
+Africa/Kigali|Kigali|Ruanda|Kigali|Rwanda|Kiqali
+Africa/Dar_es_Salaam|Darüsselam|Tanzanya|Dar es Salaam|Tanzania|Zanzibar Daressalam Tansania Tanzanie Dar es-Salam Dar es Salam Tanzaniya
+Africa/Lagos|Lagos|Nijerya|Lagos|Nigeria|Abuja Laqos Nigeriya
+Africa/Accra|Accra|Gana|Accra|Ghana|Acra Akkra Qana
+Africa/Abidjan|Abidjan|Fildişi Sahili|Abidjan|Côte d’Ivoire|Ivory Coast Abiyán Abican Kotd’ivuar
+Africa/Dakar|Dakar|Senegal|Dakar|Senegal|Seneqal
 Africa/Bamako|Bamako|Mali|Bamako|Mali|
 Africa/Niamey|Niamey|Nijer|Niamey|Niger|
-Africa/Ndjamena|N’Djamena|Çad|N’Djamena|Chad|
-Africa/Douala|Douala|Kamerun|Douala|Cameroon|Yaoundé
-Africa/Kinshasa|Kinşasa|Kongo DC|Kinshasa|DR Congo|
-Africa/Luanda|Luanda|Angola|Luanda|Angola|
-Africa/Lusaka|Lusaka|Zambiya|Lusaka|Zambia|
-Africa/Harare|Harare|Zimbabve|Harare|Zimbabwe|
-Africa/Maputo|Maputo|Mozambik|Maputo|Mozambique|
-Africa/Windhoek|Windhoek|Namibya|Windhoek|Namibia|
-Africa/Johannesburg|Johannesburg|Güney Afrika|Johannesburg|South Africa|Cape Town Pretoria Durban
-Indian/Antananarivo|Antananarivo|Madagaskar|Antananarivo|Madagascar|
-Indian/Mauritius|Port Louis|Mauritius|Port Louis|Mauritius|
-America/St_Johns|St. John’s|Kanada|St. John’s|Canada|Newfoundland
-America/Halifax|Halifax|Kanada|Halifax|Canada|Nova Scotia
+Africa/Ndjamena|N’Djamena|Çad|N’Djamena|Chad|Tschad Tchad
+Africa/Douala|Douala|Kamerun|Douala|Cameroon|Yaoundé Cameroun Duala Camerún
+Africa/Kinshasa|Kinşasa|Kongo DC|Kinshasa|DR Congo|DR Kongo RD Congo Konqo DR
+Africa/Luanda|Luanda|Angola|Luanda|Angola|Anqola
+Africa/Lusaka|Lusaka|Zambiya|Lusaka|Zambia|Sambia Zambie
+Africa/Harare|Harare|Zimbabve|Harare|Zimbabwe|Simbabwe Zimbabue
+Africa/Maputo|Maputo|Mozambik|Maputo|Mozambique|Mosambik
+Africa/Windhoek|Windhoek|Namibya|Windhoek|Namibia|Namibie Vindhuk Namibiya
+Africa/Johannesburg|Johannesburg|Güney Afrika|Johannesburg|South Africa|Cape Town Pretoria Durban Südafrika Afrique du Sud Johannesburgo Sudáfrica Yohanesburq Cənub Afrika
+Indian/Antananarivo|Antananarivo|Madagaskar|Antananarivo|Madagascar|Madaqaskar
+Indian/Mauritius|Port Louis|Mauritius|Port Louis|Mauritius|Maurice Mauricio Mavriki
+America/St_Johns|St. John’s|Kanada|St. John’s|Canada|Newfoundland Saint-Jean de Terre-Neuve San Juan de Terranova Sent Cons
+America/Halifax|Halifax|Kanada|Halifax|Canada|Nova Scotia Halifaks
 America/Toronto|Toronto|Kanada|Toronto|Canada|Montreal Ottawa Québec
-America/Winnipeg|Winnipeg|Kanada|Winnipeg|Canada|Manitoba
-America/Regina|Regina|Kanada|Regina|Canada|Saskatchewan
+America/Winnipeg|Winnipeg|Kanada|Winnipeg|Canada|Manitoba Vinnipeq
+America/Regina|Regina|Kanada|Regina|Canada|Saskatchewan Recina
 America/Edmonton|Calgary|Kanada|Calgary|Canada|Edmonton Alberta
-America/Vancouver|Vancouver|Kanada|Vancouver|Canada|Victoria
-America/New_York|New York|ABD (Doğu)|New York|USA (Eastern)|Washington Boston Miami Atlanta Philadelphia Amerika United States America
-America/Chicago|Chicago|ABD (Orta)|Chicago|USA (Central)|Houston Dallas Austin Amerika United States America
-America/Denver|Denver|ABD (Dağ)|Denver|USA (Mountain)|Salt Lake City Amerika United States America
-America/Phoenix|Phoenix|ABD (Arizona)|Phoenix|USA (Arizona)|Amerika United States America
-America/Los_Angeles|Los Angeles|ABD (Pasifik)|Los Angeles|USA (Pacific)|San Francisco Seattle San Diego Las Vegas Amerika United States America
-America/Anchorage|Anchorage|ABD (Alaska)|Anchorage|USA (Alaska)|Amerika United States America
-Pacific/Honolulu|Honolulu|ABD (Hawaii)|Honolulu|USA (Hawaii)|Amerika United States America
-America/Mexico_City|Meksiko|Meksika|Mexico City|Mexico|Guadalajara México
-America/Tijuana|Tijuana|Meksika|Tijuana|Mexico|
-America/Cancun|Cancún|Meksika|Cancún|Mexico|
-America/Guatemala|Guatemala|Guatemala|Guatemala City|Guatemala|
+America/Vancouver|Vancouver|Kanada|Vancouver|Canada|Victoria Vankuver
+America/New_York|New York|ABD (Doğu)|New York|USA (Eastern)|Washington Boston Miami Atlanta Philadelphia Amerika United States America USA (Osten) États-Unis (est) Nueva York EE. UU. (este) Nyu York ABŞ (şərq)
+America/Chicago|Chicago|ABD (Orta)|Chicago|USA (Central)|Houston Dallas Austin Amerika United States America USA (Mitte) États-Unis (centre) EE. UU. (centro) Çikaqo ABŞ (mərkəz)
+America/Denver|Denver|ABD (Dağ)|Denver|USA (Mountain)|Salt Lake City Amerika United States America USA (Rocky Mountains) États-Unis (Rocheuses) EE. UU. (montaña) ABŞ (dağlıq)
+America/Phoenix|Phoenix|ABD (Arizona)|Phoenix|USA (Arizona)|Amerika United States America États-Unis (Arizona) EE. UU. (Arizona) Feniks ABŞ (Arizona)
+America/Los_Angeles|Los Angeles|ABD (Pasifik)|Los Angeles|USA (Pacific)|San Francisco Seattle San Diego Las Vegas Amerika United States America USA (Pazifik) États-Unis (Pacifique) EE. UU. (Pacífico) Los Anceles ABŞ (Sakit okean)
+America/Anchorage|Anchorage|ABD (Alaska)|Anchorage|USA (Alaska)|Amerika United States America États-Unis (Alaska) EE. UU. (Alaska) Ankorac ABŞ (Alyaska)
+Pacific/Honolulu|Honolulu|ABD (Hawaii)|Honolulu|USA (Hawaii)|Amerika United States America États-Unis (Hawaï) EE. UU. (Hawái) ABŞ (Havay)
+America/Mexico_City|Meksiko|Meksika|Mexico City|Mexico|Guadalajara México Mexiko-Stadt Mexique Ciudad de México
+America/Tijuana|Tijuana|Meksika|Tijuana|Mexico|Mexiko Mexique Tixuana
+America/Cancun|Cancún|Meksika|Cancún|Mexico|Mexiko Mexique Kankun
+America/Guatemala|Guatemala|Guatemala|Guatemala City|Guatemala|Guatemala-Stadt Ciudad de Guatemala Qvatemala
 America/El_Salvador|San Salvador|El Salvador|San Salvador|El Salvador|
-America/Tegucigalpa|Tegucigalpa|Honduras|Tegucigalpa|Honduras|
-America/Managua|Managua|Nikaragua|Managua|Nicaragua|
+America/Tegucigalpa|Tegucigalpa|Honduras|Tegucigalpa|Honduras|Tequsiqalpa
+America/Managua|Managua|Nikaragua|Managua|Nicaragua|Manaqua Nikaraqua
 America/Costa_Rica|San José|Kosta Rika|San José|Costa Rica|
-America/Panama|Panama|Panama|Panama City|Panama|
-America/Havana|Havana|Küba|Havana|Cuba|
-America/Jamaica|Kingston|Jamaika|Kingston|Jamaica|
-America/Port-au-Prince|Port-au-Prince|Haiti|Port-au-Prince|Haiti|
-America/Santo_Domingo|Santo Domingo|Dominik Cumhuriyeti|Santo Domingo|Dominican Republic|
-America/Puerto_Rico|San Juan|Porto Riko|San Juan|Puerto Rico|
-America/Caracas|Karakas|Venezuela|Caracas|Venezuela|
-America/Bogota|Bogota|Kolombiya|Bogotá|Colombia|Medellín
-America/Guayaquil|Quito|Ekvador|Quito|Ecuador|Guayaquil
-America/Lima|Lima|Peru|Lima|Peru|
-America/La_Paz|La Paz|Bolivya|La Paz|Bolivia|
-America/Asuncion|Asunción|Paraguay|Asunción|Paraguay|
-America/Santiago|Santiago|Şili|Santiago|Chile|
-America/Montevideo|Montevideo|Uruguay|Montevideo|Uruguay|
-America/Argentina/Buenos_Aires|Buenos Aires|Arjantin|Buenos Aires|Argentina|Córdoba
-America/Sao_Paulo|São Paulo|Brezilya|São Paulo|Brazil|Rio de Janeiro Brasília Brasil
-America/Fortaleza|Fortaleza|Brezilya|Fortaleza|Brazil|Recife Brasil
-America/Manaus|Manaus|Brezilya|Manaus|Brazil|Amazonas Brasil
-America/Guyana|Georgetown|Guyana|Georgetown|Guyana|
+America/Panama|Panama|Panama|Panama City|Panama|Panama-Stadt Ciudad de Panamá
+America/Havana|Havana|Küba|Havana|Cuba|Havanna La Havane La Habana
+America/Jamaica|Kingston|Jamaika|Kingston|Jamaica|Jamaïque Yamayka
+America/Port-au-Prince|Port-au-Prince|Haiti|Port-au-Prince|Haiti|Puerto Príncipe Port-o-Prins
+America/Santo_Domingo|Santo Domingo|Dominik Cumhuriyeti|Santo Domingo|Dominican Republic|Dominikanische Republik Saint-Domingue République dominicaine República Dominicana Santo Dominqo Dominikan Respublikası
+America/Puerto_Rico|San Juan|Porto Riko|San Juan|Puerto Rico|Porto Rico Puerto Riko
+America/Caracas|Karakas|Venezuela|Caracas|Venezuela|Venesuela
+America/Bogota|Bogota|Kolombiya|Bogotá|Colombia|Medellín Kolumbien Colombie Kolumbiya
+America/Guayaquil|Quito|Ekvador|Quito|Ecuador|Guayaquil Équateur
+America/Lima|Lima|Peru|Lima|Peru|Pérou
+America/La_Paz|La Paz|Bolivya|La Paz|Bolivia|Bolivien La Pas Boliviya
+America/Asuncion|Asunción|Paraguay|Asunción|Paraguay|Asunsion Paraqvay
+America/Santiago|Santiago|Şili|Santiago|Chile|Chili Santiago de Chile Santyaqo Çili
+America/Montevideo|Montevideo|Uruguay|Montevideo|Uruguay|Uruqvay
+America/Argentina/Buenos_Aires|Buenos Aires|Arjantin|Buenos Aires|Argentina|Córdoba Argentinien Argentine
+America/Sao_Paulo|São Paulo|Brezilya|São Paulo|Brazil|Rio de Janeiro Brasília Brasil Brasilien Brésil Braziliya
+America/Fortaleza|Fortaleza|Brezilya|Fortaleza|Brazil|Recife Brasil Brasilien Brésil Braziliya
+America/Manaus|Manaus|Brezilya|Manaus|Brazil|Amazonas Brasil Brasilien Manaos Brésil Braziliya
+America/Guyana|Georgetown|Guyana|Georgetown|Guyana|Qayana
 America/Paramaribo|Paramaribo|Surinam|Paramaribo|Suriname|
-Etc/UTC|UTC|Eşgüdümlü evrensel saat|UTC|Coordinated Universal Time|GMT
+Etc/UTC|UTC|Eşgüdümlü evrensel saat|UTC|Coordinated Universal Time|GMT Koordinierte Weltzeit Temps universel coordonné Tiempo universal coordinado Koordinasiya edilmiş dünya vaxtı

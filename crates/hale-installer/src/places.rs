@@ -301,6 +301,14 @@ mod tests {
         assert_eq!(find("new y")[0], "America/New_York");
         assert_eq!(find("alma")[..2], ["Asia/Almaty", "Europe/Berlin"]);
         assert_eq!(find("paris fransa"), ["Europe/Paris"]);
+        for (typed, zone) in [
+            ("Mailand", "Rome"),
+            ("Lissabon", "Lisbon"),
+            ("Londres", "London"),
+            ("Allemagne", "Berlin"),
+        ] {
+            assert!(find(typed)[0].ends_with(zone), "{typed}");
+        }
         assert!(find("atlantis").is_empty());
     }
 

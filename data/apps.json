@@ -4,7 +4,7 @@
   "groups": [
     {"id": "web", "name": {"tr": "İnternet", "en": "Web"}},
     {"id": "office", "name": {"tr": "Ofis", "en": "Office"}},
-    {"id": "picture", "name": {"tr": "Resim ve tasarım", "en": "Pictures and design"}},
+    {"id": "picture", "name": {"tr": "Resim ve tasarım", "en": "Design"}},
     {"id": "media", "name": {"tr": "Müzik ve video", "en": "Music and video"}},
     {"id": "chat", "name": {"tr": "Sohbet", "en": "Chat"}},
     {"id": "games", "name": {"tr": "Oyun", "en": "Games"}},
@@ -50,7 +50,7 @@
       "id": "com.google.Chrome", "group": "web", "name": "Google Chrome",
       "line": {
         "tr": "Google’ın tarayıcısı. Google hesabınla eşitlenir; kaynak kodu kapalıdır.",
-        "en": "Google’s browser, tied to your Google account. Its source code is closed."
+        "en": "Google’s browser, tied to your Google account. Not open source."
       },
       "download": 161658835, "installed": 184676307,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
@@ -70,7 +70,7 @@
       "id": "org.libreoffice.LibreOffice", "group": "office", "name": "LibreOffice",
       "line": {
         "tr": "Belge, tablo ve sunu. Word, Excel ve PowerPoint dosyalarını açar.",
-        "en": "Documents, spreadsheets, slides. Opens Word, Excel and PowerPoint files."
+        "en": "Documents, sheets and slides. Opens Word, Excel and PowerPoint files."
       },
       "download": 334814646, "installed": 811137536,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
@@ -80,7 +80,7 @@
       "id": "org.onlyoffice.desktopeditors", "group": "office", "name": "ONLYOFFICE",
       "line": {
         "tr": "Microsoft Office’e benzer; docx, xlsx ve pptx dosyalarıyla çalışır.",
-        "en": "Looks close to Microsoft Office and works with docx, xlsx and pptx files."
+        "en": "Looks like Microsoft Office and works with docx, xlsx and pptx files."
       },
       "download": 415982957, "installed": 1108310528,
       "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
@@ -149,7 +149,7 @@
     {
       "id": "org.blender.Blender", "group": "picture", "name": "Blender",
       "line": {
-        "tr": "3B modelleme, animasyon ve görüntü oluşturma. Güçlü bir ekran kartı ister.",
+        "tr": "3B modelleme, animasyon ve görüntüleme. Güçlü ekran kartı ister.",
         "en": "3D modelling, animation and rendering. Wants a strong graphics card."
       },
       "download": 508837254, "installed": 1188447232,
@@ -170,7 +170,7 @@
       "id": "com.spotify.Client", "group": "media", "name": "Spotify",
       "line": {
         "tr": "Spotify’dan müzik dinlemek için. Hesap ister; paketi Spotify hazırlamaz.",
-        "en": "Music from Spotify. Needs an account; the package is not made by Spotify."
+        "en": "Music from Spotify. Needs an account. Not packaged by Spotify itself."
       },
       "download": 160581520, "installed": 174717840,
       "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
@@ -209,7 +209,7 @@
     {
       "id": "com.rtosta.zapzap", "group": "chat", "name": "ZapZap",
       "line": {
-        "tr": "WhatsApp Web’i kendi penceresinde açar. WhatsApp’ın kendisi yapmadı.",
+        "tr": "WhatsApp Web’i kendi penceresinde açar. WhatsApp’ın ürünü değildir.",
         "en": "Opens WhatsApp Web in a window of its own. Not made by WhatsApp."
       },
       "download": 146209551, "installed": 348493824,
@@ -230,7 +230,7 @@
       "id": "org.signal.Signal", "group": "chat", "name": "Signal",
       "line": {
         "tr": "Uçtan uca şifreli mesajlaşma. Önce telefonunda hesap açman gerekir.",
-        "en": "End-to-end encrypted messages. Needs an account on your phone first."
+        "en": "End-to-end encrypted messages. Needs an account on your phone."
       },
       "download": 157954715, "installed": 377493504,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
@@ -250,7 +250,7 @@
       "id": "us.zoom.Zoom", "group": "chat", "name": "Zoom",
       "line": {
         "tr": "Görüntülü toplantı ve uzaktan ders. Paketi Zoom’un kendisi hazırlamaz.",
-        "en": "Video meetings and online classes. The package is not made by Zoom itself."
+        "en": "Video meetings and online classes. Not packaged by Zoom itself."
       },
       "download": 311343634, "installed": 326919698,
       "needs": ["org.freedesktop.Platform//25.08", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
@@ -269,7 +269,7 @@
     {
       "id": "com.heroicgameslauncher.hgl", "group": "games", "name": "Heroic",
       "line": {
-        "tr": "Epic, GOG ve Amazon oyunlarını kurar. Mağazaların uygulaması değildir.",
+        "tr": "Epic, GOG ve Amazon oyunlarını kurar. Mağazaların kendi ürünü değil.",
         "en": "Installs your Epic, GOG and Amazon games. Not made by those stores."
       },
       "download": 323751275, "installed": 621876736,
@@ -280,7 +280,7 @@
       "id": "org.prismlauncher.PrismLauncher", "group": "games", "name": "Prism Launcher",
       "line": {
         "tr": "Minecraft sürümlerini ve modlarını yan yana kurar. Hesap ister.",
-        "en": "Keeps Minecraft versions and mods side by side. Needs a Minecraft account."
+        "en": "Keeps Minecraft versions and mods in order. Needs an account."
       },
       "download": 42150782, "installed": 88116224,
       "needs": ["org.kde.Platform//6.10", "org.freedesktop.Platform.GL.default//25.08", "org.freedesktop.Platform.GL.default//25.08-extra", "org.freedesktop.Platform.codecs-extra//25.08-extra"],
@@ -290,7 +290,7 @@
       "id": "net.supertuxkart.SuperTuxKart", "group": "games", "name": "SuperTuxKart",
       "line": {
         "tr": "Tux ve arkadaşlarıyla 3B kart yarışı. Ücretsizdir, internetsiz de oynanır.",
-        "en": "3D kart racing with Tux and friends. Free, and works without the internet."
+        "en": "3D kart racing with Tux and friends. Free, and works offline."
       },
       "download": 741255188, "installed": 830782976,
       "needs": ["org.freedesktop.Platform//26.08", "org.freedesktop.Platform.GL.default//26.08", "org.freedesktop.Platform.GL.default//26.08-extra", "org.freedesktop.Platform.codecs-extra//26.08-extra"],
