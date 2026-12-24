@@ -174,6 +174,12 @@ impl Disk {
         self.path.trim_start_matches("/dev/")
     }
 
+    /// It works together with other disks, and their files may be lost with it.
+    #[must_use]
+    pub fn is_member(&self) -> bool {
+        self.parts.iter().any(|part| part.member().is_some())
+    }
+
     /// The largest space next to other systems, when there is one.
     #[must_use]
     pub fn space(&self) -> Option<Region> {
@@ -296,6 +302,7 @@ mod tests {
             let disk = Disk { size: 500_000_000_000, parts: vec![part], ..Disk::default() };
             assert_eq!(disk.contents().tr, name);
             assert_eq!(disk.pieces()[0].kind, Kind::Data);
+            assert!(disk.is_member());
         }
     }
 

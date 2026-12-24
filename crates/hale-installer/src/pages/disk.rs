@@ -174,17 +174,24 @@ fn consequences(app: &Installer, disk: &Disk, mode: Mode) -> Node<All> {
             ),
         )
     } else {
-        note(
-            Tone::Care,
-            t(format!("Silinecek: {}.", there.tr), format!("This will be erased: {}.", there.en)),
+        let more = if disk.is_member() {
+            t(
+                "Geri getirilemez. Birlikte çalıştığı disklerdeki dosyalar da açılamaz hale gelebilir.",
+                "It cannot be brought back. Files on the disks that work together with it may become unreadable, too.",
+            )
+        } else {
             t(
                 "Geri getirilemez. Gereken dosyaları önce başka bir diske al.",
                 "It cannot be brought back. Copy what you need to another disk first.",
-            ),
-        )
+            )
+        };
+        let what =
+            t(format!("Silinecek: {}.", there.tr), format!("This will be erased: {}.", there.en));
+        note(Tone::Care, what, more)
     };
     let Some(space) = disk.space() else {
-        let why = if there.is_empty() { Words::default() } else { no_room(app) };
+        let has_hint = !there.is_empty() && !disk.is_member();
+        let why = if has_hint { no_room(app) } else { Words::default() };
         return col![gone, text(why).size(14.0).ink(Ink::Text2)].gap(12.0).width(FILL);
     };
     let systems = disk.systems();
