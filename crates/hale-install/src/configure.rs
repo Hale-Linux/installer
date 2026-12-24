@@ -3,6 +3,7 @@
 use serde::Serialize;
 use yescrypt::{PasswordHasher, Yescrypt};
 
+use crate::check;
 use crate::engine::{Done, Engine, Stop};
 use crate::files::Files;
 use crate::messages as say;
@@ -12,6 +13,8 @@ use crate::storage::{Devices, TARGET};
 use crate::target;
 
 const FIRSTBOOT: &str = "etc/hale/firstboot.json";
+/// The program of the new system that reads it and makes the account.
+pub const READER: &str = "/usr/libexec/hale/hale-firstboot";
 const CONNECTIONS: &str = "etc/NetworkManager/system-connections";
 pub const DEPLOYMENTS: &str = "/run/hale/install/target/ostree/deploy/default/deploy";
 /// What is `/var` in the new system.
@@ -92,6 +95,19 @@ fn deployments(files: &Files) -> Vec<String> {
             .is_some_and(|(sum, serial)| sum.len() == 64 && serial.parse::<u32>().is_ok())
     };
     files.list(DEPLOYMENTS).into_iter().filter(is_one).collect()
+}
+
+/// Can somebody log in to this system? It may be newer than the medium, and use the chosen name for
+/// itself by now, or read no settings of an installer any more. Only its first start would notice.
+pub fn accepts(e: &mut Engine<'_>, plan: &Plan, deployment: &str) -> Done {
+    let reader = format!("{deployment}{READER}");
+    if !e.dry && !e.files.is_file(&reader) {
+        return Err(e.fail(say::system_failed(), &format!("{reader} is missing")));
+    }
+    match check::user_name(&plan.user.name, &Files::new(e.files.at(deployment))) {
+        Some(taken) => Err(e.fail(taken, "the new system has an account or group of this name")),
+        None => Ok(()),
+    }
 }
 
 /// Writes the settings. `apps` are those the first start still has to install.

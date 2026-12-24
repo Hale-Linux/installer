@@ -10,7 +10,7 @@ use super::parts::{Disk, Part, Trap};
 use super::{Answers, MANIFEST, Place, Reply, bare, play};
 use crate::boot::ESP;
 use crate::cancel::Cancel;
-use crate::configure::DEPLOYMENTS;
+use crate::configure::{DEPLOYMENTS, READER};
 use crate::files::Files;
 use crate::layout::{TYPE_ESP, node, number};
 use crate::runner::{Answer, Cmd, Event, Flow, Input, RunError, Runner};
@@ -322,6 +322,7 @@ impl Computer {
             self.files().make_dir(&format!("{deployment}/{dir}"), 0o755).unwrap();
         }
         self.place.put(&format!("{deployment}/etc/fstab"), "UUID=x /boot ext4 ro 0 2\n");
+        self.place.put(&format!("{deployment}{READER}"), "");
         self.files().make_dir(&format!("{TARGET}/ostree/deploy/default/var/home"), 0o755).unwrap();
         let args: Vec<&str> = cmd.args.iter().map(String::as_str).collect();
         // The second time it empties the EFI partition, whosever it is, once it has a place there.

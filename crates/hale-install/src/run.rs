@@ -154,6 +154,7 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     let loader = if layout.erase && layout.sector == 512 { Loader::Both } else { Loader::Later };
     let found = system::install(e, plan, found, &devices, loader)?;
     let deployment = configure::deployment(e)?;
+    configure::accepts(e, plan, &deployment)?;
     if loader == Loader::Later {
         e.go_on()?;
         e.report.say(&say::boot_loader());

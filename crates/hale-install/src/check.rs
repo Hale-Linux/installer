@@ -215,7 +215,9 @@ pub fn is_app(id: &str) -> bool {
         })
 }
 
-fn user_name(name: &str, live: &Files) -> Option<Text> {
+/// Why nobody can have this name. `system` is the one whose own accounts are looked at.
+#[must_use]
+pub fn user_name(name: &str, system: &Files) -> Option<Text> {
     if name.is_empty() {
         return Some(say::user_empty());
     }
@@ -233,7 +235,7 @@ fn user_name(name: &str, live: &Files) -> Option<Text> {
         || name.starts_with("systemd-")
         || ["/etc/passwd", "/usr/lib/passwd", "/etc/group", "/usr/lib/group"]
             .iter()
-            .filter_map(|file| live.read(file).ok())
+            .filter_map(|file| system.read(file).ok())
             .any(|text| text.lines().any(|l| l.split(':').next() == Some(name)));
     taken.then(|| say::user_taken(name))
 }

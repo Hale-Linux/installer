@@ -79,3 +79,26 @@ fn the_deployment_must_be_one() {
     files.make_dir(&format!("{DEPLOYMENTS}/{}.1", "0b".repeat(32)), 0o755).unwrap();
     assert!(deployment(&mut e).is_err());
 }
+
+#[test]
+fn a_system_nobody_could_log_in_to_is_refused() {
+    let place = Place::new();
+    let mut plan = Plan::default();
+    plan.user.name = "memo".into();
+    let mut fake = Fake::default();
+    let cancel = fake.cancel.clone();
+    let (mut e, _, log) = engine(&place, &mut fake, cancel);
+    // Nobody there would read what is written now.
+    assert!(
+        matches!(accepts(&mut e, &plan, "/d"), Err(Stop::Failed(t)) if t == say::system_failed())
+    );
+    place.put(&format!("/d{READER}"), "");
+    place.put("/d/usr/lib/passwd", "root:x:0:0::/root:/bin/bash\n");
+    assert!(accepts(&mut e, &plan, "/d").is_ok());
+    // By now the system has an account of its own with this name.
+    place
+        .put("/d/usr/lib/passwd", "root:x:0:0::/root:/bin/bash\nmemo:x:960:960::/:/sbin/nologin\n");
+    let taken = say::user_taken("memo");
+    assert!(matches!(accepts(&mut e, &plan, "/d"), Err(Stop::Failed(t)) if t == taken));
+    assert_eq!(log.text().matches("FAILED").count(), 2);
+}
