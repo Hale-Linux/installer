@@ -8,7 +8,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
-use rustix::process::{Pid, Signal, kill_process_group};
+use rustix::process::{Pid, Signal, kill_process_group, test_kill_process_group};
 
 use crate::cancel::Cancel;
 use crate::log::Log;
@@ -19,6 +19,8 @@ pub const PATH: &str = "/usr/sbin:/usr/bin:/sbin:/bin";
 const TICK: Duration = Duration::from_millis(400);
 /// How long a program may take to end after it was asked to.
 const PATIENCE: Duration = Duration::from_secs(10);
+/// How long it may take after it was ended for certain.
+const LAST_MOMENT: Duration = Duration::from_secs(3);
 /// The last lines are kept to explain a failure.
 const TAIL: usize = 40;
 const MAX_CAPTURE: u64 = 64 << 20;
@@ -361,6 +363,11 @@ fn end(child: &mut Child) {
     }
     let _ = kill_process_group(group, Signal::KILL);
     let _ = child.wait();
+    // What it started needs a moment to end, too, and until then holds the disk with open files.
+    let killed = Instant::now();
+    while test_kill_process_group(group).is_ok() && killed.elapsed() < LAST_MOMENT {
+        std::thread::sleep(Duration::from_millis(10));
+    }
 }
 
 fn send_whole(from: impl Read, to: &Sender<Piece>) {
