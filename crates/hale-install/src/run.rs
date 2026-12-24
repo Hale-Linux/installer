@@ -13,7 +13,7 @@ use crate::runner::Cmd;
 use crate::storage::{self, TARGET, WORK};
 use crate::system::{self, Loader};
 use crate::text::Text;
-use crate::{boot, configure, menu, seen};
+use crate::{boot, configure, memo_update, menu, seen};
 
 /// How an installation ended, for the exit code.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -177,6 +177,8 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     e.run(&Cmd::act("sync").args(["--file-system", TARGET]), say::configure_failed())?;
     trace.complete = true;
     e.report.done(&say::configured());
+
+    memo_update::run(e, &deployment);
 
     e.report.start(Step::Apps, &say::apps_prepare());
     // A medium that brings the system along is for computers without a network.

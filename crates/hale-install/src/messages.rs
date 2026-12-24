@@ -24,6 +24,8 @@ sentences! {
     boot_loader: "Bilgisayarın açılışı hazırlanıyor", "Setting up how the computer starts";
     system_done: "Sistem diskte", "The system is on the disk";
     configuring: "Ayarların yeni sisteme yazılıyor", "Writing your settings to the new system";
+    memo_fetching: "Memo’nun en yenisi aranıyor ve indiriliyor", "Looking for the newest Memo and downloading it";
+    memo_kept: "Memo hazır", "Memo is ready";
     apps_prepare: "Uygulamalar hazırlanıyor", "Preparing the applications";
     apps_done: "Uygulamalar kuruldu", "The applications are installed";
     apps_later: "Bazı uygulamalar kurulamadı; ilk açılıştan sonra yeniden denenecek", "Some applications could not be installed; they will be tried again after the first start";
@@ -141,6 +143,11 @@ pub fn app_unknown(id: &str) -> Text {
         format!("“{id}” bir uygulama adı değil."),
         format!("“{id}” is not the name of an application."),
     )
+}
+
+#[must_use]
+pub fn memo_ready(version: &str) -> Text {
+    Text::new(format!("Memo {version} hazır"), format!("Memo {version} is ready"))
 }
 
 #[must_use]

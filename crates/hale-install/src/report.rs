@@ -20,6 +20,7 @@ pub enum Step {
     Format,
     System,
     Configure,
+    Memo,
     Apps,
     Finish,
 }
@@ -55,6 +56,7 @@ pub enum Piece {
     Deploy,
     Loader,
     Configure,
+    Memo,
     Apps,
     Finish,
 }
@@ -68,6 +70,7 @@ impl Step {
             Self::Format => one(Piece::Format),
             Self::System => (Piece::Download, Piece::Loader),
             Self::Configure => one(Piece::Configure),
+            Self::Memo => one(Piece::Memo),
             Self::Apps => one(Piece::Apps),
             Self::Finish => one(Piece::Finish),
         }
@@ -78,7 +81,7 @@ impl Step {
 /// numbers are from whole installations; how fast a download really is shows on the way.
 #[derive(Clone, Copy, Debug)]
 pub struct Shares {
-    seconds: [f64; 8],
+    seconds: [f64; 9],
     /// The system comes from the medium, so its speed says nothing about the connection.
     here: bool,
 }
@@ -90,10 +93,15 @@ impl Shares {
         const CONNECTION: f64 = 12e6;
         const MEDIUM: f64 = 40e6;
         const DEPLOYING: f64 = 21e6;
+        /// Mostly the newest one is there already, and otherwise it is small.
+        const MEMO: f64 = 0.5;
         let system = (system as f64).max(500e6);
         let download = system / if here { MEDIUM } else { CONNECTION };
         let apps = if count == 0 { 0.5 } else { apps as f64 / CONNECTION + 4.0 * count as f64 };
-        Self { seconds: [3.0, 5.0, download, system / DEPLOYING, 10.0, 5.0, apps, 15.0], here }
+        Self {
+            seconds: [3.0, 5.0, download, system / DEPLOYING, 10.0, 5.0, MEMO, apps, 15.0],
+            here,
+        }
     }
 
     fn of(&self, piece: Piece) -> f64 {
