@@ -13,7 +13,7 @@ use crate::target;
 
 const FIRSTBOOT: &str = "etc/hale/firstboot.json";
 const CONNECTIONS: &str = "etc/NetworkManager/system-connections";
-const DEPLOYMENTS: &str = "/run/hale/install/target/ostree/deploy/default/deploy";
+pub const DEPLOYMENTS: &str = "/run/hale/install/target/ostree/deploy/default/deploy";
 /// What is `/var` in the new system.
 pub const VAR: &str = "/run/hale/install/target/ostree/deploy/default/var";
 
@@ -64,26 +64,34 @@ pub fn hash(password: &Secret) -> Result<String, String> {
         .map_err(|e| format!("hashing the password: {e}"))
 }
 
-/// The root directory of the installed system below its physical root.
+/// The root directory of the installed system below its physical root. There has to be exactly one.
 pub fn deployment(e: &mut Engine<'_>) -> Done<String> {
     if e.dry {
         return Ok(format!("{DEPLOYMENTS}/DEPLOYMENT.0"));
     }
-    let found: Vec<String> = e
-        .files
-        .list(DEPLOYMENTS)
-        .into_iter()
-        .filter(|name| {
-            name.split_once('.')
-                .is_some_and(|(sum, serial)| sum.len() == 64 && serial.parse::<u32>().is_ok())
-        })
-        .collect();
+    let mut found = deployments(&e.files);
+    if found.len() > 1 {
+        // A system that failed after it was unpacked stays when the one of the medium follows it.
+        // ostree removes what the entries of the menu do not name, and `/boot` was emptied before.
+        let sysroot = format!("--sysroot={TARGET}");
+        e.try_run(&Cmd::act("ostree").args(["admin", "cleanup", &sysroot]));
+        found = deployments(&e.files);
+    }
     match found.as_slice() {
         [one] => Ok(format!("{DEPLOYMENTS}/{one}")),
         many => {
             Err(e.fail(say::system_failed(), &format!("expected one deployment, found {many:?}")))
         }
     }
+}
+
+/// The systems that were unpacked, as the names of their folders.
+fn deployments(files: &Files) -> Vec<String> {
+    let is_one = |name: &String| {
+        name.split_once('.')
+            .is_some_and(|(sum, serial)| sum.len() == 64 && serial.parse::<u32>().is_ok())
+    };
+    files.list(DEPLOYMENTS).into_iter().filter(is_one).collect()
 }
 
 /// Writes the settings. `apps` are those the first start still has to install.

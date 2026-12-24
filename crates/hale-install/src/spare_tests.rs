@@ -2,6 +2,7 @@
 
 use super::tests::*;
 use super::*;
+use crate::configure::DEPLOYMENTS;
 use crate::testing::{Computer, Reply, is_bootc};
 
 fn newer() -> Plan {
@@ -77,4 +78,72 @@ fn a_full_disk_is_full_for_the_medium_too() {
     });
     assert_eq!(go(&mut computer, &newer()).0, End::Failed);
     assert_eq!(sources(&computer), [false]);
+}
+
+/// bootc unpacks a system before it puts the boot loader onto the disk. The newer one gets that far
+/// and no further; the one of the medium has no trouble.
+fn stops_at_the_boot_loader(computer: &mut Computer) {
+    let files = computer.place.files();
+    computer.rule = Box::new(move |cmd| {
+        let newer = is_bootc(cmd) && cmd.args.iter().any(|a| a.starts_with("docker://ghcr.io"));
+        newer.then(|| {
+            files.make_dir(&format!("{DEPLOYMENTS}/{}.0/etc", "cd".repeat(32)), 0o755).unwrap();
+            Reply::Fail("error: Installing bootloader: bootupctl: unexpected argument".into())
+        })
+    });
+}
+
+#[test]
+fn nothing_is_left_of_a_system_that_failed_after_it_was_unpacked() {
+    let mut computer = Computer::new();
+    stops_at_the_boot_loader(&mut computer);
+    let (end, _, log) = go(&mut computer, &newer());
+    assert_eq!(end, End::Done, "{}", log.text());
+    assert_eq!(sources(&computer), [false, true]);
+    assert_eq!(firstboot(&computer)["hostname"], "hale");
+    let clean = format!("ostree admin cleanup --sysroot={TARGET}");
+    assert!(commands(&computer).contains(&clean));
+    // Nobody runs it without a reason.
+    let mut computer = Computer::new();
+    go(&mut computer, &newer());
+    assert!(!commands(&computer).contains(&clean));
+}
+
+/// Everything that was on these partitions of Windows is there as before.
+fn windows_is_whole(computer: &Computer) {
+    let before = Computer::with_windows();
+    for part in ["nvme0n1p1", "nvme0n1p3"] {
+        let now = computer.files_on(part);
+        for (file, content) in before.files_on(part) {
+            assert_eq!(now.get(&file), Some(&content), "{file}");
+        }
+    }
+}
+
+#[test]
+fn next_to_windows_the_medium_steps_in_or_is_the_next_try() {
+    let newer = Plan { image: newer().image, ..alongside() };
+    let mut computer = Computer::with_windows();
+    stops_at_the_boot_loader(&mut computer);
+    let (end, _, log) = go(&mut computer, &newer);
+    assert_eq!(end, End::Done, "{}", log.text());
+    assert_eq!(sources(&computer), [false, true]);
+    windows_is_whole(&computer);
+
+    // Here the boot loader is our own step. By then bootc must not run again, see `Computer::system`.
+    let mut computer = Computer::with_windows();
+    let disks = computer.disks.clone();
+    computer.rule = Box::new(|cmd| {
+        let loader = cmd.args.iter().any(|a| a == "bootupctl");
+        loader.then(|| Reply::Fail("error: unexpected argument '--write-uuid'".into()))
+    });
+    assert_eq!(go(&mut computer, &newer).0, End::Failed);
+    assert_eq!((sources(&computer), &computer.disks), (vec![false], &disks));
+    windows_is_whole(&computer);
+    computer.rule = Box::new(|_| None);
+    let medium = Plan { image: newer.image.spare().unwrap(), ..alongside() };
+    let (end, _, log) = go(&mut computer, &medium);
+    assert_eq!(end, End::Done, "{}", log.text());
+    assert_eq!(sources(&computer), [false, true]);
+    windows_is_whole(&computer);
 }

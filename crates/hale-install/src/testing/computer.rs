@@ -10,6 +10,7 @@ use super::parts::{Disk, Part, Trap};
 use super::{Answers, MANIFEST, Place, Reply, bare, play};
 use crate::boot::ESP;
 use crate::cancel::Cancel;
+use crate::configure::DEPLOYMENTS;
 use crate::files::Files;
 use crate::layout::{TYPE_ESP, node, number};
 use crate::runner::{Answer, Cmd, Event, Flow, Input, RunError, Runner};
@@ -316,14 +317,17 @@ impl Computer {
 
     /// What `bootc install` leaves behind.
     fn system(&mut self, cmd: &Cmd) -> Reply {
-        let sum = "ab".repeat(32);
-        let deployment = format!("{TARGET}/ostree/deploy/default/deploy/{sum}.0");
+        let deployment = format!("{DEPLOYMENTS}/{}.0", "ab".repeat(32));
         for dir in ["etc", "var"] {
             self.files().make_dir(&format!("{deployment}/{dir}"), 0o755).unwrap();
         }
         self.place.put(&format!("{deployment}/etc/fstab"), "UUID=x /boot ext4 ro 0 2\n");
         self.files().make_dir(&format!("{TARGET}/ostree/deploy/default/var/home"), 0o755).unwrap();
         let args: Vec<&str> = cmd.args.iter().map(String::as_str).collect();
+        // The second time it empties the EFI partition, whosever it is, once it has a place there.
+        if args.contains(&"alongside") && self.files().exists(&format!("{TARGET}/boot/efi")) {
+            let _ = self.files().remove_tree("/fake/nvme0n1p1/EFI");
+        }
         let after =
             |name: &'static str| args.windows(2).filter(move |w| w[0] == name).map(|w| w[1]);
         let root = after("--root-mount-spec").next().unwrap();
@@ -384,8 +388,16 @@ impl Computer {
             "rmdir" => std::fs::remove_dir(self.files().at(last)).unwrap(),
             "bootc" => panic!("bootc needs a namespace of its own"),
             "unshare" if is_bootc(cmd) => return Some(self.system(cmd)),
+            // Only what the menu starts stays.
+            "ostree" if args.starts_with(&["admin", "cleanup"]) => {
+                let (files, stays) = (self.files(), format!("{}.0", "ab".repeat(32)));
+                for name in files.list(DEPLOYMENTS).iter().filter(|name| **name != stays) {
+                    files.remove_tree(&format!("{DEPLOYMENTS}/{name}")).unwrap();
+                }
+            }
             "unshare" if args.contains(&"bootupctl") => {
                 let esp = args[args.iter().position(|a| *a == "--").unwrap() - 1];
+                self.files().make_dir(&format!("{TARGET}/boot/efi"), 0o755).unwrap();
                 self.place.put(&format!("{TARGET}/boot/grub2/grub.cfg"), "blscfg");
                 self.boot_files(esp);
             }
