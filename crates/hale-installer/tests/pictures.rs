@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use common::*;
 use hale_installer::app::Msg;
+use hale_installer::machine::Disk;
 use hale_installer::pages::Page;
 use hale_installer::world::{Around, Line, Refusal};
 use hale_ui::{Code, Event, Lang, t};
@@ -32,6 +33,31 @@ fn full_of_disks() -> Play {
     machine.disks[2].free.clear();
     machine.disks[2].path = "/dev/nvme1n1".into();
     Play::new(machine)
+}
+
+/// Two of the same kind, and one that is half of something.
+fn like_disks() -> Play {
+    let member = Disk {
+        path: "/dev/sdc".into(),
+        model: "Seagate Barracuda ST4000DM004".into(),
+        parts: vec![part("/dev/sdc", 4_000_787_030_016, "linux_raid_member", "nas:0", "")],
+        ..archive()
+    };
+    Play::new(laptop(vec![empty_disk(), second_disk(), member]))
+}
+
+/// Two nobody can tell apart: the engine lets nobody choose one.
+fn twins() -> Play {
+    let why = hale_install::messages::disk_twin();
+    let twin = |path: &str| Disk {
+        path: path.into(),
+        model: "USB3.0 SSD".into(),
+        size: 480_103_981_056,
+        removable: true,
+        why_not: Some(t(why.tr.clone(), why.en.clone())),
+        ..Disk::default()
+    };
+    Play::new(laptop(vec![empty_disk(), twin("/dev/sda"), twin("/dev/sdb")]))
 }
 
 fn downloading() -> Line {
@@ -192,6 +218,12 @@ const STATES: &[State] = &[
     }),
     ("33-look-failed", connected, |s| {
         s.send(Msg::Machine(Err("lsblk".into()))).enter();
+    }),
+    ("34-disks-alike", like_disks, |s| {
+        s.enter().press(Code::Down).press(Code::Down);
+    }),
+    ("35-disk-twins", twins, |s| {
+        s.enter();
     }),
 ];
 

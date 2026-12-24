@@ -83,7 +83,7 @@ impl World for Play {
     }
 }
 
-fn part(path: &str, size: u64, fs: &str, label: &str, os: &str) -> Part {
+pub fn part(path: &str, size: u64, fs: &str, label: &str, os: &str) -> Part {
     Part { path: path.into(), size, fs: fs.into(), label: label.into(), os: os.into() }
 }
 
