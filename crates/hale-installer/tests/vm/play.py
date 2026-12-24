@@ -151,6 +151,14 @@ class Medium(Stage):
 
 
 PLAN = {"version": 1, "language": "en", "disk": {"path": "/dev/vda"}}
+# Everything the engine wants to know, except which disk it is.
+WHOLE = {
+    "version": 1, "language": "tr", "locale": "tr_TR.UTF-8", "timezone": "Europe/Istanbul",
+    "keyboard": {"layout": "tr", "variant": ""}, "disk": {"mode": "erase"}, "hostname": "hale", "apps": [],
+    "user": {"name": "ada", "full_name": "Ada", "password": "elma armut", "autologin": False},
+    "memo": {"mode": "later"},
+    "image": {"source": "docker://ghcr.io/hale-linux/hale:45", "target": "ghcr.io/hale-linux/hale:45"},
+}
 
 
 def fill_in_the_person(s):
@@ -267,19 +275,40 @@ def broken(args):
         check("broken: the log is on the stick", b"system failed" in stick.read_bytes())
 
 
+def the_right_disk(s):
+    """The real probe and the real check, with real disks: only the one that was shown is accepted."""
+    disks = {d["path"]: d for d in json.loads(s.vm.run("/usr/libexec/hale/hale-install probe 2>/dev/null", 240))["disks"]}
+    first, *twins = [disks[f"/dev/vd{letter}"] for letter in "abc"]
+    check("medium: the disk has its serial number", first["serial"] == "HALETEST" and first["usable"])
+    check("medium: neither of two like disks can be chosen", all(not d["usable"] and d["why_not"] for d in twins))
+
+    def answer(disk, mark):
+        plan = WHOLE | {"disk": {"mode": "erase", "path": disk["path"], "mark": mark}}
+        said = s.vm.run(f"echo '{json.dumps(plan)}' | /usr/libexec/hale/hale-install check 2>/dev/null", 240)
+        return [error["field"] for error in json.loads(said).get("errors", [])]
+
+    check("medium: the disk that was shown is accepted", answer(first, first["mark"]) == [])
+    check("medium: a wrong mark is refused", answer(first, first["mark"][::-1]) == ["disk.mark"])
+    check("medium: no mark is refused", answer(first, "") == ["disk.mark"])
+    check("medium: one of two like disks is refused", answer(twins[0], twins[0]["mark"]) == ["disk.path"])
+
+
 def medium(args):
-    """Everything is real, except that the disk is a file and nobody lets this machine download the system."""
-    disk = Path(args.out) / "work/disk.img"
-    disk.parent.mkdir(parents=True, exist_ok=True)
-    disk.unlink(missing_ok=True)
-    subprocess.run(["truncate", "-s", "64G", disk], check=True)
-    subprocess.run(["mkfs.ext4", "-q", "-L", "Belgeler", disk], check=True)
-    extra = ("-netdev", "user,id=net", "-device", "virtio-net-pci,netdev=net",
-             "-drive", f"if=none,id=disk,format=raw,file={disk},discard=unmap", "-device", "virtio-blk-pci,drive=disk,serial=HALETEST")
+    """Everything is real, except that the disks are files and nobody lets this machine download the system."""
+    work = Path(args.out) / "work"
+    work.mkdir(parents=True, exist_ok=True)
+    extra = ["-netdev", "user,id=net", "-device", "virtio-net-pci,netdev=net"]
+    for name, size, serial in (("disk", "64G", ",serial=HALETEST"), ("twin1", "40G", ""), ("twin2", "40G", "")):
+        disk = work / f"{name}.img"
+        disk.unlink(missing_ok=True)
+        subprocess.run(["truncate", "-s", size, disk], check=True)
+        extra += ["-drive", f"if=none,id={name},format=raw,file={disk},discard=unmap", "-device", f"virtio-blk-pci,drive={name}{serial}"]
+    subprocess.run(["mkfs.ext4", "-q", "-L", "Belgeler", work / "disk.img"], check=True)
     with Medium(args, "medium", append="selinux=0", extra=extra) as s:
         s.running(300)
         s.page("place")
         s.until("nmcli -t -f STATE general | grep -q ^connected", "NetworkManager is connected", 120)
+        the_right_disk(s)
         for page in ("disk", "lock", "person"):
             s.keys("ret")
             s.page(page)
