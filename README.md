@@ -103,6 +103,7 @@ Rust 1.90 or newer.
 ```
 make build                      build/hale-install and build/hale-installer
 make check                      format, lints and all tests, without root or network
+make choices                    take over the choices about Memo from ../memo-package
 make pictures                   every page in Turkish and English, both looks and four sizes: build/pictures
 make install DESTDIR=… PREFIX=/usr
 cargo test -- --ignored flathub compare data/apps.json with Flathub
@@ -126,7 +127,7 @@ restart, with an engine that only pretends; its scene `medium` does it on the re
 | `…/configure.rs`, `memo_update.rs`, `apps.rs` | settings for the first start, a newer Memo where the system has an address for one, applications from Flathub |
 | `…/messages.rs` | every sentence a person can read, in Turkish and in English |
 | `…/testing/` | a computer that exists only in memory, for the tests |
-| `data/apps.json`, `memo.json` | the applications the installer offers; Memo’s choices, a copy of `data/setup.json` in `memo-package` |
+| `data/apps.json`, `memo.json` | the applications the installer offers; Memo’s choices, a copy of `data/setup.json` in `memo-package`, which `make check` compares when it lies beside this repository |
 | `crates/hale-installer/src/app.rs`, `pages/` | the state of the screens and the way through them, one file for each page |
 | `…/plan.rs` | the answers, written down for the engine |
 | `…/app/way.rs` | which pages are needed here, and their order |
