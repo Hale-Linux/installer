@@ -20,6 +20,8 @@ const ATTEMPTS: u32 = 6;
 const QUESTIONS: u32 = 180;
 /// A download is dead when for so long nothing arrives and nothing is written.
 const STALLED: Duration = Duration::from_secs(300);
+/// How often to count what has arrived. It means to look at every process.
+const COUNT: Duration = Duration::from_secs(1);
 /// The part of this step that is the download; then comes putting the files in place and the
 /// boot loader.
 const DOWNLOAD: f64 = 0.84;
@@ -147,26 +149,33 @@ fn pull(e: &mut Engine<'_>, cmd: &Cmd, total: u64, disk: &str) -> Result<(), Run
     let mut meter = Meter::new(live.clone(), total);
     let mut stage = (Stage::Download, Instant::now());
     let mut pulse = Pulse::new(Instant::now());
+    let mut counted: Option<Instant> = None;
     e.attempt(cmd, &mut |report, event| {
         match event {
             Event::Line(line) => {
                 if let Some(missing) = missing_bytes(line) {
                     meter.begin(missing);
+                    stage = (Stage::Download, Instant::now());
                 } else if line.starts_with("Fetched layers") {
                     stage = (Stage::Deploy, Instant::now());
                 } else if line.contains("Installing bootloader") {
                     stage = (Stage::Loader, Instant::now());
                 }
             }
+            Event::Tick(_) if counted.is_some_and(|when| when.elapsed() < COUNT) => {
+                return Flow::On;
+            }
             Event::Tick(bootc) => {
-                let bytes = meter.read(bootc);
-                let disk = live.read(&counters).unwrap_or_default();
-                let dead = pulse.is_gone(Instant::now(), bytes, disk);
-                if stage.0 == Stage::Download && bytes >= total {
-                    stage = (Stage::Deploy, Instant::now());
-                }
-                if stage.0 == Stage::Download && dead {
-                    return Flow::Stop;
+                counted = Some(Instant::now());
+                let mut bytes = total;
+                if stage.0 == Stage::Download {
+                    bytes = meter.read(bootc);
+                    let disk = live.read(&counters).unwrap_or_default();
+                    if bytes >= total {
+                        stage = (Stage::Deploy, Instant::now());
+                    } else if pulse.is_gone(Instant::now(), bytes, disk) {
+                        return Flow::Stop;
+                    }
                 }
                 let (done, text) = position(stage.0, stage.1.elapsed(), bytes, total);
                 report.progress(done, bytes, total, &text);
