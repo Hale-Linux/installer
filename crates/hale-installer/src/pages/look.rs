@@ -2,13 +2,13 @@
 
 use hale_ui::prelude::*;
 
-use super::{question, quiet};
+use super::{blank, question, quiet};
 use crate::app::{Installer, Msg, Seen};
 
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
     let failed = matches!(app.seen, Seen::Failed);
-    let (title, under) = if app.is_unattended() {
+    let (asked, under) = if app.is_unattended() {
         (
             t("Hazırlanan plan bekleniyor", "Waiting for the prepared plan"),
             t(
@@ -38,8 +38,5 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
     if failed {
         line = line.right(action(t("Yeniden dene", "Try again"), Msg::Look));
     }
-    page(question(env, title, under))
-        .title(t("Hale kurulumu", "Installing Hale"))
-        .horizon(line)
-        .into()
+    blank(question(env, asked, under)).horizon(line).into()
 }

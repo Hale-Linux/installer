@@ -119,6 +119,12 @@ pub fn windows_disk() -> Disk {
     }
 }
 
+/// What the engine says at the very end.
+pub fn finished() -> Words {
+    let said = hale_install::messages::finished();
+    t(said.tr, said.en)
+}
+
 /// The stick the medium is on.
 pub fn stick() -> Disk {
     Disk {
@@ -285,7 +291,7 @@ impl Scene {
     }
 
     /// From the first page to the summary with the default answers.
-    pub fn to_summary(&mut self) -> &mut Self {
+    pub fn up_to_the_summary(&mut self) -> &mut Self {
         self.enter().enter().enter().person().enter().enter()
     }
 
@@ -296,7 +302,7 @@ impl Scene {
     }
 
     pub fn start(&mut self) -> &mut Self {
-        self.to_summary().hold(2100.0);
+        self.up_to_the_summary().hold(2100.0);
         self.stage.release(Code::Enter);
         self.stage.advance(500.0);
         self

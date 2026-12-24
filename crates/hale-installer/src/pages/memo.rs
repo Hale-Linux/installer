@@ -179,7 +179,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             ),
         ),
         row![
-            col![Node::from(list), left].gap(env.pick(20.0, 32.0)).width(FILL),
+            col![list, left].gap(env.pick(20.0, 32.0)).width(FILL),
             column(told).gap(12.0).width(env.pick(440.0, 620.0)),
         ]
         .gap(env.pick(40.0, 88.0))
@@ -276,7 +276,7 @@ fn model(app: &Installer, env: &Env) -> Node<All> {
     col![
         question(env, t("Hangi model çalışsın?", "Which model should run here?"), said),
         col![
-            Node::from(list),
+            list,
             text(&SETUP.models[state.model].text).size(16.0),
             text(detail).size(15.0).ink(Ink::Text2),
         ]

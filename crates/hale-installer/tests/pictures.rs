@@ -151,7 +151,7 @@ const STATES: &[State] = &[
         s.enter().enter().enter().person().enter().times(Code::Down, 2).enter();
     }),
     ("25-summary", with_windows, |s| {
-        s.to_summary();
+        s.up_to_the_summary();
     }),
     ("26-summary-hold", with_windows, |s| {
         s.enter()
@@ -174,10 +174,7 @@ const STATES: &[State] = &[
         s.stage.advance(4_000.0);
     }),
     ("29-done", connected, |s| {
-        s.start()
-            .line(downloading())
-            .news("finish", "done", 1.0, t("Hale kuruldu.", "Hale is installed."))
-            .ended(Some(0));
+        s.start().line(downloading()).news("finish", "done", 1.0, finished()).ended(Some(0));
     }),
     ("30-failed", connected, |s| {
         s.start().line(downloading());

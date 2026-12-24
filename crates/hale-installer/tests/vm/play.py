@@ -6,10 +6,14 @@ the folder `tests/vm` of the repository `ui`, QEMU, and an unpacked image or med
 
     make build && make install DESTDIR=out/dest PREFIX=/usr
     play.py --harness ../ui/tests/vm --tree /path/to/tree --dest out/dest --out out/vm [keys again auto broken]
+
+The scene `medium` needs the unpacked medium as the tree. There the engine and the network are the real ones
+and the disk is a file: it goes as far as the first download, which it is not allowed to make.
 """
 
 import argparse
 import json
+import stat
 import subprocess
 import sys
 import time
@@ -30,13 +34,28 @@ check.bad = 0
 class Stage:
     """A machine that starts the installer, and a counter for its pictures."""
 
+    memory = 1024
+
     def __init__(self, args, name, append="", extra=()):
-        from initramfs import Pack
         from machine import GPUS, VBE, Machine
 
         # The mode the boot menu of the medium asks for on computers with a BIOS: 16 bits per pixel.
         VBE[(1024, 768)] = 0x317
         self.out, self.name, self.count, self.last = Path(args.out), name, 0, None
+        self.shared = ()
+        pack = self.pack(args)
+        pack.module(*GPUS[args.gpu][2])
+        work = self.out / "work" / name
+        work.mkdir(parents=True, exist_ok=True)
+        initrd = pack.write(work / "initramfs.cpio")
+        size = tuple(int(v) for v in args.size.split("x"))
+        append = f"rd.live.image systemd.show_status=no {append}"
+        self.vm = Machine(pack.vmlinuz, initrd, work, gpu=args.gpu, size=size, append=append, extra=(*extra, *self.shared), memory=self.memory)
+
+    def pack(self, args):
+        """A small system from the tree, with a world that only pretends."""
+        from initramfs import Pack
+
         pack = Pack(args.tree)
         pack.base()
         pack.systemd()
@@ -48,13 +67,8 @@ class Stage:
             pack.outside(HERE / "world" / tool, f"usr/bin/{tool}")
         pack.text("plan.json", json.dumps(PLAN))
         pack.link(f"{UNIT}/multi-user.target.wants/hale-installer.service", "../hale-installer.service")
-        pack.module(*GPUS[args.gpu][2], "usb_storage", "uas", "xhci_pci", "vfat", "nls_cp437", "nls_ascii", "nls_iso8859_1")
-        work = self.out / "work" / name
-        work.mkdir(parents=True, exist_ok=True)
-        initrd = pack.write(work / "initramfs.cpio")
-        size = tuple(int(v) for v in args.size.split("x"))
-        append = f"rd.live.image systemd.show_status=no {append}"
-        self.vm = Machine(pack.vmlinuz, initrd, work, gpu=args.gpu, size=size, append=append, extra=extra)
+        pack.module("usb_storage", "uas", "xhci_pci", "vfat", "nls_cp437", "nls_ascii", "nls_iso8859_1")
+        return pack
 
     def __enter__(self):
         self.vm.shell_ready(240)
@@ -63,9 +77,9 @@ class Stage:
     def __exit__(self, *_):
         self.vm.close()
 
-    def running(self):
+    def running(self, seconds=60):
         """Whether the pages are there; what they log is worth knowing when not."""
-        self.until("systemctl is-active -q hale-installer.service && pidof hale-installer", "the installer runs")
+        self.until("journalctl -u hale-installer -o cat | grep -q ^display:", "the installer has the display", seconds)
         return self
 
     def until(self, command, what, seconds=60):
@@ -91,8 +105,43 @@ class Stage:
     def keys(self, *names):
         self.vm.press(*names)
 
+    def write(self, text):
+        """Types slowly: a machine that has to share its processor loses keys otherwise."""
+        from machine import US
+
+        for c in text:
+            self.vm.press(*(["shift", US[c.lower()]] if c.isupper() else [US[c]]), pause=0.12)
+
     def read(self, path):
-        return self.vm.run(f"cat {path}")
+        return self.vm.run(f"cat {path}; echo")
+
+
+class Medium(Stage):
+    """The medium as it is, with the programs of this repository laid over it."""
+
+    memory = 4096
+
+    def pack(self, args):
+        from initramfs import Pack
+
+        pack = Pack(args.tree)
+        pack.base(udev=False)
+        pack.whole()
+        lent = Pack(args.lend or args.tree)
+        lent.folder(args.dest)
+        for name, file in lent.files.items():
+            # What was built here, and the libraries the medium does not have yet.
+            if stat.S_ISREG(file[0]) and (Path(args.dest, name).exists() or not Path(args.tree, name).exists()):
+                pack._folders(f"extra/{name}")
+                pack.files[f"extra/{name}"] = file
+            elif stat.S_ISLNK(file[0]) and not Path(args.tree, name).exists():
+                pack.link(f"extra/{name}", file[1].decode())
+        wants = "extra/etc/systemd/system/multi-user.target.wants"
+        pack.link(f"{wants}/shell.service", "../shell.service")
+        pack.link(f"{wants}/hale-installer.service", f"/{UNIT}/hale-installer.service")
+        pack.link("extra/etc/systemd/system/display-manager.service", f"/{UNIT}/hale-installer.service")
+        self.shared = pack.share()
+        return pack
 
 
 PLAN = {"version": 1, "language": "en", "disk": {"path": "/dev/vda"}}
@@ -100,12 +149,12 @@ PLAN = {"version": 1, "language": "en", "disk": {"path": "/dev/vda"}}
 
 def fill_in_the_person(s):
     # On a Turkish keyboard: Işıl Güneş, and twice the password “mavi kapı”.
-    s.vm.write("I;il G]ne;")
+    s.write("I;il G]ne;")
     s.shot("person")
     s.keys("ret")
-    s.vm.write("mav' kapi")
+    s.write("mav' kapi")
     s.keys("ret")
-    s.vm.write("mav' kapi")
+    s.write("mav' kapi")
 
 
 def keys(args):
@@ -116,12 +165,12 @@ def keys(args):
         s.keys("ret")
         s.shot("network")
         s.keys("ret")
-        s.vm.write("yanlis bu")
+        s.write("yanlis bu")
         s.keys("ret")
         s.until("grep -q delete /run/nmcli", "a wrong password leaves no profile behind")
         s.shot("network-wrong")
         s.vm.press("ctrl", "a")
-        s.vm.write("dogru parola")
+        s.write("dogru parola")
         s.keys("ret")
         s.until("test -e /run/online", "the right password connects")
         s.shot("disk")
@@ -216,19 +265,54 @@ def broken(args):
         check("broken: the log is on the stick", b"system failed" in stick.read_bytes())
 
 
+def medium(args):
+    """Everything is real, except that the disk is a file and nobody lets this machine download the system."""
+    disk = Path(args.out) / "work/disk.img"
+    disk.parent.mkdir(parents=True, exist_ok=True)
+    disk.unlink(missing_ok=True)
+    subprocess.run(["truncate", "-s", "64G", disk], check=True)
+    subprocess.run(["mkfs.ext4", "-q", "-L", "Belgeler", disk], check=True)
+    extra = ("-netdev", "user,id=net", "-device", "virtio-net-pci,netdev=net",
+             "-drive", f"if=none,id=disk,format=raw,file={disk},discard=unmap", "-device", "virtio-blk-pci,drive=disk,serial=HALETEST")
+    with Medium(args, "medium", append="selinux=0", extra=extra) as s:
+        s.running(300)
+        s.shot("language")
+        s.until("nmcli -t -f STATE general | grep -q ^connected", "NetworkManager is connected", 120)
+        s.keys("ret")
+        time.sleep(20)
+        s.shot("disk")
+        for page in ("encryption", "person-empty"):
+            s.keys("ret")
+            s.shot(page)
+        fill_in_the_person(s)
+        for page in ("applications", "memo", "summary"):
+            s.keys("ret")
+            s.shot(page)
+        s.vm.down("ret")
+        s.until("test -s /run/hale/install.log", "the installation began")
+        s.vm.up("ret")
+        time.sleep(1.5)
+        s.shot("work")
+        s.until("grep -q failed /run/hale/install.log || ! pidof hale-install", "it ended", 400)
+        time.sleep(2)
+        s.shot("failed")
+        print(s.vm.run("tail -n 60 /run/hale/install.log; journalctl -u hale-installer -o cat --no-pager | tail -n 20", check=False))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("scenes", nargs="*", default=["keys", "again", "auto", "broken"])
     parser.add_argument("--harness", required=True)
     parser.add_argument("--tree", required=True)
     parser.add_argument("--dest", required=True)
+    parser.add_argument("--lend", help="another tree, for libraries the medium does not have")
     parser.add_argument("--out", default="out/vm")
     parser.add_argument("--gpu", default="firmware")
     parser.add_argument("--size", default="1024x768")
     args = parser.parse_args()
     sys.path.insert(0, args.harness)
     for scene in args.scenes:
-        {"keys": keys, "again": again, "auto": auto, "broken": broken}[scene](args)
+        {"keys": keys, "again": again, "auto": auto, "broken": broken, "medium": medium}[scene](args)
     sys.exit(1 if check.bad else 0)
 
 

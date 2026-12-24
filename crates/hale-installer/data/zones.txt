@@ -169,13 +169,13 @@ America/Winnipeg|Winnipeg|Kanada|Winnipeg|Canada|Manitoba
 America/Regina|Regina|Kanada|Regina|Canada|Saskatchewan
 America/Edmonton|Calgary|Kanada|Calgary|Canada|Edmonton Alberta
 America/Vancouver|Vancouver|Kanada|Vancouver|Canada|Victoria
-America/New_York|New York|ABD, Doğu|New York|USA, Eastern|Washington Boston Miami Atlanta Philadelphia Amerika United States America
-America/Chicago|Chicago|ABD, Orta|Chicago|USA, Central|Houston Dallas Austin Amerika United States America
-America/Denver|Denver|ABD, Dağ|Denver|USA, Mountain|Salt Lake City Amerika United States America
-America/Phoenix|Phoenix|ABD, Arizona|Phoenix|USA, Arizona|Amerika United States America
-America/Los_Angeles|Los Angeles|ABD, Pasifik|Los Angeles|USA, Pacific|San Francisco Seattle San Diego Las Vegas Amerika United States America
-America/Anchorage|Anchorage|ABD, Alaska|Anchorage|USA, Alaska|Amerika United States America
-Pacific/Honolulu|Honolulu|ABD, Hawaii|Honolulu|USA, Hawaii|Amerika United States America
+America/New_York|New York|ABD (Doğu)|New York|USA (Eastern)|Washington Boston Miami Atlanta Philadelphia Amerika United States America
+America/Chicago|Chicago|ABD (Orta)|Chicago|USA (Central)|Houston Dallas Austin Amerika United States America
+America/Denver|Denver|ABD (Dağ)|Denver|USA (Mountain)|Salt Lake City Amerika United States America
+America/Phoenix|Phoenix|ABD (Arizona)|Phoenix|USA (Arizona)|Amerika United States America
+America/Los_Angeles|Los Angeles|ABD (Pasifik)|Los Angeles|USA (Pacific)|San Francisco Seattle San Diego Las Vegas Amerika United States America
+America/Anchorage|Anchorage|ABD (Alaska)|Anchorage|USA (Alaska)|Amerika United States America
+Pacific/Honolulu|Honolulu|ABD (Hawaii)|Honolulu|USA (Hawaii)|Amerika United States America
 America/Mexico_City|Meksiko|Meksika|Mexico City|Mexico|Guadalajara México
 America/Tijuana|Tijuana|Meksika|Tijuana|Mexico|
 America/Cancun|Cancún|Meksika|Cancún|Mexico|

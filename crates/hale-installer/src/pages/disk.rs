@@ -191,7 +191,7 @@ fn consequences(app: &Installer, disk: &Disk, mode: Mode) -> Node<All> {
         item(t("Yanına kur", "Install next to it"))
             .detail(t(
                 format!("{} boş yere kurulur; {} olduğu gibi kalır", free.tr, others.tr),
-                format!("Goes into {} of free space; {} stays as it is", free.en, others.en),
+                format!("Goes into {} of free space and leaves {} as it is", free.en, others.en),
             ))
             .right(&free),
         item(t("Tüm diski kullan", "Use the whole disk"))

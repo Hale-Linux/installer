@@ -2,7 +2,7 @@
 
 use hale_ui::prelude::*;
 
-use super::{Page, question, quiet};
+use super::{Page, blank, question, quiet};
 use crate::app::{Installer, Msg as All};
 use crate::world::Refusal;
 
@@ -72,10 +72,7 @@ pub fn done(app: &Installer, env: &Env) -> Node<All> {
     ];
     let more = more_than_usual(&app.work.said);
     if !more.is_empty() {
-        body.push(
-            note(Tone::Plain, more, Words::default())
-                .max_width(env.pick(640.0, 760.0)),
-        );
+        body.push(note(Tone::Plain, more, Words::default()).max_width(env.pick(640.0, 760.0)));
     }
     let line = if app.end.restarting {
         horizon(RingState::Working).word(t("Yeniden başlatıyor", "Restarting"))
@@ -85,8 +82,7 @@ pub fn done(app: &Installer, env: &Env) -> Node<All> {
         )
     };
     let ring = env.pick(120.0, 200.0);
-    page(column(body).gap(env.pick(26.0, 40.0)).pad_each(0.0, env.pick(40.0, 80.0), 0.0, 0.0))
-        .title(t("Hale kurulumu", "Installing Hale"))
+    blank(column(body).gap(env.pick(26.0, 40.0)).pad_each(0.0, env.pick(40.0, 80.0), 0.0, 0.0))
         .horizon(line.ring_size(ring))
         .into()
 }
@@ -141,8 +137,7 @@ pub fn failed(app: &Installer, env: &Env) -> Node<All> {
     } else {
         t("Kaydı USB belleğe yaz", "Save the log to a USB stick")
     };
-    page(column(body).gap(env.pick(22.0, 32.0)))
-        .title(t("Hale kurulumu", "Installing Hale"))
+    blank(column(body).gap(env.pick(22.0, 32.0)))
         .horizon(
             horizon(RingState::Failed)
                 .ring_size(env.pick(48.0, 64.0))

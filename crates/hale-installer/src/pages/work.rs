@@ -3,7 +3,7 @@
 use hale_ui::lang::{bytes, percent, rate};
 use hale_ui::prelude::*;
 
-use super::Page;
+use super::{Page, blank};
 use crate::app::{Installer, Msg as All};
 use crate::pace::Pace;
 use crate::world::{Line, News};
@@ -140,8 +140,8 @@ fn tip(state: &State, env: &Env) -> Node<All> {
     } else if !env.still {
         env.again_in(TIP - fade - at + 1.0);
     }
-    let (title, words) = all[turn].clone();
-    col![text(title).size(16.0).strong(), text(words).size(16.0).ink(Ink::Text2)]
+    let (head, words) = all[turn].clone();
+    col![text(head).size(16.0).strong(), text(words).size(16.0).ink(Ink::Text2)]
         .gap(4.0)
         .max_width(env.pick(560.0, 680.0))
         .opacity(seen as f32)
@@ -172,10 +172,10 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     ]
     .gap(env.pick(26.0, 44.0));
     let ring = env.pick(200.0, 320.0);
-    let whole = page(body).title(t("Hale kurulumu", "Installing Hale")).horizon(
+    let whole = blank(body).horizon(
         horizon(RingState::Progress(part))
             .word(t("Kuruyor", "Working"))
-            .detail(t("Bilgisayarı kapatma", "Do not switch the computer off"))
+            .detail(t("Bilgisayar açık kalsın", "Keep the computer on"))
             .ring_size(ring),
     );
     let inside = stack([heading(percent(line.overall))

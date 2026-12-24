@@ -58,7 +58,7 @@ fn enter_leads_through_every_page() {
 #[test]
 fn a_short_press_starts_nothing() {
     let mut s = Scene::small(new_computer());
-    s.to_summary().shows("Enter’ı iki saniye basılı tut");
+    s.up_to_the_summary().shows("Enter’ı iki saniye basılı tut");
     s.enter().enter();
     s.hold(1500.0).shows("Tut, halka kapanınca başlar");
     s.stage.release(Code::Enter);
@@ -81,7 +81,7 @@ fn a_key_that_stays_down_does_not_count() {
 #[test]
 fn answers_stay_when_somebody_goes_back() {
     let mut s = Scene::small(new_computer());
-    s.to_summary();
+    s.up_to_the_summary();
     s.times(Code::Escape, 3).shows("Işıl Güneş").shows("isil");
     s.times(Code::Escape, 3).shows("Hangi dili konuşuyorsun?");
     s.enter().enter().enter();
@@ -95,7 +95,7 @@ fn answers_stay_when_somebody_goes_back() {
 #[test]
 fn one_answer_can_be_changed_from_the_summary() {
     let mut s = Scene::small(new_computer());
-    s.to_summary();
+    s.up_to_the_summary();
     s.click("change-memo")
         .shows("Memo ile tanış")
         .press(Code::End)
@@ -314,7 +314,7 @@ fn other_languages_bring_their_keyboard() {
         .press(Code::Escape)
         .press(Code::Escape);
     s.click("language").times(Code::Home, 1).shows("Türkçe").shows("İngilizce (Dvorak)");
-    s.to_summary().hold(2100.0);
+    s.up_to_the_summary().hold(2100.0);
     assert_eq!(s.plan()["keyboard"], serde_json::json!({ "layout": "us", "variant": "dvorak" }));
 }
 
@@ -352,8 +352,8 @@ fn progress_never_goes_back() {
     // The keys that led here do nothing any more.
     s.press(Code::Escape).enter().press(Code::Space);
     assert_eq!(page(&s), Page::Work);
-    s.news("finish", "done", 1.0, t("Hale kuruldu.", "Hale is installed.")).ended(Some(0));
-    s.shows("Hale kuruldu").enter();
+    s.news("finish", "done", 1.0, finished()).ended(Some(0));
+    s.shows("Hale kuruldu").hides("Kurulum belleğini çıkar ve").enter();
     assert_eq!(*s.world.left.lock().unwrap(), [Leave::Restart]);
 }
 
@@ -420,5 +420,5 @@ fn nobody_has_to_sit_there() {
 fn a_plan_that_never_comes_leaves_the_pages() {
     let mut s = Scene::unattended(new_computer(), "hale.auto=http://10.0.2.2/plan.json");
     s.shows("Hangi dili konuşuyorsun?");
-    s.to_summary().shows("Kurmaya hazır");
+    s.up_to_the_summary().shows("Kurmaya hazır");
 }

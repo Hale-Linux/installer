@@ -292,7 +292,11 @@ impl Installer {
     pub fn fetch_plan(&mut self, cx: &mut Cx<Msg>) {
         let Some(address) = self.auto.as_ref().map(|auto| auto.plan.clone()) else { return };
         let lost = Msg::Plan(Err("reading the plan broke off".into()));
-        self.ask(cx, lost, move |world| Msg::Plan(world.fetch(&address)));
+        self.ask(cx, lost, move |world| {
+            // The engine only takes a disk that was shown before.
+            let seen = world.probe();
+            Msg::Plan(seen.and_then(|_| world.fetch(&address)))
+        });
         self.go(Page::Look, cx);
     }
 

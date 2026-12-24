@@ -62,6 +62,22 @@ impl Page {
     }
 }
 
+/// The height of a key cap.
+const KEY: f32 = 32.0;
+
+/// What all pages begin with: the name of the program. Beside it is room for the keys, also where
+/// none are shown, so that the name does not move from page to page.
+#[must_use]
+pub fn blank(body: Node<Msg>) -> hale_ui::Page<Msg> {
+    page(body).title(t("Hale kurulumu", "Hale installer")).top(space().height(KEY))
+}
+
+/// A key and what it does.
+#[must_use]
+pub fn hint(key: &'static str, words: Words) -> Node<Msg> {
+    row![key_cap(key), text(words).size(14.0).ink(Ink::Text2)].gap(8.0).items(Align::Center)
+}
+
 /// The question of a page, with a quiet sentence below.
 #[must_use]
 pub fn question(env: &Env, title: Words, under: Words) -> Node<Msg> {
@@ -101,8 +117,7 @@ pub fn frame(
     }
     let up = env.ease(Id::new(&format!("visit {}", app.visit)), 0.0, 1.0, MOTION_SLOW);
     let body = body.fill().opacity(up).shift(0.0, (1.0 - up) * 12.0);
-    let mut whole =
-        page(body).title(t("Hale kurulumu", "Installing Hale")).horizon(line.right(action));
+    let mut whole = blank(body).horizon(line.right(action));
     for hint in hints(app) {
         whole = whole.top(hint);
     }
@@ -117,9 +132,6 @@ pub fn quiet(link: impl Into<Node<Msg>>) -> Node<Msg> {
 
 /// Which keys do what: nobody has to have a mouse.
 fn hints(app: &Installer) -> Vec<Node<Msg>> {
-    let hint = |key: &'static str, words: Words| {
-        row![key_cap(key), text(words).size(14.0).ink(Ink::Text2)].gap(8.0).items(Align::Center)
-    };
     if app.page == Page::Place {
         vec![
             hint("Tab", t("ilerle", "move on")),
@@ -144,8 +156,7 @@ pub fn leaving(env: &Env) -> Node<Msg> {
             "Nothing was written to the disk. You can start again whenever you want.",
         ),
     );
-    page(body)
-        .title(t("Hale kurulumu", "Installing Hale"))
+    blank(body)
         .horizon(
             horizon(RingState::Waiting)
                 .right(quiet(

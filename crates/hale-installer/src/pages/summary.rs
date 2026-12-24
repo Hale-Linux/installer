@@ -3,7 +3,7 @@
 use hale_ui::prelude::*;
 
 use super::disk::Mode;
-use super::{Page, question, quiet};
+use super::{Page, blank, hint, question, quiet};
 use crate::app::{Installer, Msg};
 use crate::words::{list, size};
 
@@ -39,7 +39,10 @@ fn rows(app: &Installer) -> Vec<Row> {
                 let free = size(space.size);
                 first.detail = t(
                     format!("{} boş yere kurulur, {} olduğu gibi kalır.", free.tr, there.tr),
-                    format!("Goes into {} of free space, {} stays as it is.", free.en, there.en),
+                    format!(
+                        "Goes into {} of free space and leaves the rest as it is: {}.",
+                        free.en, there.en
+                    ),
                 );
             }
             _ if there.is_empty() => {
@@ -153,13 +156,8 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
     } else {
         (RingState::Waiting, t("Enter’ı iki saniye basılı tut", "Hold Enter for two seconds"))
     };
-    page(body)
-        .title(t("Hale kurulumu", "Installing Hale"))
-        .top(
-            row![key_cap("Esc"), text(t("geri", "back")).size(14.0).ink(Ink::Text2)]
-                .gap(8.0)
-                .items(Align::Center),
-        )
+    blank(body)
+        .top(hint("Esc", t("geri", "back")))
         .horizon(
             horizon(state)
                 .word(words)

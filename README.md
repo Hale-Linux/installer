@@ -1,7 +1,11 @@
 # Hale installer
 
-Puts Hale on a disk. This repository has the engine; the screens start it and only talk to it
-through JSON, as described in `CONTRACTS.md` (repository `core`), chapter 5.
+Puts Hale on a disk. `hale-install` is the engine that does the work, `hale-installer` the screens a
+person sees. The screens start the engine and only talk to it through JSON, as described in
+`CONTRACTS.md` (repository `core`), chapter 5. Both are on the installation medium only; the installed
+system has nothing from here.
+
+## The engine
 
 ```
 hale-install probe                      what this computer has
@@ -20,16 +24,43 @@ stays with it: another disk that gets `/dev/sdb` later is shown under a name of 
 never means a disk the person did not see. `probe` can be called at any time, for example to learn
 about the network; while an installation is running it shows no disks.
 
+## The screens
+
+One question per page: language and keyboard, internet (only without a connection), disk,
+encryption, person, applications, Memo, summary. Nothing is written before the summary, and there
+only after Enter or the pointer was held for two seconds. Then the ring closes with the progress of
+the engine. Enter goes on with what is chosen, Esc goes back, Tab moves on inside a page.
+
+`hale-installer.service` shows them on the first terminal of the medium, in place of a login screen
+(`Alias=display-manager.service`, which makes the boot screen hand over its picture). Should the
+program crash, systemd ends a running installation with it and shows the first page again.
+
+The medium has to have the packages `libinput`, `libxkbcommon`, `xkeyboard-config`, `NetworkManager`
+(with `nmcli`), `curl`, `util-linux` and `tzdata`, beside those the engine asks for.
+
+### Without a person
+
+`hale.auto=PLAN` on the kernel command line installs a finished plan, where PLAN is a path or an
+address: for tests, and for many computers at once. `hale.auto.end=restart` or `poweroff` says what
+comes afterwards. A plan without `image` gets the one of the medium. Esc before the plan has arrived
+leads to the pages.
+
 ## Building
 
 Rust 1.90 or newer.
 
 ```
-make build                      build/hale-install
+make build                      build/hale-install and build/hale-installer
 make check                      format, lints and all tests, without root or network
+make pictures                   every page in both languages and four sizes: build/pictures
 make install DESTDIR=… PREFIX=/usr
 cargo test -- --ignored flathub compare data/apps.json with Flathub
 ```
+
+The kept pictures of the pages are in `crates/hale-installer/tests/pictures`; after a wanted change
+`HALE_UI_ACCEPT=1 cargo test -p hale-installer --test pictures` replaces them.
+`crates/hale-installer/tests/vm/play.py` plays the service in QEMU with keys from the first page to the
+restart, with an engine that only pretends.
 
 ## Where things are
 
@@ -45,6 +76,10 @@ cargo test -- --ignored flathub compare data/apps.json with Flathub
 | `…/messages.rs` | every sentence a person can read, in Turkish and in English |
 | `…/testing/` | a computer that exists only in memory, for the tests |
 | `data/apps.json` | the applications the installer offers |
+| `crates/hale-installer/src/app.rs`, `pages/` | the state of the screens and the way through them, one file for each page |
+| `…/plan.rs` | the answers, written down for the engine |
+| `…/world.rs`, `real/` | what is outside: the engine, NetworkManager, a USB stick |
+| `…/data/zones.txt`, `memo.json` | places with their time zone; Memo’s choices, a copy of `data/setup.json` in `memo-package` |
 
 `data/apps.json`: `download` and `installed` are the bytes of the application itself. `needs` names
 parts in `shared` that several applications use and that are loaded once; for the size of a
