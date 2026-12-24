@@ -27,6 +27,21 @@ impl Text {
     }
 }
 
+/// Words that somebody else wrote, such as the label of a disk, ready for a line on a screen: no
+/// invisible characters, some of which turn the text around them, and not endless.
+#[must_use]
+pub fn plain(text: &str, most: usize) -> String {
+    let invisible = |c: char| {
+        c.is_control()
+            || matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}'
+                | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}'
+                | '\u{fff9}'..='\u{fffb}' | '\u{e0000}'..='\u{e007f}')
+    };
+    let words = text.split_whitespace().map(|word| word.replace(invisible, ""));
+    let words: Vec<String> = words.filter(|word| !word.is_empty()).collect();
+    words.join(" ").chars().take(most).collect::<String>().trim_end().to_owned()
+}
+
 /// A size as it is printed on the box of a disk: `512 GB`, `1.5 TB`.
 #[must_use]
 pub fn size(bytes: u64, decimal_comma: bool) -> String {
@@ -60,6 +75,17 @@ mod tests {
         assert_eq!(both, Text::new("Bir. İki.", "One. Two."));
         let one = Text::default().then(&Text::new("İki.", "Two."));
         assert_eq!(one, Text::new("İki.", "Two."));
+    }
+
+    #[test]
+    fn words_of_somebody_else_stay_on_their_line() {
+        let label = "Bo\u{202e}elah\u{202c}\u{200b}\u{1b}[31m <b>\n second\tline\u{2028}end ";
+        assert_eq!(plain(label, 64), "Boelah[31m <b> second line end");
+        assert_eq!(plain("Aile fotoğrafları", 64), "Aile fotoğrafları");
+        assert_eq!(plain("写真 🙂", 64), "写真 🙂");
+        assert_eq!(plain(&"ş".repeat(400), 64), "ş".repeat(64));
+        assert_eq!(plain("one two", 4), "one");
+        assert_eq!(plain("\u{202e}", 64), "");
     }
 
     #[test]

@@ -6,6 +6,7 @@ use crate::files::Files;
 use crate::layout::TYPE_ESP;
 use crate::probe::{Disk, Part};
 use crate::runner::Cmd;
+use crate::text::plain;
 
 /// The boot loader reads this file last, after its own settings.
 pub const FILE: &str = "boot/grub2/custom.cfg";
@@ -113,8 +114,7 @@ pub fn text(others: &[Other]) -> String {
     );
     for other in others {
         // Quotes and dollars would end the title or begin a variable.
-        let title: String =
-            other.title.chars().filter(|c| !c.is_control() && !"\"'$\\`".contains(*c)).collect();
+        let title = plain(&other.title, 60).replace(['"', '\'', '$', '\\', '`'], "");
         text.push_str(&format!(
             "menuentry '{title}' {{\n    search --no-floppy --fs-uuid --set=root {}\n    chainloader {}\n}}\n",
             other.esp, other.loader
@@ -173,7 +173,7 @@ mod tests {
     #[test]
     fn the_menu_cannot_be_broken_by_a_name() {
         let text = text(&[Other {
-            title: "A'; reboot $x".into(),
+            title: "A'; \u{202e}reboot\n $x".into(),
             esp: "1234-ABCD".into(),
             loader: "/EFI/a/shimx64.efi".into(),
         }]);

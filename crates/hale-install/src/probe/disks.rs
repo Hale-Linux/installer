@@ -12,7 +12,10 @@ use crate::messages as say;
 use crate::runner::{Cmd, Runner};
 use crate::seen::{self, Shown};
 use crate::storage::{MAPPING, WORK};
-use crate::text::Text;
+use crate::text::{Text, plain};
+
+/// More than any maker or person writes, short enough for a line on a screen.
+const LONGEST: usize = 64;
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Disk {
@@ -43,6 +46,7 @@ pub struct Disk {
     pub shown: bool,
 }
 
+/// A partition, or the whole disk when a file system lies on it without any partition.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Part {
     pub path: String,
@@ -138,14 +142,17 @@ fn disk(
             free.retain(|region| region.size >= MIN_SPACE);
         }
     }
-    let mut parts: Vec<Part> = block.children.iter().map(part).collect();
+    // Without partitions a file system can lie on the disk itself. It is no less somebody's data.
+    let bare = block.children.is_empty() && !block.fs().is_empty();
+    let blocks = if bare { std::slice::from_ref(block) } else { &block.children };
+    let mut parts: Vec<Part> = blocks.iter().map(part).collect();
     if !is_live {
-        systems::find(files, runner, block, &mut parts);
+        systems::find(files, runner, block, blocks, &mut parts);
     }
     let (path, shown) = shown.name(block);
     Disk {
         path,
-        model: model(files, block),
+        model: plain(&model(files, block), LONGEST),
         size,
         removable: is_removable(block),
         usable: why_not.is_none(),
@@ -216,7 +223,7 @@ fn part(block: &Block) -> Part {
         path: block.path().to_owned(),
         size: block.size.unwrap_or(0),
         fs: block.fs().to_owned(),
-        label,
+        label: plain(&label, LONGEST),
         os: String::new(),
         uuid: text(&block.uuid),
         partuuid: text(&block.partuuid).to_lowercase(),

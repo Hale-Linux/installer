@@ -227,6 +227,26 @@ fn a_link_to_the_live_system_is_not_followed() {
     assert_eq!(disks[0].parts[1].os, "");
 }
 
+/// Without this the probe would wait for the other end of the pipe for ever.
+#[test]
+fn a_pipe_instead_of_a_file_is_not_read() {
+    let (tell, told) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let (place, mut fake) = computer("lsblk-emmc.json", STICK);
+        let mounted = place.files();
+        fake.on("mount --types ext4", move |_| {
+            mounted.make_dir("/run/hale/install/look/etc", 0o755).unwrap();
+            let (pipe, all) = (rustix::fs::FileType::Fifo, rustix::fs::Mode::RWXU);
+            let place = mounted.at("/run/hale/install/look/etc/os-release");
+            rustix::fs::mknodat(rustix::fs::CWD, place, pipe, all, 0).unwrap();
+            Reply::Text(String::new())
+        });
+        let disks = disks(&place.files(), &mut fake, Firmware::Uefi);
+        tell.send(disks[0].parts[1].os.clone()).unwrap();
+    });
+    assert_eq!(told.recv_timeout(std::time::Duration::from_secs(20)), Ok(String::new()));
+}
+
 /// One disk without partitions, as `lsblk` describes it.
 fn bare(fs: Option<&str>, label: Option<&str>) -> (Place, Fake) {
     let answer = serde_json::json!({"blockdevices": [{
@@ -239,6 +259,48 @@ fn bare(fs: Option<&str>, label: Option<&str>) -> (Place, Fake) {
     place.put("/proc/self/mountinfo", STICK);
     place.put("/sys/block/sdb/diskseq", "3\n");
     (place, fake)
+}
+
+#[test]
+fn data_without_partitions_is_no_empty_disk() {
+    let (place, mut fake) = bare(None, None);
+    assert!(disks(&place.files(), &mut fake, Firmware::Uefi)[0].parts.is_empty());
+    for (fs, label) in [
+        ("ext4", "Aile fotoğrafları"),
+        ("linux_raid_member", "nas:0"),
+        ("LVM2_member", ""),
+        ("crypto_LUKS", ""),
+        ("ntfs", "Yedek"),
+    ] {
+        let (place, mut fake) = bare(Some(fs), Some(label).filter(|l| !l.is_empty()));
+        let disks = disks(&place.files(), &mut fake, Firmware::Uefi);
+        let json = serde_json::to_value(&disks[0]).unwrap();
+        assert_eq!(
+            json["parts"],
+            serde_json::json!([{"path": "/dev/sdb", "size": 4_000_787_030_016_u64, "fs": fs,
+                                "label": label, "os": ""}])
+        );
+        assert_eq!(json["usable"], true);
+    }
+}
+
+#[test]
+fn words_from_a_disk_cannot_disturb_a_screen() {
+    let label = format!("Bo\u{202e}elah\u{1b}[31m\n{}", "A".repeat(400));
+    let (place, mut fake) = bare(Some("ext4"), Some(&label));
+    let mounted = place.files();
+    fake.on("mount --types ext4", move |_| {
+        mounted.make_dir("/run/hale/install/look/etc", 0o755).unwrap();
+        let text = "PRETTY_NAME=\"Debian \u{202e}GNU/Linux 13 (trixie)\"\n";
+        mounted.write("/run/hale/install/look/etc/os-release", text.as_bytes(), 0o644).unwrap();
+        Reply::Text(String::new())
+    });
+    let disks = disks(&place.files(), &mut fake, Firmware::Uefi);
+    assert_eq!(disks[0].model, "WDC WD40EFRX");
+    let part = &disks[0].parts[0];
+    assert_eq!(part.label.chars().count(), 64);
+    assert!(part.label.starts_with("Boelah[31m AAA"), "{}", part.label);
+    assert_eq!(part.os, "Debian GNU/Linux 13");
 }
 
 #[test]

@@ -7,12 +7,20 @@ use crate::files::Files;
 use crate::layout::TYPE_ESP;
 use crate::runner::{Cmd, Runner};
 use crate::storage::WORK;
+use crate::text::plain;
 
 const MAX_OS_RELEASE: u64 = 64 << 10;
 
-pub fn find(files: &Files, runner: &mut dyn Runner, disk: &Block, parts: &mut [Part]) {
+/// `parts` describe the `blocks`, which lie on the `disk`.
+pub fn find(
+    files: &Files,
+    runner: &mut dyn Runner,
+    disk: &Block,
+    blocks: &[Block],
+    parts: &mut [Part],
+) {
     let mut windows = false;
-    for (block, part) in disk.children.iter().zip(parts.iter_mut()) {
+    for (block, part) in blocks.iter().zip(parts.iter_mut()) {
         // Never a second mount of something that is open already.
         if block.mounts().next().is_some() {
             continue;
@@ -95,7 +103,8 @@ fn name(files: &Files, root: &str, path: &str) -> Option<String> {
     use std::io::Read;
     // A link that leads out of the partition would name the live system itself.
     let place = std::fs::canonicalize(files.at(path)).ok()?;
-    if !place.starts_with(std::fs::canonicalize(files.at(root)).ok()?) {
+    // Reading a pipe with this name would never end.
+    if !place.starts_with(std::fs::canonicalize(files.at(root)).ok()?) || !place.is_file() {
         return None;
     }
     let mut text = String::new();
@@ -107,8 +116,7 @@ fn name(files: &Files, root: &str, path: &str) -> Option<String> {
             .map(|v| v.trim().trim_matches(['"', '\'']).to_owned())
             .filter(|v| !v.is_empty())
     };
-    let name = value("PRETTY_NAME").or_else(|| value("NAME"))?;
-    let name: String = name.chars().filter(|c| !c.is_control()).take(60).collect();
+    let name = plain(&value("PRETTY_NAME").or_else(|| value("NAME"))?, 60);
     // `Fedora Linux 44 (Workstation Edition)`
     Some(name.split(" (").next().unwrap_or_default().trim().to_owned())
 }
