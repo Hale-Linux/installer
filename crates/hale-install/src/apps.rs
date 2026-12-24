@@ -22,8 +22,9 @@ const USUAL_DOWNLOAD: u64 = 300_000_000;
 const USUAL_INSTALLED: u64 = 800_000_000;
 /// An installation that says nothing for so long is stuck.
 const SILENCE: Duration = Duration::from_secs(600);
-/// How often to ask for the connection, with 5 seconds between: two minutes.
-const QUESTIONS: u32 = 24;
+/// How often to ask for a lost connection, with 5 seconds between: two minutes for all
+/// applications together.
+pub const PATIENCE: u32 = 24;
 
 #[derive(Debug, Deserialize)]
 pub struct Catalogue {
@@ -115,11 +116,13 @@ impl Catalogue {
 
 /// Installs one application after the other. `keep` writes down which are still missing, after
 /// each one, so that a power cut loses nothing. An application that fails is left for the first
-/// start; so are all others when the person wants to stop: the system itself is complete by now.
+/// start; so are all others when the person wants to stop or the connection does not come back:
+/// the system itself is complete by now.
 pub fn install(
     e: &mut Engine<'_>,
     ids: &[String],
     language: &str,
+    mut patience: u32,
     mut keep: impl FnMut(&mut Engine<'_>, &[String]) -> Done,
 ) -> Done<Vec<String>> {
     let mut missing = ids.to_vec();
@@ -136,7 +139,7 @@ pub fn install(
         }
         let name = catalogue.name(id);
         let part = Part { before, size: size.download, total };
-        match one(e, id, name, part) {
+        match one(e, id, name, part, &mut patience) {
             Ok(()) => {
                 missing.retain(|other| other != id);
                 keep(e, &missing)?;
@@ -145,6 +148,10 @@ pub fn install(
             Err(RunError::Cancelled) => break,
             Err(why) => {
                 e.log.line(&format!("{id} is left for the first start: {why}"));
+                if patience == 0 && !online(e.runner, DOOR) {
+                    e.log.line("no connection, so are the others");
+                    break;
+                }
                 e.report.say(&say::app_failed(name));
             }
         }
@@ -182,7 +189,13 @@ struct Part {
     total: u64,
 }
 
-fn one(e: &mut Engine<'_>, id: &str, name: &str, part: Part) -> Result<(), RunError> {
+fn one(
+    e: &mut Engine<'_>,
+    id: &str,
+    name: &str,
+    part: Part,
+    patience: &mut u32,
+) -> Result<(), RunError> {
     let text = say::installing(name);
     let install = flatpak().args(["install", "--system", "--assumeyes", "flathub", id]);
     let mut tries = 0;
@@ -204,26 +217,30 @@ fn one(e: &mut Engine<'_>, id: &str, name: &str, part: Part) -> Result<(), RunEr
         });
         match result {
             Ok(_) => return Ok(()),
-            Err(RunError::Failed(_)) if tries == 1 && !online(e.runner, DOOR) => {
-                wait_for_connection(e)?;
+            Err(why @ RunError::Failed(_)) if tries == 1 && !online(e.runner, DOOR) => {
+                if !wait_for_connection(e, patience)? {
+                    return Err(why);
+                }
             }
             Err(why) => return Err(why),
         }
     }
 }
 
-fn wait_for_connection(e: &mut Engine<'_>) -> Result<(), RunError> {
-    for _ in 0..QUESTIONS {
+/// Whether the connection has come back.
+fn wait_for_connection(e: &mut Engine<'_>, patience: &mut u32) -> Result<bool, RunError> {
+    while *patience > 0 {
+        *patience -= 1;
         e.report.say(&say::offline());
+        e.try_run(&Cmd::act("sleep").arg("5").long());
         if e.cancel.is_set() {
             return Err(RunError::Cancelled);
         }
         if online(e.runner, DOOR) {
-            break;
+            return Ok(true);
         }
-        e.try_run(&Cmd::act("sleep").arg("5").long());
     }
-    Ok(())
+    Ok(false)
 }
 
 /// What flatpak prints without a terminal: first a table of what it will load, then lines such as

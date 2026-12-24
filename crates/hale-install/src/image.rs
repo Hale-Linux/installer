@@ -1,6 +1,7 @@
 //! The system image in the registry: its address, its size, and what went wrong with it.
 
 use std::collections::BTreeSet;
+use std::net::Ipv4Addr;
 
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -75,6 +76,13 @@ impl Reference {
         let scheme = if insecure { "http" } else { "https" };
         format!("{scheme}://{}/v2/", self.host)
     }
+
+    /// The registry runs on this computer: the medium brings the system along.
+    #[must_use]
+    pub fn is_here(&self) -> bool {
+        let name = self.host.split(':').next().unwrap_or_default();
+        name == "localhost" || name.parse::<Ipv4Addr>().is_ok_and(|ip| ip.is_loopback())
+    }
 }
 
 /// What will be installed, looked up before anything is written.
@@ -85,6 +93,8 @@ pub struct Found {
     /// Bytes to download.
     pub size: u64,
     pub door: String,
+    /// It is on the medium, nothing has to come over a network.
+    pub here: bool,
 }
 
 #[derive(Deserialize)]
@@ -153,7 +163,7 @@ pub fn find(e: &mut Engine<'_>, image: &Image) -> Done<Found> {
     }
     let source = address.pinned(&digest);
     e.log.line(&format!("image: {source}, {size} bytes in {} layers", seen.len()));
-    Ok(Found { source, size, door })
+    Ok(Found { source, size, door, here: address.is_here() })
 }
 
 fn parse(e: &mut Engine<'_>, text: &str) -> Done<Manifest> {
@@ -277,6 +287,14 @@ mod tests {
         assert_eq!(local.door(true), "http://10.0.2.2:5000/v2/");
         let both = Reference::parse(&format!("docker://ghcr.io/a/b:1@{digest}")).unwrap();
         assert_eq!(both.digest.as_deref(), Some(digest.as_str()));
+    }
+
+    #[test]
+    fn knows_the_registry_of_the_medium() {
+        let here =
+            |a: &str| Reference::parse(&format!("docker://{a}/hale/hale:45")).unwrap().is_here();
+        assert!(here("127.0.0.1:5000") && here("localhost") && here("localhost:5000"));
+        assert!(!here("ghcr.io") && !here("10.0.2.2:5000") && !here("127.example.org"));
     }
 
     #[test]

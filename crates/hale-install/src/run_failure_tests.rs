@@ -233,6 +233,35 @@ fn a_lost_connection_is_waited_for() {
     assert!(lines.iter().any(|l| l["text"]["tr"] == offline.as_str()));
 }
 
+/// The large medium hands out the image itself, so a computer without any network is no accident.
+#[test]
+fn a_medium_with_the_system_needs_no_network() {
+    let mut plan = erase();
+    plan.image.source = "docker://127.0.0.1:5000/hale-linux/hale:45".into();
+    plan.image.insecure = true;
+    plan.apps.push("org.kde.krita".into());
+    for (route, waits) in [(false, 0), (true, crate::apps::PATIENCE as usize)] {
+        let mut computer = Computer::new();
+        if route {
+            let table = "Iface\tDestination\tGateway\nwlan0\t00000000\t0101A8C0\n";
+            let files = computer.place.files();
+            files.make_dir("/proc/net", 0o755).unwrap();
+            files.write("/proc/net/route", table.as_bytes(), 0o644).unwrap();
+        }
+        computer.rule = Box::new(|cmd| {
+            let to_flathub = cmd.program == "flatpak" && cmd.args[0] == "install";
+            (to_flathub || cmd.program == "curl").then(|| Reply::Fail("error: no network".into()))
+        });
+        let (end, lines, _) = go(&mut computer, &plan);
+        assert_eq!(end, End::Done);
+        let sleeps = commands(&computer).iter().filter(|c| c.starts_with("sleep")).count();
+        assert_eq!(sleeps, waits);
+        let expected = say::finished().then(&say::apps_missing(&["Firefox", "Krita"]));
+        assert_eq!(lines.last().unwrap()["text"]["tr"], expected.tr.as_str());
+        assert_eq!(firstboot(&computer)["apps"], json!(["org.mozilla.firefox", "org.kde.krita"]));
+    }
+}
+
 #[test]
 fn a_full_disk_does_not_try_again() {
     let mut computer = Computer::new();

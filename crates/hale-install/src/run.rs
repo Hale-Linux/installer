@@ -7,7 +7,7 @@ use crate::image;
 use crate::layout::{self, Layout, TYPE_ESP, Table, number};
 use crate::messages as say;
 use crate::plan::{Mode, Plan};
-use crate::probe::{Block, Disk, Firmware, Machine, scan, table_command};
+use crate::probe::{Block, Disk, Firmware, Machine, has_route, scan, table_command};
 use crate::report::{Shares, Step};
 use crate::runner::Cmd;
 use crate::storage::{self, TARGET, WORK};
@@ -174,7 +174,9 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     e.report.done(&say::configured());
 
     e.report.start(Step::Apps, &say::apps_prepare());
-    let missing = apps::install(e, &plan.apps, &plan.language, |e, missing| {
+    // A medium that brings the system along is for computers without a network.
+    let patience = if found.here && !has_route(&e.live) { 0 } else { apps::PATIENCE };
+    let missing = apps::install(e, &plan.apps, &plan.language, patience, |e, missing| {
         configure::write_firstboot(e, plan, &deployment, &password_hash, missing)
     })?;
     let apps = if missing.is_empty() { say::apps_done() } else { say::apps_later() };

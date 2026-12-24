@@ -12,7 +12,7 @@ use serde::Serialize;
 pub use blocks::Block;
 pub use disks::{Disk, Part, Use, disks, scan, table_command, uses};
 pub use hardware::Gpu;
-pub use network::{Network, online};
+pub use network::{Network, has_route, online};
 
 use crate::files::Files;
 use crate::runner::Runner;

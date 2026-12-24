@@ -39,7 +39,8 @@ pub fn look(files: &Files, runner: &mut dyn Runner) -> Network {
     Network { online: has_route(files) && online(runner, REGISTRY), wired, wifi }
 }
 
-fn has_route(files: &Files) -> bool {
+/// There is a way out of this computer, wherever it leads.
+pub fn has_route(files: &Files) -> bool {
     let v4 = files.read("/proc/net/route").unwrap_or_default();
     let v6 = files.read("/proc/net/ipv6_route").unwrap_or_default();
     // Fields: interface, destination, gateway, flags. The default route goes to 0.

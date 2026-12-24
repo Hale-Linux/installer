@@ -108,12 +108,20 @@ fn sizes_in_the_table() {
 
 /// Runs the installation of these applications; gives back what is missing and what was kept.
 fn go(fake: &mut Fake, apps: &[&str]) -> (Vec<String>, Vec<Vec<String>>, String) {
+    go_waiting(fake, apps, PATIENCE)
+}
+
+fn go_waiting(
+    fake: &mut Fake,
+    apps: &[&str],
+    patience: u32,
+) -> (Vec<String>, Vec<Vec<String>>, String) {
     let place = Place::new();
     place.files().make_dir(WORK, 0o755).unwrap();
     let cancel = fake.cancel.clone();
     let (mut e, _, log) = engine(&place, fake, cancel);
     let mut kept = Vec::new();
-    let missing = install(&mut e, &ids(apps), "tr", |_, missing| {
+    let missing = install(&mut e, &ids(apps), "tr", patience, |_, missing| {
         kept.push(missing.to_vec());
         Ok(())
     });
@@ -150,6 +158,38 @@ fn a_lost_connection_is_tried_once_more() {
     let seen = fake.seen.borrow();
     assert_eq!(seen.iter().filter(|c| c.starts_with("flatpak install")).count(), 2);
     assert!(seen.contains(&"sleep 5".to_owned()));
+}
+
+#[test]
+fn nobody_waits_for_every_application_again() {
+    let offline = || {
+        let mut fake = Fake::default();
+        fake.on("flatpak install", |_| Reply::Fail("error: Could not resolve host".into()));
+        fake.on("curl", |_| Reply::Fail(String::new()));
+        fake
+    };
+    let apps = ["org.a.A", "org.b.B", "org.c.C", "org.d.D"];
+    for patience in [PATIENCE, 0] {
+        let mut fake = offline();
+        let (missing, kept, _) = go_waiting(&mut fake, &apps, patience);
+        assert_eq!(missing, ids(&apps));
+        assert!(kept.is_empty(), "{kept:?}");
+        let seen = fake.seen.borrow();
+        let count = |start: &str| seen.iter().filter(|c| c.starts_with(start)).count();
+        assert_eq!(count("flatpak install"), 1);
+        assert_eq!(count("sleep"), patience as usize);
+    }
+}
+
+#[test]
+fn an_application_that_fails_alone_does_not_stop_the_others() {
+    let mut fake = Fake::default();
+    fake.on("flatpak install --system --assumeyes flathub org.a.A", |_| {
+        Reply::Fail("error: Nothing matches org.a.A".into())
+    });
+    fake.on("curl", |_| Reply::Text(String::new()));
+    let (missing, ..) = go_waiting(&mut fake, &["org.a.A", "org.b.B"], 0);
+    assert_eq!(missing, ids(&["org.a.A"]));
 }
 
 #[test]
