@@ -13,8 +13,8 @@ use crate::world::Newest;
 pub const HOLD: f32 = 2000.0;
 
 struct Row {
-    /// Where it can be changed.
-    page: Option<Page>,
+    /// What leads to something else: its name, its words and what it does.
+    link: Option<(&'static str, Words, Msg)>,
     label: Words,
     value: Words,
     detail: Words,
@@ -23,7 +23,7 @@ struct Row {
 
 fn rows(app: &Installer) -> Vec<Row> {
     let row = |page, label, value, detail| Row {
-        page: Some(page),
+        link: Some((id_of(page), t("Değiştir", "Change"), Msg::Change(page))),
         label,
         value,
         detail,
@@ -145,7 +145,7 @@ fn system(app: &Installer) -> Row {
         )
     } else {
         match &app.newer {
-            Newer::Answered(Newest::Newer { bytes, .. }) => {
+            Newer::Answered(Newest::Newer { bytes, .. }) if !app.medium => {
                 let down = size(*bytes);
                 (
                     t("İnternetteki daha yeni sürüm", "The newer version from the internet"),
@@ -177,7 +177,16 @@ fn system(app: &Installer) -> Row {
             ),
         }
     };
-    Row { page: None, label: t("Sistem", "System"), value, detail, ink: Ink::Text2 }
+    // Both are at hand. On a slow line the newer one takes hours, and it comes as an update anyway.
+    let link = matches!(app.newer, Newer::Answered(Newest::Newer { .. })).then(|| {
+        let other = if app.medium {
+            t("Yeni sürümü indir", "Download the newer one")
+        } else {
+            t("Kurulum belleğindekini kur", "Use the one on this stick")
+        };
+        ("system", other, Msg::Medium(!app.medium))
+    });
+    Row { link, label: t("Sistem", "System"), value, detail, ink: Ink::Text2 }
 }
 
 #[must_use]
@@ -193,9 +202,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<Msg> {
         if !r.detail.is_empty() {
             words.push(text(r.detail).size(env.pick(14.0, 15.0)).ink(r.ink).into());
         }
-        let change = r.page.map(|page| {
-            Node::from(link(t("Değiştir", "Change"), Msg::Change(page)).id(id_of(page)).size(15.0))
-        });
+        let change = r.link.map(|(id, words, msg)| Node::from(link(words, msg).id(id).size(15.0)));
         lines.push(
             row![
                 text(r.label).size(15.0).ink(Ink::Text2).width(label),

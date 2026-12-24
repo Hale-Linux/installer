@@ -248,6 +248,9 @@ const STATES: &[State] = &[
         s.to(Page::Memo).times(Code::Down, 2).enter();
         s.press(Code::Down).enter();
     }),
+    ("25-summary-medium", newer, |s| {
+        s.up_to_the_summary().click("system");
+    }),
     ("26-summary-hold", with_windows, |s| {
         s.to(Page::Disk).press(Code::Tab).press(Code::Down).up_to_the_summary().hold(900.0);
     }),

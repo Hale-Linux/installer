@@ -1,5 +1,6 @@
 //! The state of the installer and the way through its pages.
 
+mod newer;
 mod way;
 
 use std::sync::Arc;
@@ -17,6 +18,8 @@ use crate::pages::{
 use crate::plan;
 use crate::splash::Splash;
 use crate::world::{Avatar, Image, Leave, Newest, World};
+
+pub use newer::Newer;
 
 /// Everything that can happen.
 #[derive(Clone)]
@@ -41,9 +44,11 @@ pub enum Msg {
     Machine(Result<Arc<Machine>, String>),
     /// Whether the internet has a newer system than the medium.
     Newest(Newest),
+    /// Take the one of the medium all the same, or the newer one after all.
+    Medium(bool),
     Sign(signin::Msg),
-    /// The plan of an installation nobody watches, and its language.
-    Plan(Result<(Secret, Lang), String>),
+    /// The plan of an installation nobody watches, its language, and whether there is a newer system.
+    Plan(Result<(Secret, Lang, Newest), String>),
     Place(place::Msg),
     Net(network::Msg),
     Disk(disk::Msg),
@@ -69,18 +74,6 @@ pub enum Seen {
     Failed,
 }
 
-/// A medium that carries the system asks whether the internet has a newer one.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Newer {
-    /// Nobody asked yet, or there was no internet.
-    Unasked,
-    Asking,
-    Answered(Newest),
-}
-
-/// How often to ask when nobody can tell: the network may only just have come up.
-const QUESTIONS: u8 = 3;
-
 pub struct Installer {
     pub world: Arc<dyn World>,
     /// Where the checks look for names that are taken.
@@ -90,6 +83,8 @@ pub struct Installer {
     /// What the medium installs by itself.
     pub image: Image,
     pub newer: Newer,
+    /// That one is wanted although there is a newer one: somebody said so, or the newer one failed.
+    pub medium: bool,
     pub place: place::State,
     pub net: network::State,
     pub disk: disk::State,
@@ -127,6 +122,7 @@ impl Installer {
         Self {
             image: world.image(),
             newer: Newer::Unasked,
+            medium: false,
             world,
             files,
             page: Page::Place,
@@ -191,31 +187,10 @@ impl Installer {
         self.machine()?.disks.get(self.disk.at)
     }
 
-    /// The system that is installed: the one of the medium, unless there is a newer one.
-    #[must_use]
-    pub fn chosen_image(&self) -> &Image {
-        match &self.newer {
-            Newer::Answered(Newest::Newer { image, .. }) => image,
-            _ => &self.image,
-        }
-    }
-
     /// Whether the person can sign in to the chosen subscription right now, with a second device.
     #[must_use]
     pub fn signs_in_here(&self) -> bool {
         self.net.is_online() && self.memo.service().is_some_and(|s| self.sign.is_possible(s))
-    }
-
-    /// Asks for a newer system as soon as there is internet; nobody waits for the answer.
-    fn seek_newer(&mut self, cx: &Cx<Msg>) {
-        let open = matches!(self.newer, Newer::Unasked | Newer::Answered(Newest::Unknown));
-        if !open || !self.image.is_here() || !self.net.is_online() || self.asked == QUESTIONS {
-            return;
-        }
-        self.asked += 1;
-        self.newer = Newer::Asking;
-        let image = self.image.clone();
-        self.ask(cx, Msg::Newest(Newest::Unknown), move |world| Msg::Newest(world.newest(&image)));
     }
 
     fn look(&mut self, cx: &mut Cx<Msg>) {
@@ -290,30 +265,32 @@ impl Installer {
     pub fn fetch_plan(&mut self, cx: &mut Cx<Msg>) {
         let Some(address) = self.auto.as_ref().map(|auto| auto.plan.clone()) else { return };
         let lost = Msg::Plan(Err("reading the plan broke off".into()));
+        let medium = self.medium;
         self.ask(cx, lost, move |world| {
             // The engine only takes a disk that was shown before.
             Msg::Plan(world.probe().and_then(|machine| {
-                let plan = world.fetch(&address)?;
-                let mut image = world.image();
-                if image.is_here()
-                    && machine.network.online
-                    && let Newest::Newer { image: newer, .. } = world.newest(&image)
-                {
-                    image = newer;
-                }
-                auto::complete(&plan, &image, &machine)
+                let (plan, image) = (world.fetch(&address)?, world.image());
+                let ask = image.is_here() && machine.network.online && !medium;
+                let newest = if ask { world.newest(&image) } else { Newest::Unknown };
+                let wanted = match &newest {
+                    Newest::Newer { image, .. } => image,
+                    _ => &image,
+                };
+                let (plan, lang) = auto::complete(&plan, wanted, &machine)?;
+                Ok((plan, lang, newest))
             }))
         });
         self.go(Page::Look, cx);
     }
 
     /// It is there, or the pages have to ask after all.
-    fn take_plan(&mut self, plan: Result<(Secret, Lang), String>, cx: &mut Cx<Msg>) {
+    fn take_plan(&mut self, plan: Result<(Secret, Lang, Newest), String>, cx: &mut Cx<Msg>) {
         if !self.is_unattended() {
             return;
         }
         match plan {
-            Ok((plan, lang)) => {
+            Ok((plan, lang, newest)) => {
+                self.newer = Newer::Answered(newest);
                 cx.set_lang(lang);
                 self.start_work(plan, cx);
             }
@@ -389,6 +366,10 @@ impl App for Installer {
             Msg::Next => self.next(cx),
             Msg::Back => self.back(cx),
             Msg::Newest(answer) => self.newer = Newer::Answered(answer),
+            Msg::Medium(wanted) => {
+                self.medium = wanted;
+                cx.unfocus();
+            }
             Msg::Change(page) => {
                 self.changing |= self.page == Page::Summary;
                 self.go(page, cx);
@@ -435,6 +416,9 @@ impl App for Installer {
                     self.world.spawn(Box::new(move || world.skip()));
                 }
                 if let Some(page) = self.work.update(msg, cx) {
+                    if page == Page::Failed {
+                        self.try_the_medium_next();
+                    }
                     self.go(page, cx);
                     if page == Page::Done
                         && self.auto.as_ref().is_some_and(|auto| auto.end != End::Stay)

@@ -27,7 +27,16 @@ right signature is refused before anything is written.
 A medium that carries the system asks the registry for a newer one (`newest`, at most 20 seconds, beside
 the pages). A newer one goes into the plan as `image.source`, fixed to its digest, and the one on the
 medium as `image.spare`: when the first cannot be had, or its signature is refused, the spare is
-installed without an error. The summary says which one it is.
+installed without an error. The summary says which one it is, and there the person can take the one of the
+medium (on a slow line) or the newer one after all.
+
+A medium is used for years, and the system it installs is always the newest one, so the program that
+installs is older than what it installs. When that fails at any point, also after the system was unpacked,
+the next try takes the one of the medium, with or without a person; what the failed one left on the disk is
+cleared away. A program of the new system that does not end is ended after half an hour. A system in which
+nobody could log in, because it has no `hale-firstboot` or uses the chosen name itself, is refused.
+Flathub's address and key are taken from the new system; the copy in `data/` is for a system without them,
+and its key ends on 14 June 2027.
 
 The Memo of the system is the one that gets installed: a new one comes with a new image, and the engine
 installs the newest image when there is internet. Only a system that was built with an address and a key of
@@ -130,7 +139,7 @@ restart, with an engine that only pretends; its scene `medium` does it on the re
 | `data/apps.json`, `memo.json` | the applications the installer offers; Memo’s choices, a copy of `data/setup.json` in `memo-package`, which `make check` compares when it lies beside this repository |
 | `crates/hale-installer/src/app.rs`, `pages/` | the state of the screens and the way through them, one file for each page |
 | `…/plan.rs` | the answers, written down for the engine |
-| `…/app/way.rs` | which pages are needed here, and their order |
+| `…/app/way.rs`, `newer.rs` | which pages are needed here, and their order; the newer system or the one of the medium |
 | `…/pages/stage.rs`, `tour.rs` | the sky and the ring behind every page; the cards beside the progress |
 | `…/tongues.rs`, `data/lang/` | the other languages |
 | `…/world.rs`, `real/` | what is outside: the engine, NetworkManager, the sign-in of Memo, a USB stick |

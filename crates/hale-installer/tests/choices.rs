@@ -5,7 +5,7 @@ mod common;
 use common::*;
 use hale_installer::app::Msg;
 use hale_installer::pages::Page;
-use hale_installer::world::{Door, Newest, SignInNews};
+use hale_installer::world::{Door, Line, Newest, SignInNews};
 use hale_ui::{Code, Words, t};
 use serde_json::json;
 
@@ -225,14 +225,17 @@ fn the_newer_system_is_taken_and_named() {
     );
 }
 
+/// Starts the installation, and it is the system of the medium.
+#[track_caller]
+fn from_the_medium(s: &mut Scene) {
+    s.hold(2100.0);
+    let image = s.plan()["image"].clone();
+    assert_eq!(image["source"], "docker://127.0.0.1:5000/hale-linux/hale:45");
+    assert!(image.get("spare").is_none());
+}
+
 #[test]
 fn otherwise_the_medium_is_taken_and_named() {
-    let from_the_medium = |s: &mut Scene| {
-        s.hold(2100.0);
-        let image = s.plan()["image"].clone();
-        assert_eq!(image["source"], "docker://127.0.0.1:5000/hale-linux/hale:45");
-        assert!(image.get("spare").is_none());
-    };
     let world = new_computer().with_image();
     *world.newest.lock().unwrap() = Newest::Same;
     let mut s = Scene::small(world);
@@ -259,9 +262,66 @@ fn otherwise_the_medium_is_taken_and_named() {
 }
 
 #[test]
+fn on_a_slow_line_the_medium_can_be_taken() {
+    let mut s = Scene::small(new_computer().with_newer());
+    s.up_to_the_summary().shows("İnternetteki daha yeni sürüm");
+    s.click("system")
+        .shows("Kurulum belleğindeki sürüm")
+        .shows("ilk güncellemeyle gelir")
+        .hides("GB iner;");
+    // And back, and it stays while something else is changed.
+    s.click("system").shows("İnternetteki daha yeni sürüm").click("system");
+    s.click("change-person").enter().shows("Kurulum belleğindeki sürüm");
+    from_the_medium(&mut s);
+    // Without a choice there is none to make.
+    let mut s = Scene::small(new_computer().with_image());
+    s.up_to_the_summary().hides("Yeni sürümü indir").hides("Kurulum belleğindekini kur");
+}
+
+/// Whatever the newer system failed at, it would fail at it again.
+#[test]
+fn after_a_failure_the_next_try_takes_the_medium() {
+    let mut s = Scene::small(new_computer().with_newer());
+    s.start().news("system", "failed", 0.6, t("Sistem kurulamadı.", "")).ended(Some(1));
+    s.shows("Sistem kurulamadı.").click("action");
+    s.shows("Kurulum belleğindeki sürüm").shows("ilk güncellemeyle gelir");
+    from_the_medium(&mut s);
+    s.stage.release(Code::Enter);
+    // Whoever knows that it was the disk can still have the newer one.
+    s.ended(None)
+        .click("action")
+        .click("system")
+        .shows("İnternetteki daha yeni sürüm")
+        .hold(2100.0);
+    assert_eq!(s.plan()["image"]["spare"]["insecure"], true);
+}
+
+/// It was the medium that failed. The cable was plugged in only then.
+#[test]
+fn after_a_failure_of_the_medium_the_newer_one_is_still_wanted() {
+    let mut s = Scene::small(new_computer().with_newer().offline());
+    s.to(Page::Network).click("without").start().ended(Some(1));
+    s.world.machine.lock().unwrap().as_mut().unwrap().network.online = true;
+    s.click("action").shows("İnternetteki daha yeni sürüm");
+}
+
+#[test]
 fn an_installation_nobody_watches_takes_the_newer_one_too() {
     let play = new_computer().with_newer();
     *play.plan.lock().unwrap() = Ok(r#"{"version":1,"disk":{"path":"/dev/vda"}}"#.into());
-    let s = Scene::unattended(play, "hale.auto=/run/plan.json");
+    let mut s = Scene::unattended(play, "hale.auto=/run/plan.json");
     assert_eq!(s.plan()["image"]["spare"]["insecure"], true);
+    s.line(Line {
+        step: "system".into(),
+        state: "progress".into(),
+        bytes: 1,
+        total: 5,
+        text: t("Sistem indiriliyor", "Downloading the system"),
+        ..Line::default()
+    });
+    s.shows("Sistem indiriliyor");
+    // The next try takes the medium here as well.
+    s.ended(Some(1)).enter().shows("Bilgisayar açık kalsın");
+    assert_eq!(s.world.plans.lock().unwrap().len(), 2);
+    from_the_medium(&mut s);
 }
