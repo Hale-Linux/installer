@@ -116,6 +116,10 @@ fn whole_disk_from_start_to_end() {
         "unshare --mount --propagation private hale-install in-target {deployment} - -- setfiles -F \
          /etc/selinux/targeted/contexts/files/file_contexts /boot /etc/hale /etc/fstab /var/home"
     );
+    let menu = format!(
+        "unshare --mount --propagation private hale-install in-target {deployment} - -- \
+         /usr/libexec/hale/hale-boot-menu prepare /boot/grub2 tr_TR.UTF-8"
+    );
     let flatpak = |rest: &str| format!("flatpak {rest}");
     let expected = [
         "wipefs --all --force /dev/nvme0n1".into(),
@@ -135,7 +139,7 @@ fn whole_disk_from_start_to_end() {
             "{BOOTC} to-filesystem --source-imgref docker://ghcr.io/hale-linux/hale@{digest} \
              --target-imgref ghcr.io/hale-linux/hale:45 --root-mount-spec UUID={} \
              --boot-mount-spec UUID={} --karg rootflags=compress=zstd:1,noatime --karg quiet \
-             --karg splash --generic-image --skip-finalize {target}",
+             --karg splash --karg rd.locale.LANG=tr_TR.UTF-8 --generic-image --skip-finalize {target}",
             id(7),
             id(6)
         ),
@@ -145,6 +149,7 @@ fn whole_disk_from_start_to_end() {
         format!("btrfs subvolume create {target}/ostree/deploy/default/var/home"),
         format!("chmod 0755 {target}/ostree/deploy/default/var/home"),
         r"efibootmgr --create --disk /dev/nvme0n1 --part 2 --label Hale --loader '\EFI\fedora\shimx64.efi'".into(),
+        menu,
         label.clone(),
         format!("sync --file-system {target}"),
         flatpak("remote-add --system --if-not-exists flathub /run/hale/install/flathub.flatpakrepo"),
@@ -345,6 +350,8 @@ fn an_old_computer_without_uefi() {
     assert!(!commands.iter().any(|c| c.starts_with("efibootmgr")));
     let bootc = &commands[position(&commands, BOOTC)];
     assert!(bootc.contains(" --generic-image "));
+    // Without it there is no picture before the driver, and no question for the disk password.
+    assert!(bootc.contains(" --karg vga=0x317 "));
     assert!(commands.contains(&"sfdisk --lock=yes --activate /dev/nvme0n1 1".to_owned()));
 }
 

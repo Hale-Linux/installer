@@ -74,16 +74,16 @@ fn break_at(
 fn every_command_may_fail() {
     for plan in [erase(), encrypted()] {
         let survived = break_everywhere(Computer::new, &plan, Trap::Fail);
-        // Only what is nice to have: waiting for udev, the entry in the firmware, labels, the
-        // applications, and telling the disk what is free.
-        assert_eq!(survived, 9);
+        // Only what is nice to have: waiting for udev, the entry in the firmware, the look of the
+        // boot menu, labels, the applications, and telling the disk what is free.
+        assert_eq!(survived, 10);
     }
 }
 
 #[test]
 fn every_command_may_fail_next_to_windows() {
     let survived = break_everywhere(Computer::with_windows, &alongside(), Trap::Fail);
-    assert_eq!(survived, 7);
+    assert_eq!(survived, 8);
 }
 
 #[test]

@@ -50,6 +50,8 @@ pub fn enter(args: &[String]) -> String {
         .env_clear()
         .env("PATH", PATH)
         .env("LC_ALL", "C.UTF-8")
+        // Memory of the live system: nothing of it stays on the new disk.
+        .env("TMPDIR", "/run")
         .exec();
     format!("{program}: {error}")
 }

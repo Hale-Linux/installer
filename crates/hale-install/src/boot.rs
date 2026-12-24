@@ -7,7 +7,7 @@ use crate::files::Files;
 use crate::layout::number;
 use crate::messages as say;
 use crate::plan::{Keyboard, Plan};
-use crate::probe::{Block, Firmware, scan};
+use crate::probe::{Block, Firmware, firmware, scan};
 use crate::runner::Cmd;
 use crate::storage::{Devices, MAPPING, ROOT_OPTIONS, TARGET, WORK};
 use crate::target;
@@ -32,6 +32,13 @@ const NOT_LATIN: &str = "af am ara bd bg bt by cyrillic eg et ge gr il in iq ir 
 #[must_use]
 pub fn kernel_args(plan: &Plan, devices: &Devices, live: &Files) -> Vec<String> {
     let mut args = vec![format!("rootflags={ROOT_OPTIONS}"), "quiet".into(), "splash".into()];
+    // The start screen speaks before the settings of the system can be read.
+    args.push(format!("rd.locale.LANG={}", plan.locale));
+    if firmware(live) == Firmware::Bios {
+        // There the kernel begins with text and stays with it until the real driver comes, so the
+        // start screen could not even ask for the password of the disk. 1024x768 with 16 bits.
+        args.push("vga=0x317".into());
+    }
     if let Some(luks) = &devices.luks_uuid {
         args.push(format!("rd.luks.name={luks}={MAPPING}"));
         // systemd waits for the root without a limit, but not for the partition around it, and it
@@ -183,6 +190,17 @@ pub fn take_back(e: &mut Engine<'_>, before: &Before) -> bool {
         !e.files.exists(&fallback) || e.files.remove_tree(&fallback).is_ok()
     };
     close_esp(e).is_ok() && gone && whole
+}
+
+/// Gives the menu of the boot loader its look, its language and names for the versions of the
+/// system. The first good start does the same, so without it only the first menu looks plain.
+pub fn prepare_menu(e: &mut Engine<'_>, deployment: &str, locale: &str) {
+    const PROGRAM: &str = "/usr/libexec/hale/hale-boot-menu";
+    // It needs `grub2-editenv` and `ostree`: those of the new system.
+    let prepare = target::command(deployment, None);
+    if !e.try_run(&prepare.args([PROGRAM, "prepare", "/boot/grub2", locale])) {
+        e.log.line("the first start has to prepare the boot menu itself");
+    }
 }
 
 /// Looks whether everything is there that the computer needs to start.

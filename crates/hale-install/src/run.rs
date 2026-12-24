@@ -171,6 +171,7 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
     if uefi {
         boot::add_to_list(e, &devices, mode == Some(Mode::Alongside))?;
     }
+    boot::prepare_menu(e, &deployment, &plan.locale);
     configure::label(e, &deployment);
     e.run(&Cmd::act("sync").args(["--file-system", TARGET]), say::configure_failed())?;
     trace.complete = true;
