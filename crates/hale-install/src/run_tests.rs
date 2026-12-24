@@ -284,6 +284,22 @@ fn an_encrypted_windows_is_not_in_the_menu_and_the_person_is_told() {
     assert!(last.ends_with(&say::windows_locked().tr), "{last}");
 }
 
+/// The menu stays on the disk. What is only plugged in for a while does not belong there.
+#[test]
+fn only_disks_that_stay_are_in_the_menu() {
+    for (path, esp, stays) in [("/dev/nvme1n1", "nvme1n1p1", true), ("/dev/sdb", "sdb1", false)] {
+        let mut computer = Computer::new();
+        let mut other = Computer::with_windows().disks.remove(0);
+        other.path = path.into();
+        computer.disks.push(other);
+        computer.put(esp, "EFI/Microsoft/Boot/bootmgfw.efi", "windows");
+        let (end, ..) = go(&mut computer, &erase());
+        assert_eq!(end, End::Done);
+        let menu = computer.files_on("nvme0n1p3").remove("grub2/custom.cfg").unwrap_or_default();
+        assert_eq!(menu.contains("menuentry 'Windows' {"), stays, "{path}: {menu}");
+    }
+}
+
 #[test]
 fn next_to_windows_with_a_full_efi_partition() {
     let mut computer = Computer::with_windows();

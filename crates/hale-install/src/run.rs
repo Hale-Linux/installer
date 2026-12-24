@@ -115,8 +115,9 @@ fn steps(e: &mut Engine<'_>, plan: &Plan, trace: &mut Trace) -> Done<Text> {
         Some(Mode::Alongside) => next_to(e, plan, block)?,
         None => return Err(e.fail(say::disk_mode(), "no mode")),
     };
-    let others: Vec<&Disk> =
-        machine.disks.iter().filter(|d| !layout.erase || d.path != disk.path).collect();
+    // The menu stays, a stick that happens to be plugged in does not.
+    let stays = |d: &&Disk| if d.path == disk.path { !layout.erase } else { !d.removable };
+    let others: Vec<&Disk> = machine.disks.iter().filter(stays).collect();
     let windows_locked = uefi && menu::is_windows_locked(&others);
     let others = if uefi { menu::find(e, &others) } else { Vec::new() };
 

@@ -255,7 +255,7 @@ impl Computer {
                     })
                     .collect();
                 json!({"name": &d.path[5..], "kname": &d.path[5..], "path": d.path, "type": "disk",
-                    "size": d.bytes, "model": "Model X", "serial": "S1", "tran": "nvme", "rm": false,
+                    "size": d.bytes, "model": "Model X", "serial": "S1", "tran": "nvme", "rm": d.path.starts_with("/dev/sd"),
                     "hotplug": false, "ro": false, "pttype": text(&d.label), "log-sec": d.sector,
                     "mountpoints": [], "children": parts})
             })
