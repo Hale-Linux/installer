@@ -134,3 +134,7 @@ restart, with an engine that only pretends; its scene `medium` does it on the re
 `data/apps.json`: `download` and `installed` are the bytes of the application itself. `needs` names
 parts in `shared` that several applications use and that are loaded once; for the size of a
 selection add every needed part one time.
+
+## Licence
+
+GPL-3.0-or-later, see `LICENSE`.
