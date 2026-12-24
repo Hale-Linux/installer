@@ -15,7 +15,7 @@ use crate::out::{Memory, Out};
 use crate::report::Report;
 use crate::runner::{Answer, Cmd, Event, Flow, RunError, Runner};
 
-pub use computer::{Computer, STRAY, Trap, is_bootc};
+pub use computer::{Computer, Disk, STRAY, Trap, is_bootc};
 
 /// What the registry of the tests answers: three layers, two of them the same.
 pub const MANIFEST: &str = r#"{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json",

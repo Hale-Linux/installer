@@ -41,6 +41,7 @@ fn enter_leads_through_every_page() {
         (&plan["disk"]["mode"], &plan["disk"]["path"]),
         (&"erase".into(), &"/dev/nvme0n1".into())
     );
+    assert_eq!(plan["disk"]["mark"], "mark-of-samsung");
     assert_eq!(plan["disk"]["encrypt"], false);
     assert_eq!(plan["user"]["name"], "isil");
     assert_eq!(plan["user"]["full_name"], "Işıl Güneş");
@@ -152,6 +153,22 @@ fn windows_stays_unless_somebody_says_otherwise() {
         .hold(2100.0);
     let disk = s.plan()["disk"].clone();
     assert_eq!((&disk["mode"], disk["start"].as_u64()), (&"erase".into(), Some(0)));
+}
+
+#[test]
+fn one_of_two_like_disks_is_known_by_the_number_on_its_label() {
+    let mut s = Scene::small(Play::new(laptop(vec![empty_disk(), second_disk(), windows_disk()])));
+    s.enter()
+        .shows("Samsung SSD 980 PRO 1TB, seri no …12345K")
+        .shows("Samsung SSD 980 PRO 1TB, seri no …12977E")
+        .press(Code::Down);
+    s.enter().enter().person().enter().enter();
+    s.shows("Samsung SSD 980 PRO 1TB, seri no …12977E, 1\u{a0}TB").hold(2100.0);
+    let disk = s.plan()["disk"].clone();
+    assert_eq!(
+        (&disk["path"], &disk["mark"]),
+        (&"/dev/nvme1n1".into(), &"mark-of-the-second".into())
+    );
 }
 
 #[test]

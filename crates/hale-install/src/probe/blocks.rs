@@ -5,7 +5,7 @@ use serde::Deserialize;
 use crate::runner::Cmd;
 
 const COLUMNS: &str = "NAME,KNAME,PATH,TYPE,SIZE,MODEL,VENDOR,SERIAL,WWN,TRAN,RM,HOTPLUG,RO,FSTYPE,LABEL,UUID,\
-    PARTTYPE,PARTLABEL,PARTUUID,PARTN,PTTYPE,START,LOG-SEC,MAJ:MIN,MOUNTPOINTS";
+    PARTTYPE,PARTLABEL,PARTUUID,PARTN,PTTYPE,PTUUID,START,LOG-SEC,MAJ:MIN,MOUNTPOINTS";
 
 /// One device with everything that lies on it.
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -33,6 +33,8 @@ pub struct Block {
     pub partuuid: Option<String>,
     pub partn: Option<u32>,
     pub pttype: Option<String>,
+    /// The id of the partition table: a new one with every new table.
+    pub ptuuid: Option<String>,
     /// In sectors of 512 bytes, whatever the disk uses.
     pub start: Option<u64>,
     #[serde(rename = "log-sec")]

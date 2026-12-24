@@ -29,9 +29,12 @@ pub struct Part {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Disk {
     pub path: String,
+    pub serial: String,
     pub bytes: u64,
     pub sector: u64,
     pub label: String,
+    /// The id of the partition table.
+    pub table: String,
     pub parts: Vec<Part>,
 }
 
@@ -84,9 +87,11 @@ impl Computer {
             place,
             disks: vec![Disk {
                 path: "/dev/nvme0n1".into(),
+                serial: "S1".into(),
                 bytes: 512_110_190_592,
                 sector: 512,
                 label: String::new(),
+                table: String::new(),
                 parts: Vec::new(),
             }],
             trap: None,
@@ -115,7 +120,7 @@ impl Computer {
             fs_uuid: format!("ABCD-000{number}"),
         };
         let disk = &mut computer.disks[0];
-        disk.label = "gpt".into();
+        (disk.label, disk.table) = ("gpt".into(), "T1".into());
         disk.parts = vec![
             part(1, 2048, 204_800, TYPE_ESP, "vfat"),
             part(2, 206_848, 32_768, "E3C9E316-0B5C-4DB8-817D-F92DF00215AE", ""),
@@ -255,8 +260,8 @@ impl Computer {
                     })
                     .collect();
                 json!({"name": &d.path[5..], "kname": &d.path[5..], "path": d.path, "type": "disk",
-                    "size": d.bytes, "model": "Model X", "serial": "S1", "tran": "nvme", "rm": d.path.starts_with("/dev/sd"),
-                    "hotplug": false, "ro": false, "pttype": text(&d.label), "log-sec": d.sector,
+                    "size": d.bytes, "model": "Model X", "serial": text(&d.serial), "tran": "nvme", "rm": d.path.starts_with("/dev/sd"),
+                    "hotplug": false, "ro": false, "pttype": text(&d.label), "ptuuid": text(&d.table), "log-sec": d.sector,
                     "mountpoints": [], "children": parts})
             })
             .collect();
@@ -276,7 +281,7 @@ impl Computer {
             for part in disk.parts.drain(..) {
                 files.remove(&node(&path, part.number)).unwrap();
             }
-            disk.label = "gpt".into();
+            (disk.label, disk.table) = ("gpt".into(), "T2".into());
         }
         for line in script.lines().filter(|l| !l.starts_with("label:")) {
             let field = |name: &str| {

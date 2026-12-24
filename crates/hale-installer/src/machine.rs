@@ -25,6 +25,33 @@ pub struct Gpu {
     pub name: String,
 }
 
+impl Machine {
+    /// The name of a disk. Of two with the same name each gets the end of the number that is
+    /// printed on its label.
+    #[must_use]
+    pub fn name_of(&self, disk: &Disk) -> Words {
+        const ENOUGH: usize = 6;
+        let name = disk.name();
+        let same = |other: &&Disk| other.path != disk.path && other.name() == name;
+        let mut others = self.disks.iter().filter(same).peekable();
+        if others.peek().is_none() {
+            return name.into();
+        }
+        let serial = disk.serial.trim();
+        if serial.is_empty() {
+            return format!("{name}, {}", disk.short()).into();
+        }
+        let long = serial.chars().count();
+        let end =
+            |length: usize| serial.chars().skip(long.saturating_sub(length)).collect::<String>();
+        let others: Vec<&str> = others.map(|other| other.serial.trim()).collect();
+        let is_clear = |length: &usize| !others.iter().any(|other| other.ends_with(&end(*length)));
+        let end = end((ENOUGH..long).find(is_clear).unwrap_or(long));
+        let dots = if end.len() < serial.len() { "…" } else { "" };
+        t(format!("{name}, seri no {dots}{end}"), format!("{name}, serial number {dots}{end}"))
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct Network {
@@ -37,7 +64,10 @@ pub struct Network {
 #[serde(default)]
 pub struct Disk {
     pub path: String,
+    /// The plan gives it back: this is the disk that was shown.
+    pub mark: String,
     pub model: String,
+    pub serial: String,
     pub size: u64,
     pub removable: bool,
     pub usable: bool,
@@ -125,9 +155,8 @@ impl Disk {
         if self.model.is_empty() { self.path.clone() } else { self.model.clone() }
     }
 
-    /// `nvme0n1`: tells two equal disks apart.
-    #[must_use]
-    pub fn short(&self) -> &str {
+    /// `nvme0n1`
+    fn short(&self) -> &str {
         self.path.trim_start_matches("/dev/")
     }
 
@@ -234,6 +263,39 @@ mod tests {
         assert!(Disk::default().contents().is_empty());
         let raw = Disk { parts: vec![part(8_000_000_000_000, "ext4", "", "")], ..Disk::default() };
         assert_eq!(raw.contents().tr, "Adsız veri bölümü");
+    }
+
+    #[test]
+    fn two_disks_of_one_kind_have_different_names() {
+        let disk = |path: &str, model: &str, serial: &str| Disk {
+            path: path.into(),
+            model: model.into(),
+            serial: serial.into(),
+            ..Disk::default()
+        };
+        let names = |disks: Vec<Disk>| {
+            let machine = Machine { disks, ..Machine::default() };
+            let names = machine.disks.iter().map(|d| machine.name_of(d).tr.into_owned());
+            names.collect::<Vec<_>>()
+        };
+        let (a, b) = ("Samsung SSD 990 PRO 2TB", "WD Blue");
+        assert_eq!(
+            names(vec![
+                disk("/dev/nvme0n1", a, "S6XYNG0R100123A"),
+                disk("/dev/nvme1n1", a, "S6XYNG0R100124B"),
+                disk("/dev/sda", b, "WD-1"),
+            ]),
+            [&format!("{a}, seri no …00123A"), &format!("{a}, seri no …00124B"), b]
+        );
+        // The same end, a number that is no longer, and none at all.
+        assert_eq!(
+            names(vec![disk("/dev/sda", b, "A1-000001"), disk("/dev/sdb", b, "B2-000001")]),
+            ["WD Blue, seri no …1-000001", "WD Blue, seri no …2-000001"]
+        );
+        assert_eq!(
+            names(vec![disk("/dev/sda", b, "12"), disk("/dev/sdb", b, "")]),
+            ["WD Blue, seri no 12", "WD Blue, sdb"]
+        );
     }
 
     #[test]

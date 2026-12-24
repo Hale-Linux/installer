@@ -46,14 +46,22 @@ pub(super) fn alongside() -> Plan {
 }
 
 pub(super) fn go(computer: &mut Computer, plan: &Plan) -> (End, Vec<Value>, Memory) {
-    look(computer);
-    install(computer, plan)
+    let disks = look(computer);
+    install(computer, &chosen(plan, &disks))
 }
 
-/// The screens show the disks before anybody can choose one. Gives back their names.
-pub(super) fn look(computer: &mut Computer) -> Vec<String> {
-    let machine = Machine::look(&computer.place.files(), computer);
-    machine.disks.into_iter().map(|d| d.path).collect()
+/// The screens show the disks before anybody can choose one.
+pub(super) fn look(computer: &mut Computer) -> Vec<Disk> {
+    Machine::look(&computer.place.files(), computer).disks
+}
+
+/// The plan of somebody who chose its disk among these.
+pub(super) fn chosen(plan: &Plan, disks: &[Disk]) -> Plan {
+    let mut plan = plan.clone();
+    if let Some(disk) = disks.iter().find(|d| d.path == plan.disk.path) {
+        plan.disk.mark = disk.mark.clone();
+    }
+    plan
 }
 
 pub(super) fn install(computer: &mut Computer, plan: &Plan) -> (End, Vec<Value>, Memory) {
@@ -359,7 +367,7 @@ fn a_dry_run_prints_the_commands_and_changes_nothing() {
     for (mut computer, plan) in
         [(Computer::new(), encrypted()), (Computer::with_windows(), alongside())]
     {
-        look(&mut computer);
+        let plan = chosen(&plan, &look(&mut computer));
         let place = crate::testing::Place::same(&computer.place);
         let before = computer.disks.clone();
         let (out, lines) = crate::out::Out::memory();

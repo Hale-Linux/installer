@@ -9,7 +9,7 @@ fn plan(change: impl FnOnce(&mut Value)) -> Plan {
     let mut plan = json!({
         "version": 1, "language": "tr", "locale": "tr_TR.UTF-8", "timezone": "Europe/Istanbul",
         "keyboard": {"layout": "tr", "variant": "f"},
-        "disk": {"mode": "erase", "path": "/dev/vda", "start": 0, "size": 0, "encrypt": false, "passphrase": ""},
+        "disk": {"mode": "erase", "path": "/dev/vda", "mark": "m1", "start": 0, "size": 0, "encrypt": false, "passphrase": ""},
         "user": {"name": "deniz", "full_name": "Deniz Kaya", "password": "123456", "autologin": false},
         "hostname": "hale", "apps": ["org.mozilla.firefox"],
         "memo": {"mode": "free", "provider": "", "api_key": "", "model": ""},
@@ -209,6 +209,7 @@ fn machine(firmware: Firmware, table: &str, size: u64, free: Vec<Region>) -> Mac
         network: Network::default(),
         disks: vec![Disk {
             path: "/dev/vda".into(),
+            mark: "m1".into(),
             device: "/dev/vda".into(),
             size,
             usable: true,
@@ -255,6 +256,24 @@ fn a_disk_that_the_person_did_not_see() {
     assert_eq!(wrong_disk(&other, |_| {}), changed);
     let numbered = |p: &mut Value| p["disk"]["path"] = "/dev/disk/by-diskseq/9".into();
     assert_eq!(wrong_disk(&other, numbered), []);
+}
+
+/// The path alone is no proof: it can be a guess, or come from another computer.
+#[test]
+fn a_plan_has_to_know_the_mark_of_its_disk() {
+    let changed = [Problem::new("disk.mark", say::disk_changed())];
+    let machine = machine(Firmware::Uefi, "", 64 * GIB, Vec::new());
+    for wrong in [Value::from("m2"), "".into(), "m1 ".into()] {
+        assert_eq!(wrong_disk(&machine, |p| p["disk"]["mark"] = wrong), changed);
+    }
+    let missing = wrong_disk(&machine, |p| {
+        p["disk"].as_object_mut().unwrap().remove("mark");
+    });
+    assert_eq!(missing, changed);
+    // A disk without a mark is not one that everything fits.
+    let mut bare = machine.clone();
+    bare.disks[0].mark.clear();
+    assert_eq!(wrong_disk(&bare, |p| p["disk"]["mark"] = "".into()), changed);
 }
 
 #[test]

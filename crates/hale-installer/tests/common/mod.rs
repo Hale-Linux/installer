@@ -93,6 +93,8 @@ const GB: u64 = 1_000_000_000;
 pub fn empty_disk() -> Disk {
     Disk {
         path: "/dev/nvme0n1".into(),
+        mark: "mark-of-samsung".into(),
+        serial: "S5GXNF0R912345K".into(),
         model: "Samsung SSD 980 PRO 1TB".into(),
         size: 1000 * GB,
         usable: true,
@@ -104,6 +106,8 @@ pub fn empty_disk() -> Disk {
 pub fn windows_disk() -> Disk {
     Disk {
         path: "/dev/nvme0n1".into(),
+        mark: "mark-of-windows".into(),
+        serial: "23185F800123".into(),
         model: "WD_BLACK SN850X 1000GB".into(),
         size: 1000 * GB,
         usable: true,
@@ -116,6 +120,16 @@ pub fn windows_disk() -> Disk {
         ],
         free: vec![Region { start: 621 * GB, size: 378 * GB }],
         ..Disk::default()
+    }
+}
+
+/// The second one of the same kind. The engine never gives two disks the same mark.
+pub fn second_disk() -> Disk {
+    Disk {
+        path: "/dev/nvme1n1".into(),
+        mark: "mark-of-the-second".into(),
+        serial: "S5GXNF0R912977E".into(),
+        ..empty_disk()
     }
 }
 

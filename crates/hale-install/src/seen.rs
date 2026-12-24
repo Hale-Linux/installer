@@ -6,15 +6,20 @@
 //! the disk it was first shown for. Another disk that gets it later is offered by its number, as
 //! udev links it. So a plan can only mean the disk that the person saw, however often the screens
 //! have looked again since.
+//!
+//! The plan repeats the mark of its disk as well. A name alone can be guessed or be left over from
+//! another computer; the mark only comes from the probe that showed this disk, as it is now.
 
 use std::collections::BTreeMap;
+
+use sha2::{Digest, Sha256};
 
 use crate::files::Files;
 use crate::probe::{Block, Disk};
 
 const FILE: &str = "/run/hale/disks.json";
 
-/// The names the screens know, with the marks of the disks they were shown for.
+/// The names the screens know, with the disks they were shown for.
 #[derive(Default)]
 pub struct Shown(BTreeMap<String, String>);
 
@@ -31,9 +36,9 @@ impl Shown {
     pub fn name(&self, block: &Block) -> (String, bool) {
         let usual = block.path().to_owned();
         let numbered = block.seq.map(|n| format!("/dev/disk/by-diskseq/{n}"));
-        let mark = mark(block);
+        let identity = identity(block);
         for name in [Some(&usual), numbered.as_ref()].into_iter().flatten() {
-            if self.0.get(name) == Some(&mark) {
+            if self.0.get(name) == Some(&identity) {
                 return (name.clone(), true);
             }
         }
@@ -45,13 +50,13 @@ impl Shown {
 /// Remembers what the screens get to see.
 pub fn show(files: &Files, disks: &[Disk]) -> std::io::Result<()> {
     let mut shown = Shown::read(files);
-    shown.0.extend(disks.iter().map(|d| (d.path.clone(), d.mark.clone())));
+    shown.0.extend(disks.iter().map(|d| (d.path.clone(), d.identity.clone())));
     files.write(FILE, &serde_json::to_vec(&shown.0).unwrap_or_default(), 0o600)
 }
 
-/// What tells this disk from every other one.
+/// What tells this disk from every other one, whatever is written on it.
 #[must_use]
-pub fn mark(block: &Block) -> String {
+pub fn identity(block: &Block) -> String {
     let part = |s: &Option<String>| s.as_deref().unwrap_or_default().trim().to_owned();
     let number = |n: Option<u64>| n.map(|n| n.to_string()).unwrap_or_default();
     [
@@ -62,6 +67,15 @@ pub fn mark(block: &Block) -> String {
         part(&block.wwn),
     ]
     .join("|")
+}
+
+/// What a plan has to repeat: this very disk, with the partition table it has now. It is a hash,
+/// so a plan does not tell anybody the serial number.
+#[must_use]
+pub fn mark(block: &Block) -> String {
+    let table = [&block.pttype, &block.ptuuid].map(|s| s.as_deref().unwrap_or_default());
+    let whole = format!("{}|{}", identity(block), table.join("|"));
+    Sha256::digest(whole.as_bytes())[..16].iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// The kernel's number for the disk that has this name (`sdb`) right now.
@@ -91,7 +105,7 @@ mod tests {
         let shown = Shown::read(files);
         let disks: Vec<Disk> = blocks
             .iter()
-            .map(|b| Disk { path: shown.name(b).0, mark: mark(b), ..Disk::default() })
+            .map(|b| Disk { path: shown.name(b).0, identity: identity(b), ..Disk::default() })
             .collect();
         show(files, &disks).unwrap();
         disks.into_iter().map(|d| d.path).collect()
@@ -146,6 +160,27 @@ mod tests {
         }
         probe(&files, std::slice::from_ref(&disk));
         assert!(Shown::read(&files).name(&disk).1);
+    }
+
+    #[test]
+    fn the_mark_changes_with_the_disk_and_with_its_table() {
+        let disk = Block { ptuuid: Some("0a1b".into()), ..block("/dev/sda", "S6XYNG0R", 5) };
+        assert_eq!(mark(&disk).len(), 32);
+        assert!(!mark(&disk).contains("S6XYNG0R"));
+        // The name does not matter, everything else does.
+        let renamed = Block { path: Some("/dev/sdb".into()), ..disk.clone() };
+        assert_eq!(mark(&renamed), mark(&disk));
+        for other in [
+            Block { serial: Some("S6XYNG0S".into()), ..disk.clone() },
+            Block { size: Some(1001), ..disk.clone() },
+            Block { model: Some("X".into()), ..disk.clone() },
+            Block { wwn: Some("0x5".into()), ..disk.clone() },
+            Block { ptuuid: Some("0a1c".into()), ..disk.clone() },
+            Block { ptuuid: None, ..disk.clone() },
+            Block { seq: Some(6), ..disk.clone() },
+        ] {
+            assert_ne!(mark(&other), mark(&disk), "{other:?}");
+        }
     }
 
     #[test]

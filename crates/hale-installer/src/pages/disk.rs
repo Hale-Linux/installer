@@ -4,7 +4,7 @@ use hale_ui::prelude::*;
 
 use super::{frame, question, quiet};
 use crate::app::{Installer, Msg as All};
-use crate::machine::{Disk, Kind};
+use crate::machine::{Disk, Kind, Machine};
 use crate::words::{list, size};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -77,7 +77,6 @@ const ROW: f32 = 68.0;
 
 #[must_use]
 pub fn view(app: &Installer, env: &Env) -> Node<All> {
-    let disks = app.machine().map(|m| m.disks.as_slice()).unwrap_or_default();
     let title = t("Hale nereye kurulsun?", "Where should Hale go?");
     let again = quiet(link(t("Yeniden bak", "Look again"), All::Look).id("again"));
     let Some(disk) = app.chosen_disk() else {
@@ -101,7 +100,7 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
             action(t("Devam", "Continue"), All::Next).enabled(false).into(),
         );
     };
-    let rows: Vec<_> = disks.iter().map(row_of).collect();
+    let rows: Vec<_> = app.machine().map(rows).unwrap_or_default();
     let count = rows.len() as f32;
     let picker =
         choice("disks", rows, Some(app.disk.at), |row| All::Disk(Msg::Pick(row))).autofocus();
@@ -117,7 +116,11 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     frame(app, env, column(body).gap(env.pick(20.0, 32.0)), vec![again], main.into())
 }
 
-fn row_of(disk: &Disk) -> hale_ui::Item {
+fn rows(machine: &Machine) -> Vec<hale_ui::Item> {
+    machine.disks.iter().map(|disk| row_of(disk, machine.name_of(disk))).collect()
+}
+
+fn row_of(disk: &Disk, name: Words) -> hale_ui::Item {
     let detail = match (&disk.why_not, disk.contents()) {
         (Some(why), _) => why.clone(),
         (None, there) if there.is_empty() => {
@@ -126,9 +129,9 @@ fn row_of(disk: &Disk) -> hale_ui::Item {
         (None, there) => t(format!("Üzerinde: {}", there.tr), format!("On it: {}", there.en)),
     };
     let name = if disk.removable {
-        t(format!("{} (USB)", disk.name()), format!("{} (USB)", disk.name()))
+        t(format!("{} (USB)", name.tr), format!("{} (USB)", name.en))
     } else {
-        disk.name().into()
+        name
     };
     item(name).detail(detail).right(size(disk.size)).icon(Icon::Disk).off(!disk.usable)
 }

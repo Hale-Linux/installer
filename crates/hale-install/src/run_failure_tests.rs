@@ -3,8 +3,8 @@
 use serde_json::{Value, json};
 
 use super::tests::{
-    KEY, PASSPHRASE, PASSWORD, alongside, commands, encrypted, erase, firstboot, go, install, look,
-    plan, position,
+    KEY, PASSPHRASE, PASSWORD, alongside, chosen, commands, encrypted, erase, firstboot, go,
+    install, look, plan, position,
 };
 use super::*;
 use crate::boot::ESP;
@@ -230,12 +230,17 @@ const SEQ: &str = "/sys/block/nvme0n1/diskseq";
 
 /// The installation does not start, and the person is asked to choose the disk again.
 fn has_to_choose_again(computer: &mut Computer, plan: &Plan) {
+    is_refused(computer, plan, &say::disk_changed());
+}
+
+/// The installation ends with this sentence before anything is written.
+fn is_refused(computer: &mut Computer, plan: &Plan, why: &Text) {
     let before = computer.disks.clone();
     let (end, lines, _) = install(computer, plan);
     assert_eq!(end, End::Failed);
     assert_eq!(commands(computer), [""; 0]);
     assert_eq!(computer.disks, before);
-    let expected = say::disk_changed().then(&say::nothing_written());
+    let expected = why.clone().then(&say::nothing_written());
     assert_eq!(lines.last().unwrap()["text"]["tr"], expected.tr.as_str());
 }
 
@@ -245,16 +250,19 @@ fn another_disk_under_the_same_name_is_not_touched() {
     // may look again before the installation starts, or not.
     for looks in 0..3 {
         let mut computer = Computer::new();
-        assert_eq!(look(&mut computer), ["/dev/nvme0n1"]);
+        let mut disks = look(&mut computer);
+        assert_eq!(disks[0].path, "/dev/nvme0n1");
+        let first = chosen(&erase(), &disks);
         computer.place.put(SEQ, "10\n");
         for _ in 0..looks {
-            assert_eq!(look(&mut computer), ["/dev/disk/by-diskseq/10"]);
+            disks = look(&mut computer);
+            assert_eq!(disks[0].path, "/dev/disk/by-diskseq/10");
         }
-        has_to_choose_again(&mut computer, &erase());
+        has_to_choose_again(&mut computer, &first);
         if looks > 0 {
             // Chosen again, it is the right one.
             let again = plan(|p| p["disk"]["path"] = "/dev/disk/by-diskseq/10".into());
-            let (end, _, log) = install(&mut computer, &again);
+            let (end, _, log) = install(&mut computer, &chosen(&again, &disks));
             assert_eq!(end, End::Done, "{}", log.text());
             assert_eq!(commands(&computer)[0], "wipefs --all --force /dev/nvme0n1");
             computer.assert_closed();
@@ -264,17 +272,86 @@ fn another_disk_under_the_same_name_is_not_touched() {
 
 #[test]
 fn a_disk_nobody_was_shown_is_not_touched() {
-    has_to_choose_again(&mut Computer::new(), &erase());
+    // The mark is right, but no probe has shown this disk since the computer was started.
+    let plan = chosen(&erase(), &look(&mut Computer::new()));
+    has_to_choose_again(&mut Computer::new(), &plan);
     let mut computer = Computer::new();
     look(&mut computer);
     computer.place.put("/run/hale/disks.json", "{\"/dev/nv");
+    has_to_choose_again(&mut computer, &plan);
+}
+
+/// Somebody wrote the plan by hand, or it is from another computer.
+#[test]
+fn a_plan_without_the_right_mark_is_refused() {
+    let mut computer = Computer::new();
+    let disks = look(&mut computer);
     has_to_choose_again(&mut computer, &erase());
+    let mut other = chosen(&erase(), &disks);
+    other.disk.mark = other.disk.mark.chars().rev().collect();
+    has_to_choose_again(&mut computer, &other);
+    let (end, _, log) = install(&mut computer, &chosen(&erase(), &disks));
+    assert_eq!(end, End::Done, "{}", log.text());
+}
+
+/// What the person agreed to lose is not what is there any more.
+#[test]
+fn a_disk_that_got_new_partitions_is_not_touched() {
+    for plan in [erase(), alongside()] {
+        let mut computer = Computer::with_windows();
+        let plan = chosen(&plan, &look(&mut computer));
+        computer.disks[0].table = "T9".into();
+        has_to_choose_again(&mut computer, &plan);
+    }
+}
+
+#[test]
+fn neither_of_two_like_disks_is_touched() {
+    let twins = |change: fn(&mut crate::testing::Disk)| {
+        let mut computer = Computer::new();
+        computer.disks[0].serial.clear();
+        let mut other = computer.disks[0].clone();
+        other.path = "/dev/nvme1n1".into();
+        change(&mut other);
+        computer.disks.push(other);
+        computer.place.put("/sys/block/nvme1n1/diskseq", "10\n");
+        computer
+    };
+    let mut computer = twins(|_| {});
+    let disks = look(&mut computer);
+    assert!(disks.iter().all(|d| !d.usable && d.why_not == Some(say::disk_twin())), "{disks:?}");
+    is_refused(&mut computer, &chosen(&erase(), &disks), &say::disk_twin());
+    // The second one came after the person had chosen.
+    let second = computer.disks.pop().unwrap();
+    let plan = chosen(&erase(), &look(&mut computer));
+    computer.disks.push(second);
+    is_refused(&mut computer, &plan, &say::disk_twin());
+    // Without it everything is clear again.
+    computer.disks.pop();
+    assert_eq!(install(&mut computer, &plan).0, End::Done);
+
+    // Something a person can see is enough: the number on the label, the size, or what is there.
+    for change in [
+        (|d| d.serial = "S2".into()) as fn(&mut crate::testing::Disk),
+        |d| d.bytes += 512,
+        |d| {
+            *d = crate::testing::Disk {
+                path: d.path.clone(),
+                ..Computer::with_windows().disks.remove(0)
+            }
+        },
+    ] {
+        let mut computer = twins(change);
+        let disks = look(&mut computer);
+        assert!(disks.iter().all(|d| d.usable), "{disks:?}");
+        assert_eq!(install(&mut computer, &chosen(&erase(), &disks)).0, End::Done);
+    }
 }
 
 #[test]
 fn a_disk_that_changes_after_all_checks_is_not_touched() {
     let mut computer = Computer::with_windows();
-    look(&mut computer);
+    let plan = chosen(&alongside(), &look(&mut computer));
     let files = computer.place.files();
     computer.rule = Box::new(move |cmd| {
         // The last question before the first write: how much room is on the EFI partition?
@@ -283,7 +360,7 @@ fn a_disk_that_changes_after_all_checks_is_not_touched() {
         }
         None
     });
-    has_to_choose_again(&mut computer, &alongside());
+    has_to_choose_again(&mut computer, &plan);
 }
 
 #[test]

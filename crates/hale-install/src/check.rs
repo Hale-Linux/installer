@@ -122,6 +122,11 @@ pub fn disk(plan: &Plan, machine: &Machine) -> Vec<Problem> {
     if !disk.shown {
         return one("disk.path", say::disk_changed());
     }
+    // The path only says where to look. Without the mark of the probe that showed this disk nobody
+    // knows whether it is the one that was meant.
+    if disk.mark.is_empty() || plan.disk.mark != disk.mark {
+        return one("disk.mark", say::disk_changed());
+    }
     let space = match mode {
         Mode::Erase => disk.size,
         Mode::Alongside => {

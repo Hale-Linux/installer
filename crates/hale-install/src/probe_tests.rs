@@ -369,7 +369,18 @@ fn the_computer_itself() {
     let fields: Vec<&String> = disk.keys().collect();
     assert_eq!(
         fields,
-        ["free", "model", "parts", "path", "removable", "size", "usable", "why_not"]
+        [
+            "free",
+            "mark",
+            "model",
+            "parts",
+            "path",
+            "removable",
+            "serial",
+            "size",
+            "usable",
+            "why_not"
+        ]
     );
 }
 

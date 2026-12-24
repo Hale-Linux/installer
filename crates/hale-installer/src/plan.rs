@@ -34,6 +34,7 @@ struct Keyboard<'a> {
 struct Disk<'a> {
     mode: &'static str,
     path: &'a str,
+    mark: &'a str,
     start: u64,
     size: u64,
     encrypt: bool,
@@ -75,6 +76,7 @@ pub fn write(app: &Installer) -> Secret {
         disk: Disk {
             mode: if mode == Mode::Alongside { "alongside" } else { "erase" },
             path: disk.map(|d| d.path.as_str()).unwrap_or_default(),
+            mark: disk.map(|d| d.mark.as_str()).unwrap_or_default(),
             start: region.start,
             size: region.size,
             encrypt: app.lock.on,

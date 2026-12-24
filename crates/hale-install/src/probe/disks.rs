@@ -21,7 +21,11 @@ const LONGEST: usize = 64;
 pub struct Disk {
     /// The name for the plan. It never means another disk, see [`crate::seen`].
     pub path: String,
+    /// What the plan has to repeat, see [`crate::seen::mark`].
+    pub mark: String,
     pub model: String,
+    /// The number on the label of the disk: for telling two of the same kind apart.
+    pub serial: String,
     pub size: u64,
     pub removable: bool,
     pub usable: bool,
@@ -39,11 +43,32 @@ pub struct Disk {
     /// The device itself, such as `/dev/sdb`.
     #[serde(skip)]
     pub device: String,
+    /// See [`crate::seen::identity`].
     #[serde(skip)]
-    pub mark: String,
+    pub identity: String,
     /// The person has seen it: a probe has shown it under this name.
     #[serde(skip)]
     pub shown: bool,
+}
+
+impl Disk {
+    /// A person sees no difference: the same kind and size, no serial number that differs, and the
+    /// same on both of them.
+    fn is_like(&self, other: &Self) -> bool {
+        let looks = |disk: &Self| {
+            let look = |p: &Part| (p.size, p.fs.clone(), p.label.clone(), p.os.clone());
+            disk.parts.iter().map(look).collect::<Vec<_>>()
+        };
+        self.size == other.size
+            && self.model == other.model
+            && self.serial == other.serial
+            && looks(self) == looks(other)
+    }
+
+    fn refuse(&mut self, why: Text) {
+        (self.usable, self.why_not) = (false, Some(why));
+        self.free.clear();
+    }
 }
 
 /// A partition, or the whole disk when a file system lies on it without any partition.
@@ -95,7 +120,21 @@ pub fn disks(files: &Files, runner: &mut dyn Runner, firmware: Firmware) -> Vec<
         .map(|b| disk(files, runner, firmware, b, &live, &shown))
         .collect();
     disks.sort_by(|a, b| (a.removable, &a.device).cmp(&(b.removable, &b.device)));
+    refuse_twins(&mut disks);
     disks
+}
+
+/// Nobody can say which of two disks is meant when they look the same, so neither can be chosen
+/// while both are there. One that cannot be used anyway confuses nobody.
+fn refuse_twins(disks: &mut [Disk]) {
+    let is_twin = |n: &usize| {
+        let mut others = disks.iter().enumerate().filter(|(at, other)| at != n && other.usable);
+        disks[*n].usable && others.any(|(_, other)| other.is_like(&disks[*n]))
+    };
+    let twins: Vec<usize> = (0..disks.len()).filter(is_twin).collect();
+    for twin in twins {
+        disks[twin].refuse(say::disk_twin());
+    }
 }
 
 /// A real disk with something in it: no memory, no loop device, no empty card reader, and not
@@ -152,7 +191,9 @@ fn disk(
     let (path, shown) = shown.name(block);
     Disk {
         path,
+        mark: seen::mark(block),
         model: plain(&model(files, block), LONGEST),
+        serial: plain(block.serial.as_deref().unwrap_or_default(), LONGEST),
         size,
         removable: is_removable(files, block),
         usable: why_not.is_none(),
@@ -162,7 +203,7 @@ fn disk(
         table,
         sector: block.sector.unwrap_or(512),
         device: block.path().to_owned(),
-        mark: seen::mark(block),
+        identity: seen::identity(block),
         shown,
     }
 }

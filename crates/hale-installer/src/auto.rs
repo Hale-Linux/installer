@@ -2,11 +2,13 @@
 //! `hale.auto=PLAN`, where PLAN is a file or an address. For tests, and for many computers at once.
 //!
 //! `hale.auto.end=restart` or `poweroff` says what comes afterwards; without it the last page
-//! stays. A plan without `image` gets the one this medium installs.
+//! stays. A plan without `image` gets the one this medium installs, and one without the `mark` of
+//! its disk that of the disk which has this path now.
 
 use hale_ui::{Lang, Secret};
 use serde_json::Value;
 
+use crate::machine::Machine;
 use crate::world::Image;
 
 /// What happens after the last page.
@@ -52,14 +54,22 @@ impl Auto {
     }
 }
 
-/// Fills in the image and says which language the pages speak. The engine judges the rest.
-pub fn complete(plan: &Secret, image: &Image) -> Result<(Secret, Lang), String> {
+/// Fills in the image and the mark of the disk, and says which language the pages speak. The
+/// engine judges the rest.
+pub fn complete(plan: &Secret, image: &Image, machine: &Machine) -> Result<(Secret, Lang), String> {
     // The message of serde_json may quote what it read, and that may be a password.
     let mut value: Value = serde_json::from_str(plan.reveal())
         .map_err(|e| format!("line {}, column {}", e.line(), e.column()))?;
     let Some(fields) = value.as_object_mut() else { return Err("it is not an object".into()) };
     if !fields.get("image").is_some_and(Value::is_object) {
         fields.insert("image".into(), serde_json::to_value(image).map_err(|e| e.to_string())?);
+    }
+    if let Some(disk) = fields.get_mut("disk").and_then(Value::as_object_mut)
+        && !disk.contains_key("mark")
+        && let Some(there) =
+            machine.disks.iter().find(|d| disk.get("path") == Some(&d.path.as_str().into()))
+    {
+        disk.insert("mark".into(), there.mark.as_str().into());
     }
     let lang = if fields.get("language").and_then(Value::as_str) == Some("en") {
         Lang::En
@@ -72,6 +82,7 @@ pub fn complete(plan: &Secret, image: &Image) -> Result<(Secret, Lang), String> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::machine::Disk;
 
     #[test]
     fn the_kernel_arguments_are_read() {
@@ -90,20 +101,39 @@ mod tests {
     #[test]
     fn a_plan_gets_the_image_of_the_medium() {
         let image = Image::default();
-        let (plan, lang) = complete(&Secret::new(r#"{"language":"en"}"#.into()), &image).unwrap();
+        let machine = Machine::default();
+        let (plan, lang) =
+            complete(&Secret::new(r#"{"language":"en"}"#.into()), &image, &machine).unwrap();
         assert_eq!(lang, Lang::En);
         let value: Value = serde_json::from_str(plan.reveal()).unwrap();
         assert_eq!(value["image"]["source"], image.source);
         let own = r#"{"image":{"source":"docker://10.0.2.2:5000/x:1"}}"#;
-        let (plan, _) = complete(&Secret::new(own.into()), &image).unwrap();
+        let (plan, _) = complete(&Secret::new(own.into()), &image, &machine).unwrap();
         assert!(plan.reveal().contains("10.0.2.2"));
     }
 
     #[test]
+    fn a_plan_gets_the_mark_of_its_disk() {
+        let disk = Disk { path: "/dev/vda".into(), mark: "5f0c".into(), ..Disk::default() };
+        let machine = Machine { disks: vec![disk], ..Machine::default() };
+        for (own, mark) in [
+            (r#"{"disk":{"path":"/dev/vda"}}"#, Value::from("5f0c")),
+            // Whoever knows better is not corrected, and an unknown disk stays unknown.
+            (r#"{"disk":{"path":"/dev/vda","mark":"0"}}"#, "0".into()),
+            (r#"{"disk":{"path":"/dev/vdb"}}"#, Value::Null),
+            (r#"{"disk":{}}"#, Value::Null),
+        ] {
+            let plan = Secret::new(own.into());
+            let (plan, _) = complete(&plan, &Image::default(), &machine).unwrap();
+            let plan: Value = serde_json::from_str(plan.reveal()).unwrap();
+            assert_eq!(plan["disk"]["mark"], mark, "{own}");
+        }
+    }
+
+    #[test]
     fn a_broken_plan_is_not_quoted() {
-        let error =
-            complete(&Secret::new(r#"{"user":{"password":gizli}}"#.into()), &Image::default())
-                .unwrap_err();
+        let plan = Secret::new(r#"{"user":{"password":gizli}}"#.into());
+        let error = complete(&plan, &Image::default(), &Machine::default()).unwrap_err();
         assert!(!error.contains("gizli"), "{error}");
     }
 }

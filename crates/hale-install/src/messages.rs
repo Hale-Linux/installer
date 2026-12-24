@@ -36,6 +36,7 @@ sentences! {
     disk_read_only: "Bu disk yazmaya karşı korumalı.", "This disk is write-protected.";
     disk_needs_uefi: "Bu bilgisayar şu anki ayarlarıyla bu diskten açılamaz. Bilgisayarın ayarlarında UEFI’yi aç ya da başka bir disk seç.", "With its current settings this computer cannot start from this disk. Turn on UEFI in the computer’s settings or choose another disk.";
     disk_busy: "Bu disk şu anda kullanılıyor.", "This disk is in use right now.";
+    disk_twin: "Aynısından bir disk daha var, ikisi ayırt edilemiyor. Birini çıkar ve yeniden bak.", "There is another disk just like it, and nobody could tell them apart. Unplug one of them and look again.";
 
     // What is wrong with the plan.
     plan_unreadable: "Seçimlerin okunamadı. Kurulumu baştan başlat.", "Your choices could not be read. Start the installation again.";

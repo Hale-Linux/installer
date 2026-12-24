@@ -22,8 +22,11 @@ stopped with SIGTERM.
 A rule for signatures on the live system (`policy.json` of containers) is obeyed: an image without the
 right signature is refused before anything is written.
 
-`check` and `run` only accept a disk that `probe` has shown since the computer was started. Its name
-stays with it: another disk that gets `/dev/sdb` later is shown under a name of its own, so a plan
+`check` and `run` only accept a disk that `probe` has shown since the computer was started, and the
+plan has to repeat the `mark` of that disk (`disk.mark`): a hash of what the disk says about itself and
+of its partition table. Without it, or when the disk or its partitions are others by now, nothing is
+written. Two disks nobody could tell apart are both refused while they are plugged in. The name of a
+disk stays with it: another disk that gets `/dev/sdb` later is shown under a name of its own, so a plan
 never means a disk the person did not see. `probe` can be called at any time, for example to learn
 about the network; while an installation is running it shows no disks.
 
@@ -45,7 +48,8 @@ The medium has to have the packages `libinput`, `libxkbcommon`, `xkeyboard-confi
 
 `hale.auto=PLAN` on the kernel command line installs a finished plan, where PLAN is a path or an
 address: for tests, and for many computers at once. `hale.auto.end=restart` or `poweroff` says what
-comes afterwards. A plan without `image` gets the one of the medium. Esc before the plan has arrived
+comes afterwards. A plan without `image` gets the one of the medium, and one without `disk.mark` that
+of the disk in `disk.path`. Esc before the plan has arrived
 leads to the pages.
 
 ## Building

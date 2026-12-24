@@ -21,7 +21,7 @@ struct Row {
 fn rows(app: &Installer) -> Vec<Row> {
     let row = |page, label, value, detail| Row { page, label, value, detail, ink: Ink::Text2 };
     let mut rows = Vec::new();
-    if let Some(disk) = app.chosen_disk() {
+    if let (Some(machine), Some(disk)) = (app.machine(), app.chosen_disk()) {
         let there = disk.contents();
         let whole = size(disk.size);
         let locked = |words: Words| {
@@ -31,8 +31,8 @@ fn rows(app: &Installer) -> Vec<Row> {
                 words
             }
         };
-        let name =
-            t(format!("{}, {}", disk.name(), whole.tr), format!("{}, {}", disk.name(), whole.en));
+        let name = machine.name_of(disk);
+        let name = t(format!("{}, {}", name.tr, whole.tr), format!("{}, {}", name.en, whole.en));
         let mut first = row(Page::Disk, t("Disk", "Disk"), locked(name), Words::default());
         match (app.disk.mode(Some(disk)), disk.space()) {
             (Mode::Alongside, Some(space)) => {

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use hale_install::files::Files;
 use hale_ui::prelude::*;
 
-use crate::auto::{Auto, End};
+use crate::auto::{self, Auto, End};
 use crate::machine::{Disk, Machine};
 use crate::pages::{
     self, Page, apps, disk, end, lock, look, memo, network, person, place, summary, work,
@@ -27,8 +27,8 @@ pub enum Msg {
     /// Look at the computer again.
     Look,
     Machine(Result<Arc<Machine>, String>),
-    /// The plan of an installation nobody watches.
-    Plan(Result<Secret, String>),
+    /// The plan of an installation nobody watches, and its language.
+    Plan(Result<(Secret, Lang), String>),
     Place(place::Msg),
     Net(network::Msg),
     Disk(disk::Msg),
@@ -294,18 +294,19 @@ impl Installer {
         let lost = Msg::Plan(Err("reading the plan broke off".into()));
         self.ask(cx, lost, move |world| {
             // The engine only takes a disk that was shown before.
-            let seen = world.probe();
-            Msg::Plan(seen.and_then(|_| world.fetch(&address)))
+            Msg::Plan(world.probe().and_then(|machine| {
+                auto::complete(&world.fetch(&address)?, &world.image(), &machine)
+            }))
         });
         self.go(Page::Look, cx);
     }
 
     /// It is there, or the pages have to ask after all.
-    fn take_plan(&mut self, plan: Result<Secret, String>, cx: &mut Cx<Msg>) {
+    fn take_plan(&mut self, plan: Result<(Secret, Lang), String>, cx: &mut Cx<Msg>) {
         if !self.is_unattended() {
             return;
         }
-        match plan.and_then(|text| crate::auto::complete(&text, &self.image)) {
+        match plan {
             Ok((plan, lang)) => {
                 cx.set_lang(lang);
                 self.start_work(plan, cx);
