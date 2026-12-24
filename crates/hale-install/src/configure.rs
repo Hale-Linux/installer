@@ -222,12 +222,13 @@ fn mount_esp(e: &mut Engine<'_>, deployment: &str, devices: &Devices) -> Done {
     e.io("boot/efi", result, say::configure_failed())
 }
 
-/// Gives the files that were written here the labels the new system expects. The rest of `/var`
-/// is labelled by the first start.
+/// Gives the files that were written here the labels the new system expects, and everything in
+/// `/boot`: the live system runs without SELinux, so the boot loader's programs leave none. The
+/// rest of `/var` is labelled by the first start.
 pub fn label(e: &mut Engine<'_>, deployment: &str) {
     const RULES: &str = "/etc/selinux/targeted/contexts/files/file_contexts";
     let places = ["/etc/hale", "/etc/NetworkManager/system-connections", "/etc/fstab", "/var/home"];
-    let mut setfiles = target::command(deployment, None).args(["setfiles", "-F", RULES]);
+    let mut setfiles = target::command(deployment, None).args(["setfiles", "-F", RULES, "/boot"]);
     for place in places {
         let real = place
             .strip_prefix("/var")

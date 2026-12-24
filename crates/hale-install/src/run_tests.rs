@@ -95,7 +95,7 @@ fn whole_disk_from_start_to_end() {
     let digest = crate::image::digest_of(crate::testing::MANIFEST);
     let label = format!(
         "unshare --mount --propagation private hale-install in-target {deployment} - -- setfiles -F \
-         /etc/selinux/targeted/contexts/files/file_contexts /etc/hale /etc/fstab /var/home"
+         /etc/selinux/targeted/contexts/files/file_contexts /boot /etc/hale /etc/fstab /var/home"
     );
     let flatpak = |rest: &str| format!("flatpak {rest}");
     let expected = [

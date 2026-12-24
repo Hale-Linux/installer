@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use super::{Answers, Place, Reply, bare, play};
+use super::{Answers, MANIFEST, Place, Reply, bare, play};
 use crate::boot::ESP;
 use crate::cancel::Cancel;
 use crate::files::Files;
@@ -61,11 +61,6 @@ pub struct Computer {
 
 /// Where that is.
 pub const STRAY: &str = "/run/bootc/storage";
-
-pub const MANIFEST: &str = r#"{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json",
-"config":{"mediaType":"application/vnd.oci.image.config.v1+json","digest":"sha256:01","size":9000},
-"layers":[{"digest":"sha256:02","size":1500000000},{"digest":"sha256:03","size":900000000},
-{"digest":"sha256:02","size":1500000000}]}"#;
 
 impl Computer {
     /// A UEFI computer with an empty NVMe disk of 512 GB.

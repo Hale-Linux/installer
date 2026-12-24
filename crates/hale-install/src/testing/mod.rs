@@ -15,7 +15,13 @@ use crate::out::{Memory, Out};
 use crate::report::Report;
 use crate::runner::{Answer, Cmd, Event, Flow, RunError, Runner};
 
-pub use computer::{Computer, MANIFEST, STRAY, Trap, is_bootc};
+pub use computer::{Computer, STRAY, Trap, is_bootc};
+
+/// What the registry of the tests answers: three layers, two of them the same.
+pub const MANIFEST: &str = r#"{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json",
+"config":{"mediaType":"application/vnd.oci.image.config.v1+json","digest":"sha256:01","size":9000},
+"layers":[{"digest":"sha256:02","size":1500000000},{"digest":"sha256:03","size":900000000},
+{"digest":"sha256:02","size":1500000000}]}"#;
 
 /// A directory that is the root of a pretended system and is gone after the test.
 pub struct Place(PathBuf, bool);
