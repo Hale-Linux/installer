@@ -15,7 +15,7 @@ use crate::out::{Memory, Out};
 use crate::report::Report;
 use crate::runner::{Answer, Cmd, Event, Flow, RunError, Runner};
 
-pub use computer::{Computer, MANIFEST, Trap};
+pub use computer::{Computer, MANIFEST, STRAY, Trap, is_bootc};
 
 /// A directory that is the root of a pretended system and is gone after the test.
 pub struct Place(PathBuf, bool);

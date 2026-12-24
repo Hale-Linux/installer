@@ -228,14 +228,50 @@ pub fn mount(e: &mut Engine<'_>, devices: &Devices) -> Done {
     e.run(&boot, failed()).map(drop)
 }
 
-/// Is the new system mounted? Asked of the kernel, not of our memory.
-fn is_mounted(e: &Engine<'_>) -> bool {
-    let mounts = e.live.read("/proc/self/mountinfo").unwrap_or_default();
-    mounts.lines().any(|line| line.split(' ').nth(4) == Some(TARGET))
+/// Everything that is mounted and its device, in the order it was done. Asked of the kernel, not of
+/// our memory: `30 22 0:53 /sub /where rw,noatime shared:2 - btrfs /dev/mapper/hale-root rw`
+fn mounts(e: &Engine<'_>) -> Vec<(String, String)> {
+    let text = e.live.read("/proc/self/mountinfo").unwrap_or_default();
+    let mount = |line: &str| {
+        let device = line.split_once(" - ")?.1.split(' ').nth(1)?;
+        Some((line.split(' ').nth(4)?.to_owned(), device.to_owned()))
+    };
+    text.lines().filter_map(mount).collect()
+}
+
+fn is_mounted(e: &Engine<'_>, place: &str) -> bool {
+    mounts(e).iter().any(|(point, _)| point == place)
 }
 
 fn is_open(e: &Engine<'_>) -> bool {
     e.live.exists(&format!("/dev/mapper/{MAPPING}"))
+}
+
+/// Places outside of [`TARGET`] where the new disk is mounted, the latest first. A program that was
+/// ended in the middle of its work can leave them, and the disk stays in use until they are gone.
+fn strays(e: &Engine<'_>) -> Vec<String> {
+    let mounts = mounts(e);
+    let own = [TARGET.to_owned(), format!("{TARGET}/boot")];
+    let mut devices = vec![format!("/dev/mapper/{MAPPING}")];
+    let ours = mounts.iter().filter(|(point, device)| own.contains(point) && is_device(device));
+    devices.extend(ours.map(|(_, device)| device.clone()));
+    let outside = |point: &str| {
+        point.strip_prefix(TARGET).is_none_or(|rest| !rest.is_empty() && !rest.starts_with('/'))
+    };
+    let strays = mounts.into_iter().rev();
+    strays
+        .filter(|(point, device)| devices.contains(device) && outside(point))
+        .map(|(point, _)| point)
+        .collect()
+}
+
+/// Memory, `/proc` and the like have names without a place.
+fn is_device(name: &str) -> bool {
+    name.starts_with("/dev/")
+}
+
+fn umount(place: &str) -> Cmd {
+    Cmd::act("umount").args(["--recursive", place])
 }
 
 /// Closes what an earlier installation left open when it was cut off, on whichever disk. In a live
@@ -244,10 +280,13 @@ pub fn close_leftovers(e: &mut Engine<'_>) -> Done {
     if e.dry {
         return Ok(());
     }
+    for place in strays(e) {
+        e.run(&umount(&place), say::disk_busy())?;
+    }
     // It may have been mounted more than once.
     for _ in 0..3 {
-        if is_mounted(e) {
-            e.run(&Cmd::act("umount").args(["--recursive", TARGET]), say::disk_busy())?;
+        if is_mounted(e, TARGET) {
+            e.run(&umount(TARGET), say::disk_busy())?;
         }
     }
     if is_open(e) {
@@ -262,7 +301,10 @@ pub fn close(e: &mut Engine<'_>, devices: &Devices) -> Done {
     // Tells the disk which blocks are free. Not every disk wants to know.
     e.try_run(&Cmd::act("fstrim").args(["--quiet-unsupported", TARGET]));
     e.run(&Cmd::act("sync").args(["--file-system", TARGET]), failed())?;
-    e.run(&Cmd::act("umount").args(["--recursive", TARGET]), failed())?;
+    for place in strays(e) {
+        e.run(&umount(&place), failed())?;
+    }
+    e.run(&umount(TARGET), failed())?;
     if devices.luks_uuid.is_some() {
         e.run(&close_mapping(), failed())?;
     }
@@ -274,22 +316,23 @@ pub fn abandon(e: &mut Engine<'_>) -> bool {
     if e.dry {
         return true;
     }
-    for lazy in [false, false, true] {
-        if !is_mounted(e) {
-            break;
-        }
-        let mut umount = Cmd::act("umount").arg("--recursive");
-        if lazy {
-            umount = umount.arg("--lazy");
-        }
-        if !e.try_run(&umount.arg(TARGET)) {
-            e.try_run(&Cmd::act("sleep").arg("1"));
+    let mut places = strays(e);
+    places.push(TARGET.into());
+    for place in &places {
+        for lazy in [false, false, true] {
+            if !is_mounted(e, place) {
+                break;
+            }
+            let lazily = Cmd::act("umount").args(["--recursive", "--lazy", place]);
+            if !e.try_run(&if lazy { lazily } else { umount(place) }) {
+                e.try_run(&Cmd::act("sleep").arg("1"));
+            }
         }
     }
     if is_open(e) && !e.try_run(&close_mapping()) {
         e.try_run(&Cmd::act("cryptsetup").args(["close", "--deferred", MAPPING]));
     }
-    !is_mounted(e) && !is_open(e)
+    !places.iter().any(|place| is_mounted(e, place)) && !is_open(e)
 }
 
 /// Takes our partitions away again after a failure next to another system. Only partitions with

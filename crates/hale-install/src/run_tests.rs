@@ -62,6 +62,9 @@ pub(super) fn commands(computer: &Computer) -> Vec<String> {
     computer.done.iter().map(|c| c.replace(&own, "hale-install")).collect()
 }
 
+/// How the system is installed.
+const BOOTC: &str = "unshare --mount --propagation slave bootc install";
+
 pub(super) fn position(commands: &[String], begin: &str) -> usize {
     let found = commands.iter().position(|c| c.starts_with(begin));
     found.unwrap_or_else(|| panic!("{begin} is not in {commands:#?}"))
@@ -110,7 +113,7 @@ fn whole_disk_from_start_to_end() {
         format!("mount --types btrfs --options compress=zstd:1,noatime /dev/nvme0n1p4 {target}"),
         format!("mount --types ext4 /dev/nvme0n1p3 {target}/boot"),
         format!(
-            "bootc install to-filesystem --source-imgref docker://ghcr.io/hale-linux/hale@{digest} \
+            "{BOOTC} to-filesystem --source-imgref docker://ghcr.io/hale-linux/hale@{digest} \
              --target-imgref ghcr.io/hale-linux/hale:45 --root-mount-spec UUID={} \
              --boot-mount-spec UUID={} --karg rootflags=compress=zstd:1,noatime --karg quiet \
              --karg splash --generic-image --skip-finalize {target}",
@@ -193,7 +196,7 @@ fn encryption_is_set_up_and_the_kernel_knows() {
     );
     assert!(commands[format + 2].starts_with("mkfs.btrfs"));
     assert!(commands[format + 2].ends_with(" /dev/mapper/hale-root"));
-    let bootc = &commands[position(&commands, "bootc install")];
+    let bootc = &commands[position(&commands, BOOTC)];
     for arg in [
         format!("--karg rd.luks.name={luks}=hale-root "),
         "--karg rd.vconsole.keymap=tr ".into(),
@@ -235,9 +238,9 @@ fn next_to_windows_with_its_efi_partition() {
         assert!(!(touches && theirs), "{command}");
         assert_ne!(command, "wipefs --all --force /dev/nvme0n1");
     }
-    let bootc = &commands[position(&commands, "bootc install")];
+    let bootc = &commands[position(&commands, BOOTC)];
     assert!(bootc.contains(" --bootloader none "), "{bootc}");
-    let loader = &commands[position(&commands, "unshare")];
+    let loader = &commands[position(&commands, "unshare --mount --propagation private ")];
     assert!(
         loader.ends_with(
             " /dev/nvme0n1p1 -- bootupctl backend install --write-uuid --component EFI \
@@ -304,7 +307,7 @@ fn an_old_computer_without_uefi() {
     assert_eq!(end, End::Done);
     let commands = commands(&computer);
     assert!(!commands.iter().any(|c| c.starts_with("efibootmgr")));
-    let bootc = &commands[position(&commands, "bootc install")];
+    let bootc = &commands[position(&commands, BOOTC)];
     assert!(bootc.contains(" --generic-image "));
     assert!(commands.contains(&"sfdisk --lock=yes --activate /dev/nvme0n1 1".to_owned()));
 }
@@ -316,8 +319,11 @@ fn a_disk_with_large_sectors_gets_the_loader_from_us() {
     let (end, ..) = go(&mut computer, &erase());
     assert_eq!(end, End::Done);
     let commands = commands(&computer);
-    assert!(commands[position(&commands, "bootc install")].contains(" --bootloader none "));
-    assert!(commands[position(&commands, "unshare")].contains(" /dev/nvme0n1p2 -- bootupctl "));
+    assert!(commands[position(&commands, BOOTC)].contains(" --bootloader none "));
+    assert!(
+        commands[position(&commands, "unshare --mount --propagation private ")]
+            .contains(" /dev/nvme0n1p2 -- bootupctl ")
+    );
 }
 
 #[test]
@@ -355,7 +361,7 @@ fn a_dry_run_prints_the_commands_and_changes_nothing() {
             );
         }
         assert!(text.contains(" hale-root < PASSWORD\n"), "{text}");
-        assert!(text.contains("bootc install to-filesystem "));
+        assert!(text.contains(&format!("{BOOTC} to-filesystem ")));
         assert!(text.contains("flatpak install "));
         assert!(text.contains("firstboot.json (0600, "));
         for secret in [PASSWORD, PASSPHRASE, KEY] {

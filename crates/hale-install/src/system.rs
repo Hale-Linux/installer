@@ -105,10 +105,13 @@ fn command(
     loader: Loader,
     again: bool,
 ) -> Cmd {
-    let mut cmd = Cmd::act("bootc")
+    // bootc mounts the new disk a second time and leaves that behind. In a namespace of its own,
+    // which it enters itself for other sources, such mounts end with it.
+    let mut cmd = Cmd::act("unshare")
         .long()
         .env("PATH", format!("{WORK}/bin:{PATH}"))
-        .args(["install", "to-filesystem"])
+        .args(["--mount", "--propagation", "slave"])
+        .args(["bootc", "install", "to-filesystem"])
         .args(["--source-imgref", &found.source])
         .args(["--target-imgref", &plan.image.target])
         .args(["--root-mount-spec", &format!("UUID={}", devices.root_uuid)])

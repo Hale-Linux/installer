@@ -55,7 +55,12 @@ pub struct Computer {
     /// Asked before the computer answers itself.
     pub rule: Answers,
     pub esp_room: u64,
+    /// The system installation leaves a second mount of the new disk behind.
+    pub leaves_a_mount: bool,
 }
+
+/// Where that is.
+pub const STRAY: &str = "/run/bootc/storage";
 
 pub const MANIFEST: &str = r#"{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json",
 "config":{"mediaType":"application/vnd.oci.image.config.v1+json","digest":"sha256:01","size":9000},
@@ -95,6 +100,7 @@ impl Computer {
             mounts: Vec::new(),
             rule: Box::new(|_| None),
             esp_room: 60 << 20,
+            leaves_a_mount: false,
         };
         computer.write_mounts();
         computer
@@ -387,20 +393,26 @@ impl Computer {
                 "luksFormat" => self.format(last, "crypto_LUKS", after("--uuid").unwrap()),
                 "open" => self.place.put(&format!("/dev/mapper/{last}"), ""),
                 _ => {
-                    if self.files().remove(&format!("/dev/mapper/{last}")).is_err() {
+                    let path = format!("/dev/mapper/{last}");
+                    if self.mounts.iter().any(|(_, device)| *device == path) {
+                        return Some(Reply::Fail(format!("Device {last} is still in use.")));
+                    }
+                    if self.files().remove(&path).is_err() {
                         return Some(Reply::Fail(format!("Device {last} is not active.")));
                     }
                 }
             },
             "mount" => self.mount(args[args.len() - 2], last),
             "umount" => {
-                if !self.umount(last) {
-                    return Some(Reply::Fail(format!("umount: {last}: not mounted.")));
+                let place = args.iter().find(|a| !a.starts_with('-')).unwrap();
+                if !self.umount(place) {
+                    return Some(Reply::Fail(format!("umount: {place}: not mounted.")));
                 }
             }
             "btrfs" => self.files().make_dir(last, 0o755).unwrap(),
             "rmdir" => std::fs::remove_dir(self.files().at(last)).unwrap(),
-            "bootc" => return Some(self.system(cmd)),
+            "bootc" => panic!("bootc needs a namespace of its own"),
+            "unshare" if is_bootc(cmd) => return Some(self.system(cmd)),
             "unshare" if args.contains(&"bootupctl") => {
                 let esp = args[args.iter().position(|a| *a == "--").unwrap() - 1];
                 self.place.put(&format!("{TARGET}/boot/grub2/grub.cfg"), "blscfg");
@@ -441,6 +453,11 @@ impl Computer {
     }
 }
 
+/// Is this the installation of the system?
+pub fn is_bootc(cmd: &Cmd) -> bool {
+    cmd.args.iter().any(|arg| arg == "bootc")
+}
+
 impl Runner for Computer {
     fn run(
         &mut self,
@@ -463,6 +480,10 @@ impl Runner for Computer {
         }
         let count = self.done.len();
         self.done.push(bare(cmd));
+        if is_bootc(cmd) && self.leaves_a_mount {
+            let root = self.mounts.iter().find(|(point, _)| point == TARGET).unwrap();
+            self.mount(&root.1.clone(), STRAY);
+        }
         match self.trap {
             Some(Trap::Fail(at)) if at == count => {
                 return play(cmd, Some(Reply::Fail("it broke".into())), watch);

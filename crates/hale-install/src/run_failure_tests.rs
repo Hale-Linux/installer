@@ -8,7 +8,7 @@ use super::tests::{
 use super::*;
 use crate::boot::ESP;
 use crate::storage::MAPPING;
-use crate::testing::{Computer, Reply, Trap, bare};
+use crate::testing::{Computer, Reply, STRAY, Trap, bare, is_bootc};
 
 /// Runs an installation again and again and lets each command go wrong once. Answers how often
 /// the installation came to a good end all the same.
@@ -208,6 +208,10 @@ fn a_lost_connection_is_waited_for() {
     let mut computer = Computer::new();
     let (mut asked, mut tried) = (0, 0);
     computer.rule = Box::new(move |cmd| match cmd.program.as_str() {
+        _ if is_bootc(cmd) => {
+            tried += 1;
+            (tried == 1).then(|| Reply::Fail("error: read tcp: connection reset by peer".into()))
+        }
         "curl" => {
             asked += 1;
             Some(if asked < 3 {
@@ -216,16 +220,12 @@ fn a_lost_connection_is_waited_for() {
                 Reply::Text("401".into())
             })
         }
-        "bootc" => {
-            tried += 1;
-            (tried == 1).then(|| Reply::Fail("error: read tcp: connection reset by peer".into()))
-        }
         _ => None,
     });
     let (end, lines, _) = go(&mut computer, &erase());
     assert_eq!(end, End::Done);
     let commands = commands(&computer);
-    let bootc: Vec<_> = commands.iter().filter(|c| c.starts_with("bootc")).collect();
+    let bootc: Vec<_> = commands.iter().filter(|c| c.contains(" bootc install ")).collect();
     assert_eq!(bootc.len(), 2);
     assert!(!bootc[0].contains("--replace"));
     assert!(bootc[1].contains(" --replace alongside "));
@@ -237,14 +237,13 @@ fn a_lost_connection_is_waited_for() {
 fn a_full_disk_does_not_try_again() {
     let mut computer = Computer::new();
     computer.rule = Box::new(|cmd| {
-        (cmd.program == "bootc")
-            .then(|| Reply::Fail("error: write: No space left on device".into()))
+        is_bootc(cmd).then(|| Reply::Fail("error: write: No space left on device".into()))
     });
     let (end, lines, _) = go(&mut computer, &erase());
     assert_eq!(end, End::Failed);
     let expected = say::disk_full().then(&say::disk_erased());
     assert_eq!(lines.last().unwrap()["text"]["en"], expected.en.as_str());
-    assert_eq!(commands(&computer).iter().filter(|c| c.starts_with("bootc")).count(), 1);
+    assert_eq!(commands(&computer).iter().filter(|c| c.contains(" bootc ")).count(), 1);
     computer.assert_closed();
 }
 
@@ -255,14 +254,42 @@ fn leftovers_of_an_earlier_try_are_taken_away() {
     computer.place.put("/dev/mapper/hale-root", "");
     computer.mount("/dev/mapper/hale-root", TARGET);
     computer.mount("/dev/sdb3", &format!("{TARGET}/boot"));
+    computer.mount("/dev/mapper/hale-root", STRAY);
     computer.mount("/dev/sdb2", ESP);
     let (end, _, log) = go(&mut computer, &encrypted());
     assert_eq!(end, End::Done, "{}", log.text());
     let first = [
         "umount /run/hale/install/esp",
+        "umount --recursive /run/bootc/storage",
         "umount --recursive /run/hale/install/target",
         "cryptsetup close hale-root",
     ];
-    assert_eq!(commands(&computer)[..3], first);
+    assert_eq!(commands(&computer)[..4], first);
     computer.assert_closed();
+}
+
+/// Found with the real program: what it mounts elsewhere keeps the disk in use.
+#[test]
+fn a_second_mount_of_the_disk_is_closed_too() {
+    for (make, plan) in [
+        (Computer::new as fn() -> Computer, erase()),
+        (Computer::new, encrypted()),
+        (Computer::with_windows, alongside()),
+    ] {
+        let mut whole = make();
+        go(&mut whole, &plan);
+        let bootc = commands(&whole).iter().position(|c| c.contains(" bootc install ")).unwrap();
+        for trap in [None, Some(Trap::Fail(bootc)), Some(Trap::Cancel(bootc))] {
+            let mut computer = make();
+            let before = computer.disks.clone();
+            (computer.leaves_a_mount, computer.trap) = (true, trap);
+            let (end, _, log) = go(&mut computer, &plan);
+            assert_eq!(end == End::Done, trap.is_none(), "{}", log.text());
+            assert!(commands(&computer).contains(&format!("umount --recursive {STRAY}")));
+            computer.assert_closed();
+            if trap.is_some() && plan.disk.mode() == Some(Mode::Alongside) {
+                assert_eq!(computer.disks, before);
+            }
+        }
+    }
 }
