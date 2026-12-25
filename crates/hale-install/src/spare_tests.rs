@@ -148,6 +148,28 @@ fn next_to_windows_the_medium_steps_in_or_is_the_next_try() {
     windows_is_whole(&computer);
 }
 
+/// Nobody can know that before the newer system is on the disk. The EFI partition is touched later.
+#[test]
+fn a_newer_system_that_uses_the_chosen_name_leaves_windows_alone() {
+    let newer = Plan { image: newer().image, ..alongside() };
+    let mut computer = Computer::with_windows();
+    let (disks, files) = (computer.disks.clone(), computer.place.files());
+    computer.rule = Box::new(move |cmd| {
+        if is_bootc(cmd) {
+            let etc = format!("{DEPLOYMENTS}/{}.0/etc", "ab".repeat(32));
+            files.make_dir(&etc, 0o755).unwrap();
+            files.write(&format!("{etc}/group"), b"deniz:x:960:\n", 0o644).unwrap();
+        }
+        None
+    });
+    let (end, lines, _) = go(&mut computer, &newer);
+    assert_eq!(end, End::Failed);
+    let expected = say::user_taken("deniz").then(&say::other_untouched());
+    assert_eq!(lines.last().unwrap()["text"]["tr"], expected.tr.as_str());
+    assert_eq!(computer.disks, disks);
+    assert_eq!(computer.files_on("nvme0n1p1"), Computer::with_windows().files_on("nvme0n1p1"));
+}
+
 /// The second time bootc empties the EFI partition, whosever it is, once there is a place for it.
 #[test]
 fn bootc_does_not_follow_itself_when_it_could_reach_windows() {
