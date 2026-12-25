@@ -147,3 +147,21 @@ fn next_to_windows_the_medium_steps_in_or_is_the_next_try() {
     assert_eq!(sources(&computer), [false, true]);
     windows_is_whole(&computer);
 }
+
+/// The second time bootc empties the EFI partition, whosever it is, once there is a place for it.
+#[test]
+fn bootc_does_not_follow_itself_when_it_could_reach_windows() {
+    let newer = Plan { image: newer().image, ..alongside() };
+    let mut computer = Computer::with_windows();
+    let (disks, files) = (computer.disks.clone(), computer.place.files());
+    computer.rule = Box::new(move |cmd| {
+        let newer = is_bootc(cmd) && cmd.args.iter().any(|a| a.starts_with("docker://ghcr.io"));
+        newer.then(|| {
+            files.make_dir(&format!("{TARGET}/boot/efi"), 0o755).unwrap();
+            Reply::Fail("error: Installing to filesystem: no kernel".into())
+        })
+    });
+    let (end, ..) = go(&mut computer, &newer);
+    windows_is_whole(&computer);
+    assert_eq!((end, sources(&computer), &computer.disks), (End::Failed, vec![false], &disks));
+}

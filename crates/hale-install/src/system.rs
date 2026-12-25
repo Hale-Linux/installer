@@ -59,6 +59,11 @@ pub fn install(
             RunError::Stopped => Trouble::Connection,
             why => Trouble::of(&why.to_string()),
         };
+        // The next run would empty the EFI partition, whosever it is, if there was a place for it.
+        let efi = format!("{TARGET}/boot/efi");
+        if loader == Loader::Later && e.files.exists(&efi) {
+            return Err(e.fail(trouble.text(), &format!("bootc: {why}; {efi} is there")));
+        }
         again = true;
         // What the medium carries is there at once; the newer one comes with the first update.
         if trouble != Trouble::Full
