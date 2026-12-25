@@ -47,6 +47,15 @@ fn output(cmd: &Cmd) -> Option<String> {
     runner().call(cmd).ok().map(|Answer { text, .. }| text)
 }
 
+/// Puts a program there for a test, by way of another process. What this one has open for writing is
+/// open too in whatever another test starts at that moment, and then the system refuses to run it.
+#[cfg(test)]
+fn put_program(path: &std::path::Path, text: &str) {
+    let put = r#"printf %s "$2" >"$1" && chmod 755 "$1""#;
+    let mut shell = std::process::Command::new("sh");
+    assert!(shell.args(["-c", put, "sh"]).arg(path).arg(text).status().unwrap().success());
+}
+
 impl World for Real {
     fn probe(&self) -> Result<Machine, String> {
         let program = self.engine.to_string_lossy();

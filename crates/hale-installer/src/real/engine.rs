@@ -44,10 +44,10 @@ fn follow(engine: &Path, plan: &Secret, tell: &Tell) -> std::io::Result<Option<i
 
 #[cfg(test)]
 mod tests {
-    use std::os::unix::fs::PermissionsExt;
     use std::sync::mpsc::channel;
     use std::time::Duration;
 
+    use super::super::put_program;
     use super::*;
 
     fn played(script: &str) -> Vec<News> {
@@ -58,8 +58,7 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).unwrap();
         let program = dir.join("engine");
-        std::fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
-        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        put_program(&program, &format!("#!/bin/sh\n{script}\n"));
         let (to, from) = channel();
         run(program, Secret::new("the plan".into()), Box::new(move |news| to.send(news).unwrap()));
         let mut all = Vec::new();

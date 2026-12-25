@@ -164,10 +164,10 @@ fn remove(dir: &Path) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::os::unix::fs::PermissionsExt;
     use std::sync::mpsc::{Receiver, channel};
     use std::time::Duration;
 
+    use super::super::put_program;
     use super::*;
 
     const OPEN: &str = r#"echo '{"event":"open","url":"https://example.org/device","code":"ABCD-1234","paste":false,"expires":"2026-12-24T12:00:00Z"}'"#;
@@ -184,8 +184,7 @@ mod tests {
                 std::env::temp_dir().join(format!("hale-signin-{}-{name}", std::process::id()));
             std::fs::create_dir_all(&place).unwrap();
             let program = place.join("setup");
-            std::fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
-            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+            put_program(&program, &format!("#!/bin/sh\n{script}\n"));
             let (to, news) = channel();
             let tell = Box::new(move |n| drop(to.send(n)));
             let login = start(&program, &place, "codex", tell);
@@ -271,8 +270,7 @@ echo '{"event":"done","account":null}'"#,
         let program = place.join("setup");
         // The first is what the loader says when the medium lacks a library.
         for text in ["#!/bin/sh\nexit 127\n", "#!/nowhere/loader\n", "#!/bin/sh\nkill -9 $$\n"] {
-            std::fs::write(&program, text).unwrap();
-            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+            put_program(&program, text);
             assert!(!works(&program), "{text}");
         }
         std::fs::remove_dir_all(&place).unwrap();
