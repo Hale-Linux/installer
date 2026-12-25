@@ -104,6 +104,12 @@ impl State {
         }
     }
 
+    /// The engine said itself that it did not come as far as the system.
+    #[must_use]
+    pub fn failed_early(&self) -> bool {
+        self.failed && ["partition", "format"].contains(&self.line.step.as_str())
+    }
+
     /// What is done now can wait until the desktop is there.
     #[must_use]
     pub fn can_skip(&self) -> bool {

@@ -51,8 +51,10 @@ impl Installer {
     }
 
     /// The installation failed. Whatever stopped the newer system would stop it again and again, so
-    /// the next try takes the one of the medium; the summary offers the newer one all the same.
+    /// the next try takes the one of the medium; the summary offers the newer one all the same. A
+    /// disk that was gone or in use is not the fault of a system that was not even begun.
     pub(super) fn try_the_medium_next(&mut self) {
-        self.medium |= self.image.is_here() && !self.work.here;
+        let tried = !self.work.here && !self.work.failed_early();
+        self.medium |= self.image.is_here() && tried;
     }
 }

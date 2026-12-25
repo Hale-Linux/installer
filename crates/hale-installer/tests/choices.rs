@@ -296,6 +296,29 @@ fn after_a_failure_the_next_try_takes_the_medium() {
     assert_eq!(s.plan()["image"]["spare"]["insecure"], true);
 }
 
+/// Somebody pulled the disk out, or something else had it open: the newer system was not even begun.
+#[test]
+fn what_failed_before_the_system_is_not_held_against_the_newer_one() {
+    for step in ["partition", "format"] {
+        let mut s = Scene::small(new_computer().with_newer());
+        s.start().news(step, "failed", 0.1, t("Bu disk artık yok.", "")).ended(Some(1));
+        s.shows("Bu disk artık yok.").click("action").shows("İnternetteki daha yeni sürüm");
+
+        let play = new_computer().with_newer();
+        *play.plan.lock().unwrap() = Ok(r#"{"version":1,"disk":{"path":"/dev/vda"}}"#.into());
+        let mut s = Scene::unattended(play, "hale.auto=/run/plan.json");
+        s.news(step, "failed", 0.1, t("Bu disk artık yok.", "")).ended(Some(1)).enter();
+        assert_eq!(s.world.plans.lock().unwrap().len(), 2);
+        assert_eq!(s.plan()["image"]["spare"]["insecure"], true, "{step}");
+    }
+    // Nobody knows what an engine that is gone without a word stumbled over.
+    for step in ["partition", "format"] {
+        let mut s = Scene::small(new_computer().with_newer());
+        s.start().news(step, "start", 0.0, t("Sistemin son sürümü bulunuyor", "")).ended(None);
+        s.click("action").shows("Kurulum belleğindeki sürüm");
+    }
+}
+
 /// Many people click everything twice. The link names the other system as soon as it was pressed, so
 /// the second click would take the choice back, and they would never get the one they want.
 #[test]

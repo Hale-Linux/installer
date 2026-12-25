@@ -33,10 +33,11 @@ medium (on a slow line) or the newer one after all.
 A medium is used for years, and the system it installs is always the newest one, so the program that
 installs is older than what it installs. When that fails at any point, also after the system was unpacked,
 the next try takes the one of the medium, with or without a person; what the failed one left on the disk is
-cleared away. A program of the new system that does not end is ended after half an hour. A system in which
-nobody could log in, because it has no `hale-firstboot` or uses the chosen name itself, is refused.
-Flathub's address and key are taken from the new system; the copy in `data/` is for a system without them,
-and its key ends on 14 June 2027.
+cleared away. Only what fails before the system is begun, as with a disk that is gone or in use, changes
+nothing about the choice. A program of the new system that does not end is ended after half an hour. A
+system in which nobody could log in, because it has no `hale-firstboot` or uses the chosen name itself, is
+refused. Flathub's address and key are taken from the new system; the copy in `data/` is for a system
+without them, and its key ends on 14 June 2027.
 
 The Memo of the system is the one that gets installed: a new one comes with a new image, and the engine
 installs the newest image when there is internet. Only a system that was built with an address and a key of
