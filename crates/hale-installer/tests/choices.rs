@@ -296,6 +296,19 @@ fn after_a_failure_the_next_try_takes_the_medium() {
     assert_eq!(s.plan()["image"]["spare"]["insecure"], true);
 }
 
+/// Many people click everything twice. The link names the other system as soon as it was pressed, so
+/// the second click would take the choice back, and they would never get the one they want.
+#[test]
+fn a_double_click_chooses_once() {
+    let mut s = Scene::small(new_computer().with_newer());
+    s.up_to_the_summary();
+    for system in ["Kurulum belleğindeki sürüm", "İnternetteki daha yeni sürüm"] {
+        assert!(s.stage.click("system"));
+        s.stage.advance(150.0);
+        s.click("system").shows(system);
+    }
+}
+
 /// It was the medium that failed. The cable was plugged in only then, or the answer came late.
 #[test]
 fn after_a_failure_of_the_medium_the_newer_one_is_still_wanted() {

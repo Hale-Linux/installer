@@ -16,6 +16,8 @@ pub enum Newer {
 
 /// How often to ask when nobody can tell: the network may only just have come up.
 const QUESTIONS: u8 = 3;
+/// Two clicks within this time are one, in milliseconds.
+const DOUBLE_CLICK: f64 = 400.0;
 
 impl Installer {
     /// The system that is installed: the newer one if there is one, unless the medium is wanted.
@@ -37,6 +39,15 @@ impl Installer {
         self.newer = Newer::Asking;
         let image = self.image.clone();
         self.ask(cx, Msg::Newest(Newest::Unknown), move |world| Msg::Newest(world.newest(&image)));
+    }
+
+    /// Somebody wants the one of the medium, or the newer one after all. The link names the other
+    /// one as soon as it was pressed, so the rest of a double click would take the choice back.
+    pub(super) fn choose(&mut self, medium: bool, cx: &mut Cx<Msg>) {
+        if cx.now() - self.chosen > DOUBLE_CLICK {
+            (self.medium, self.chosen) = (medium, cx.now());
+        }
+        cx.unfocus();
     }
 
     /// The installation failed. Whatever stopped the newer system would stop it again and again, so

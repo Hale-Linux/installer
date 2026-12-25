@@ -85,6 +85,8 @@ pub struct Installer {
     pub newer: Newer,
     /// That one is wanted although there is a newer one: somebody said so, or the newer one failed.
     pub medium: bool,
+    /// When somebody said so.
+    chosen: f64,
     pub place: place::State,
     pub net: network::State,
     pub disk: disk::State,
@@ -123,6 +125,7 @@ impl Installer {
             image: world.image(),
             newer: Newer::Unasked,
             medium: false,
+            chosen: f64::NEG_INFINITY,
             world,
             files,
             page: Page::Place,
@@ -366,10 +369,7 @@ impl App for Installer {
             Msg::Next => self.next(cx),
             Msg::Back => self.back(cx),
             Msg::Newest(answer) => self.newer = Newer::Answered(answer),
-            Msg::Medium(wanted) => {
-                self.medium = wanted;
-                cx.unfocus();
-            }
+            Msg::Medium(wanted) => self.choose(wanted, cx),
             Msg::Change(page) => {
                 self.changing |= self.page == Page::Summary;
                 self.go(page, cx);
