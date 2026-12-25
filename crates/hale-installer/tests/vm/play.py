@@ -314,8 +314,7 @@ def broken(args):
     with Stage(args, "broken", append="hale.auto=/plan.json test.fail", extra=extra) as s:
         s.until("grep -q failed /run/said", "the engine gives up")
         s.shot("failed")
-        # The main action first, then the switch at the top and the two links beside the action.
-        s.keys("tab")
+        # The order of the line at the bottom: the link on the left, this one, then the main action.
         s.keys("tab")
         s.keys("tab")
         s.shot("save-focused")
