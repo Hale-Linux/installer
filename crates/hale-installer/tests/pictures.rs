@@ -194,6 +194,13 @@ const STATES: &[State] = &[
     ("22-memo-subscription", connected, |s| {
         s.to(Page::Memo).times(Code::Down, 2);
     }),
+    (
+        "22-memo-subscription-later",
+        || offline().with_image(),
+        |s| {
+            s.to(Page::Network).click("without").to(Page::Memo).times(Code::Down, 2);
+        },
+    ),
     ("23-memo-key", connected, |s| {
         s.to(Page::Memo).press(Code::Down).enter().enter();
     }),

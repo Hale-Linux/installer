@@ -6,7 +6,7 @@ use super::stage::{Foot, lead, on_sheet};
 use super::{Page, setting};
 use crate::app::{Installer, Msg as All};
 use crate::machine::Machine;
-use crate::setup::{Agent, Provider, SETUP, Service, verdict};
+use crate::setup::{Agent, Choice, Provider, SETUP, Service, verdict};
 use crate::words::{list as listed, size};
 
 #[derive(Clone)]
@@ -206,10 +206,11 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     let list =
         choice("memo", rows, Some(state.choice), |row| All::Memo(Msg::Choice(row))).autofocus();
     let picked = &SETUP.choices[state.choice];
+    let detail = detail(app, picked);
     let mut told =
         vec![heading(&picked.name).size(22.0).into(), text(&picked.text).size(16.0).into()];
-    if !picked.detail.is_empty() {
-        told.push(text(&picked.detail).size(env.pick(14.0, 15.0)).ink(Ink::Text2).into());
+    if !detail.is_empty() {
+        told.push(text(detail).size(env.pick(14.0, 15.0)).ink(Ink::Text2).into());
     }
     if picked.mode == "local"
         && let Some(machine) = app.machine()
@@ -235,6 +236,19 @@ pub fn view(app: &Installer, env: &Env) -> Node<All> {
     ]
     .gap(env.pick(20.0, 32.0));
     on_sheet(app, env, super::next(app), t("Memo ile tanış", "Meet Memo"), false, body)
+}
+
+/// Memo's own words say that one of the subscriptions can be signed in to right now. That needs
+/// the internet, and a medium that can do it.
+fn detail(app: &Installer, picked: &Choice) -> Words {
+    let now = app.net.is_online() && SETUP.services.iter().any(|s| app.sign.is_possible(s));
+    if picked.mode != "subscription" || now {
+        return picked.detail.clone();
+    }
+    t(
+        "Parolan burada sorulmaz. Hesabına, masaüstüne ilk girişinden sonra şirketin kendi sayfasında girersin. Memo o sayfayı bir kez kendisi açar; ertelersen Memo’nun ayarlarında, Abonelikler altında bekler. Yazdıkların seçtiğin şirkete gider. Şirketler aboneliklerinin başka programlarla kullanılmasını kısıtlayabilir.",
+        "Your password is not asked for here. You sign in after your first login to the desktop, on the company’s own page. Memo opens that page once by itself; if you put it off, it waits in Memo’s settings under Subscriptions. What you write goes to the company you choose. Companies may restrict the use of their subscriptions with other programs.",
+    )
 }
 
 /// A quiet line below the texts: who does not look for it loses nothing.

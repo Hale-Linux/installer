@@ -144,6 +144,21 @@ fn a_medium_that_cannot_sign_in_does_not_promise_it() {
 }
 
 #[test]
+fn only_who_can_sign_in_now_is_told_so() {
+    let now = "ChatGPT'ye şimdi, telefonunla girebilirsin";
+    at_memo(new_computer()).times(Code::Down, 2).shows("Aboneliğimle").shows(now);
+    let offline = || new_computer().with_image().offline();
+    for world in [new_computer().without_sign_in(), offline(), offline().without_sign_in()] {
+        let mut s = Scene::small(world);
+        if !s.world.around.lock().unwrap().online {
+            s.to(Page::Network).click("without");
+        }
+        s.to(Page::Memo).times(Code::Down, 2).shows("Aboneliğimle").hides(now);
+        s.shows("masaüstüne ilk girişinden sonra").shows("Abonelikler altında");
+    }
+}
+
+#[test]
 fn memo_can_work_for_an_assistant_of_ones_own() {
     let mut s = at_memo(new_computer());
     s.times(Code::Down, 4).shows("kendi yardımcımla").hides("Başka yardımcılar").enter();
